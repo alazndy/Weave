@@ -6,6 +6,8 @@
 - **Last milestone:** Turkish/English coverage with a separate document language.
 
 ## Active Objectives
+- [ ] MCP connection for AI agents. Design (waiting for user approval):
+  `docs/superpowers/specs/2026-11-27-weave-mcp-design.md`.
 - [ ] Collect user feedback on the installed build.
 - [ ] Review `pnpm audit --prod` results (70 findings on 2026-11-26, not caused by this work).
 
@@ -39,3 +41,4 @@
   33 failed in the full run under load; all 33 passed when run with one worker. The local Linux install is older (876774f).
   Releases: push a `v*` tag; `.github/workflows/desktop-windows.yml` builds and publishes. No Linux update feed exists.
 - [2026-11-27] [Claude Kaira]: Installed 0.2.0 (commit 38f8666) on this machine. Data backup: `~/.local/share/weave-backups/config-20261127-014553`.
+- [2026-11-27] [Claude Kaira]: Wrote the MCP connection design (user picked: local bridge over a Unix socket). No product code yet.
