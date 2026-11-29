@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Weave main window","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-save","dialog:allow-open","dialog:allow-message","dialog:allow-confirm"]}}
