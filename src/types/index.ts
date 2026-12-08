@@ -358,6 +358,8 @@ export interface ProjectModel {
   id: string;
   name: string;
   step: string;
+  /** SolidCraft design name; set for models received through the inbox. */
+  source?: string;
 }
 
 export interface ProjectData {

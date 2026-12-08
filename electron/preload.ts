@@ -17,6 +17,16 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('weave:update-event', h);
     },
   },
+  inbox: {
+    list: () => ipcRenderer.invoke('weave:inbox-list'),
+    read: (file: string) => ipcRenderer.invoke('weave:inbox-read', file),
+    finish: (file: string, ok: boolean, mtime: number) => ipcRenderer.invoke('weave:inbox-finish', file, ok, mtime),
+    onChange: (cb: () => void) => {
+      const h = () => cb();
+      ipcRenderer.on('weave:inbox-change', h);
+      return () => ipcRenderer.removeListener('weave:inbox-change', h);
+    },
+  },
   versions: {
     node: process.versions.node,
     chrome: process.versions.chrome,

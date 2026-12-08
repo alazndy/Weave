@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { autoUpdater } from 'electron-updater';
+import { finishInbox, listInbox, readInbox } from './inbox';
 
 /**
  * Weave desktop shell.
@@ -118,6 +119,26 @@ if (!updaterSupported()) {
   for (const ch of ['weave:update-check', 'weave:update-download', 'weave:update-install']) ipcMain.handle(ch, () => undefined);
 }
 
+// ---- models sent by the SolidCraft plugin ----
+const inboxDir = () => path.join(app.getPath('home'), 'Weave-Inbox');
+ipcMain.handle('weave:inbox-list', () => listInbox(inboxDir()));
+ipcMain.handle('weave:inbox-read', (_e, file: string) => readInbox(inboxDir(), file));
+ipcMain.handle('weave:inbox-finish', (_e, file: string, ok: boolean, mtime: number) => finishInbox(inboxDir(), file, ok === true, Number(mtime)));
+
+function watchInbox() {
+  try {
+    fs.mkdirSync(inboxDir(), { recursive: true, mode: 0o700 });
+    let timer: NodeJS.Timeout | undefined;
+    fs.watch(inboxDir(), () => {
+      clearTimeout(timer);
+      // after the 1 s settle time in listInbox
+      timer = setTimeout(() => mainWindow?.webContents.send('weave:inbox-change'), 1500);
+    });
+  } catch (error) {
+    console.error('Cannot watch the inbox folder', error);
+  }
+}
+
 function createWindow() {
   const state = loadWindowState();
   mainWindow = new BrowserWindow({
@@ -180,6 +201,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     registerAppProtocol();
+    watchInbox();
     createWindow();
     setupAutoUpdate();
     app.on('activate', () => {

@@ -48,6 +48,7 @@ import { createMetadata, defaultPageName, docLanguageOf, retranslateDefaults } f
 import html2canvas from 'html2canvas-pro';
 import { Capacitor } from '@capacitor/core';
 import { isProjectModel } from './model3d/isProjectModel';
+import { useInbox } from './model3d/useInbox';
 
 // Lazy load keys just in case but ModalManager handles them mostly
 
@@ -298,6 +299,8 @@ export default function App() {
       createSnapshot(name, currentState);
   };
 
+  const inbox = useInbox(showWelcome ? null : projectId, setModels);
+
   // --- AUTOSAVE (IndexedDB) ---
   // Skipped until the user leaves the welcome screen so an untouched blank
   // project never shows up in the recent list.
@@ -306,7 +309,7 @@ export default function App() {
       if (showWelcome) return;
       const timer = setTimeout(() => {
           saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates, pages, activePageId, models })
-              .then(() => setAutosaveError(false))
+              .then(() => { setAutosaveError(false); inbox.saved(models); })
               .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); });
       }, AUTOSAVE_DELAY_MS);
       return () => clearTimeout(timer);
@@ -1153,6 +1156,12 @@ export default function App() {
           comments={comments}
           handleUpdateItem={handleUpdateItem}
       />
+
+      {inbox.notice && (
+        <div role="status" className="fixed bottom-16 left-1/2 z-[200] -translate-x-1/2 rounded-lg border border-border bg-background px-4 py-2 text-sm shadow-lg">
+          {inbox.notice}
+        </div>
+      )}
 
       {isModelsOpen && (
         <React.Suspense fallback={null}>
