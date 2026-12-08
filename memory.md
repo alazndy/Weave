@@ -6,6 +6,8 @@
 - **Last milestone:** Turkish/English coverage with a separate document language.
 
 ## Active Objectives
+- [ ] 3D support and technical drawings from STEP. Part 1 design (waiting for user approval):
+  `docs/superpowers/specs/2026-12-08-weave-3d-foundation-design.md`.
 - [ ] MCP connection for AI agents. Design (waiting for user approval):
   `docs/superpowers/specs/2026-11-27-weave-mcp-design.md`.
 - [ ] Collect user feedback on the installed build.
@@ -42,3 +44,5 @@
   Releases: push a `v*` tag; `.github/workflows/desktop-windows.yml` builds and publishes. No Linux update feed exists.
 - [2026-11-27] [Claude Kaira]: Installed 0.2.0 (commit 38f8666) on this machine. Data backup: `~/.local/share/weave-backups/config-20261127-014553`.
 - [2026-11-27] [Claude Kaira]: Wrote the MCP connection design (user picked: local bridge over a Unix socket). No product code yet.
+- [2026-12-08] [Claude Kaira]: Wrote the 3D foundation design. User decisions: own engine (not SolidCraft's),
+  manufacturing drawings before assembly drawings, 3D models usable in schematics. No product code yet.
