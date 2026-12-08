@@ -18,6 +18,19 @@ export interface SheetSpec {
   pixelScale: number;
 }
 
+/** The original stays in the page, hidden while printing: the copy's `url(#…)` must not resolve to it. */
+function renameIds(root: HTMLElement) {
+  const renamed = new Map<string, string>();
+  root.querySelectorAll('[id]').forEach(n => { renamed.set(n.id, `print-${n.id}`); n.id = `print-${n.id}`; });
+  root.querySelectorAll('*').forEach(n => {
+    for (const { name, value } of [...n.attributes]) {
+      if (!value.includes('url(')) continue;
+      n.setAttribute(name, value.replace(/url\((["']?)#([^"')]+)\1\)/g, (all, _q, id) =>
+        renamed.has(id) ? `url(#${renamed.get(id)})` : all));
+    }
+  });
+}
+
 /**
  * Prints one sheet to a single-page vector PDF: a clone of the export area is laid out in a
  * print-only overlay at exact paper size (text stays text, SVG stays paths), then Chromium prints it.
@@ -39,6 +52,7 @@ export async function printSheetToPdf(source: HTMLElement, sheet: SheetSpec): Pr
     transform: `scale(${k})`, transformOrigin: '0 0', translate: 'none', overflow: 'hidden',
   });
   root.appendChild(clone);
+  renameIds(clone);
 
   const style = document.createElement('style');
   style.id = 'pdf-print-style';

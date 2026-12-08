@@ -30,6 +30,11 @@ try {
   const top = await page.locator('[data-view="top"] rect').first().boundingBox();
   await page.mouse.click(top.x + top.width / 2, top.y + top.height / 2);
   await page.locator('[data-hatch]').waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Detay', exact: true }).click();
+  await page.mouse.move(top.x + top.width / 4, top.y + top.height / 4);
+  await page.mouse.down();
+  await page.mouse.move(top.x + top.width / 4 + 25, top.y + top.height / 4, { steps: 5 });
+  await page.mouse.up();
   const pdfPath = path.join(userData, 'out.pdf');
   await app.evaluate(({ session }, target) => session.defaultSession.on('will-download', (_e, item) => item.setSavePath(target)), pdfPath);
   await page.getByRole('button', { name: 'PDF' }).click();

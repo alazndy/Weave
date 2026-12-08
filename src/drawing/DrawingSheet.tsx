@@ -319,9 +319,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     const [left, top] = map([a, d]), [right, bottom] = map([c, b]);
     const { section, cut, detail } = frame;
     const view = drawing.views.find(v => v.kind === frame.key);
-    // the PDF export puts all sheets in one document, so an id must differ whenever the shape does
-    const place = [frame.x, frame.y, (detail?.radius ?? 0) * frame.scale].map(n => Math.round(n * 100)).join('_');
-    const clip = `detail-${frame.key}-${place}`, hatch = `hatch-${frame.key}-${place}`;
+    const clip = `detail-${frame.key}`, hatch = `hatch-${frame.key}`;
     const title = section ? `${frame.key}-${frame.key}` : detail ? `${frame.key} (${scaleLabel(detail.scale)})` : null;
     return (
       <g key={frame.key} data-view={frame.key}>
