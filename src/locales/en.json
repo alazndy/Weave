@@ -782,5 +782,34 @@
     "disabled": "AI analysis is disabled.",
     "failed": "The analysis failed.",
     "retry": "Check your connections and try again."
+  },
+  "models3d": {
+    "title": "3D models",
+    "hint": "Get a model with \"Send to Weave\" in SolidCraft, or add a STEP file.",
+    "add": "Add STEP",
+    "name": "Model name",
+    "delete": "Delete model",
+    "confirmDelete": "Delete the model \"{{name}}\"?",
+    "loading": "Preparing the model…",
+    "cancel": "Cancel",
+    "empty": "No models yet.",
+    "noWebgl": "3D view is not available on this device.",
+    "received": "Model {{name}} received from SolidCraft.",
+    "rejected": "Could not take in {{name}}.",
+    "view": {
+      "iso": "Isometric",
+      "front": "Front",
+      "back": "Back",
+      "left": "Left",
+      "right": "Right",
+      "top": "Top",
+      "bottom": "Bottom"
+    },
+    "error": {
+      "type": "Only .step and .stp files can be added.",
+      "size": "The file is over the 50 MB limit.",
+      "format": "This is not a valid STEP file.",
+      "empty": "The file has no geometry to show."
+    }
   }
 }

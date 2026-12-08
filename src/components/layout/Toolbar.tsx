@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   Undo2, Redo2, Sparkles, Route, Trash2, Printer, 
   Moon, Sun, HelpCircle, TableProperties, History, 
-  Group, Ungroup, PackagePlus, FileText 
+  Group, Ungroup, PackagePlus, FileText, Box 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -29,6 +29,7 @@ interface ToolbarProps {
   openShortcuts: () => void;
   openPinout?: () => void;
   openHistory?: () => void;
+  openModels?: () => void;
   selectedCount?: number;
   handleGroup?: () => void;
   handleUngroup?: () => void;
@@ -42,7 +43,7 @@ export const Toolbar: React.FC<ToolbarProps> = (props) => {
     handleAutoRoute, hasConnections,
     requestClear, handleExportImage, handleExportPdf, pdfBusy,
     theme, setTheme,
-    openShortcuts, openPinout, openHistory,
+    openShortcuts, openPinout, openHistory, openModels,
     selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock
   } = props;
   const { t } = useTranslation();
@@ -193,6 +194,9 @@ export const Toolbar: React.FC<ToolbarProps> = (props) => {
 
         <Separator orientation="vertical" className="h-6 mx-1 bg-border/50" />
 
+        {openModels && (
+             <ToolbarBtn onClick={openModels} icon={Box} label={t('models3d.title')} />
+        )}
         {openPinout && (
              <ToolbarBtn onClick={openPinout} icon={TableProperties} label={t('pinMap')} className="hover:text-paprika" />
         )}

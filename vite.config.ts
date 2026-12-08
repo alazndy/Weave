@@ -14,6 +14,8 @@ export default defineConfig(() => {
         target: 'esnext',
       },
       optimizeDeps: {
+        // Lazy 3D code: pre-bundle it, or the dev server reloads the page on first use.
+        include: ['three', 'three/examples/jsm/controls/OrbitControls.js', 'replicad', 'replicad-opencascadejs'],
         esbuildOptions: {
           target: 'esnext',
         },

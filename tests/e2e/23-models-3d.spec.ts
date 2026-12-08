@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import { openApp, trackErrors, autoDialogs } from './helpers';
+
+const plate = { name: 'plate.step', mimeType: 'application/step', buffer: readFileSync('tests/fixtures/plate.step') };
+
+const openModels = async (page: Page) => {
+  await page.getByRole('button', { name: '3D modeller' }).click();
+  return page.getByRole('dialog');
+};
+const addFile = (page: Page, file: typeof plate) => page.getByTestId('step-input').setInputFiles(file);
+
+test.describe('3D modeller', () => {
+  test('STEP ekler, ölçüyü gösterir ve yeniden açınca korur', async ({ page }) => {
+    const errors = trackErrors(page);
+    await openApp(page);
+    const dialog = await openModels(page);
+    await addFile(page, plate);
+    await expect(dialog.getByText('60 × 40 × 10 mm')).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.locator('canvas')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Üst' }).click();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(2000); // autosave delay
+    await page.reload();
+    await page.getByRole('button', { name: /Yeni Sistem Şeması/ }).click();
+    await openModels(page);
+    await expect(page.getByRole('button', { name: 'plate', exact: true })).toBeVisible();
+    errors.expectNone();
+  });
+
+  test('bozuk dosyayı reddeder', async ({ page }) => {
+    await openApp(page);
+    const dialog = await openModels(page);
+    await addFile(page, { ...plate, name: 'bad.step', buffer: Buffer.from('hello') });
+    await expect(dialog.getByRole('alert')).toContainText('geçerli bir STEP');
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  });
+
+  test('yeniden adlandırır ve siler', async ({ page }) => {
+    autoDialogs(page);
+    await openApp(page);
+    const dialog = await openModels(page);
+    await addFile(page, plate);
+    await dialog.getByLabel('Model adı').fill('braket', { timeout: 30_000 });
+    await expect(dialog.getByRole('button', { name: 'braket', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Modeli sil' }).click();
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  });
+
+  test('yeni projede model yoktur', async ({ page }) => {
+    autoDialogs(page);
+    await openApp(page);
+    const dialog = await openModels(page);
+    await addFile(page, plate);
+    await expect(dialog.getByRole('listitem')).toHaveCount(1, { timeout: 30_000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(2000);
+    await page.reload();
+    await page.getByRole('button', { name: 'Yeni Proje' }).click();
+    await openModels(page);
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(0);
+  });
+});

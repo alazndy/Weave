@@ -782,5 +782,34 @@
     "disabled": "AI analizi devre dışı.",
     "failed": "Analiz sırasında bir hata oluştu.",
     "retry": "Lütfen bağlantılarınızı kontrol edip tekrar deneyin."
+  },
+  "models3d": {
+    "title": "3D modeller",
+    "hint": "SolidCraft'ta \"Weave'e gönder\" ile ya da STEP dosyası ekleyerek model alın.",
+    "add": "STEP ekle",
+    "name": "Model adı",
+    "delete": "Modeli sil",
+    "confirmDelete": "\"{{name}}\" modeli silinsin mi?",
+    "loading": "Model hazırlanıyor…",
+    "cancel": "İptal",
+    "empty": "Henüz model yok.",
+    "noWebgl": "Bu cihazda 3D görünüm açılamıyor.",
+    "received": "{{name}} modeli SolidCraft'tan alındı.",
+    "rejected": "{{name}} dosyası alınamadı.",
+    "view": {
+      "iso": "İzometrik",
+      "front": "Ön",
+      "back": "Arka",
+      "left": "Sol",
+      "right": "Sağ",
+      "top": "Üst",
+      "bottom": "Alt"
+    },
+    "error": {
+      "type": "Yalnızca .step ve .stp dosyaları eklenebilir.",
+      "size": "Dosya 50 MB sınırını aşıyor.",
+      "format": "Bu dosya geçerli bir STEP dosyası değil.",
+      "empty": "Dosyada gösterilecek geometri yok."
+    }
   }
 }

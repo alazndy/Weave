@@ -21,7 +21,7 @@ import {
   PaperSize,
   HistoryState, 
   Page, 
-  AppSettings 
+  AppSettings, ProjectModel 
 } from './types';
 import { Canvas } from './components/Canvas';
 import { analyzeSchematic } from './services/geminiService';
@@ -46,6 +46,8 @@ import { useTranslation } from 'react-i18next';
 import { DocumentLanguageProvider } from './i18nDocument';
 import { createMetadata, defaultPageName, docLanguageOf, retranslateDefaults } from './utils/documentDefaults';
 import html2canvas from 'html2canvas-pro';
+import { Capacitor } from '@capacitor/core';
+import { isProjectModel } from './model3d/isProjectModel';
 
 // Lazy load keys just in case but ModalManager handles them mostly
 
@@ -67,6 +69,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     geminiApiKey: ''
 };
 
+const ModelsDialog = React.lazy(() => import('./model3d/ModelsDialog'));
 const SETTINGS_KEY = 'weave_app_settings';
 const AUTOSAVE_DELAY_MS = 1500;
 
@@ -144,6 +147,8 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isModelsOpen, setIsModelsOpen] = useState(false);
+  const [models, setModels] = useState<ProjectModel[]>([]);
   const [isPinoutOpen, setIsPinoutOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -300,12 +305,12 @@ export default function App() {
   useEffect(() => {
       if (showWelcome) return;
       const timer = setTimeout(() => {
-          saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates, pages, activePageId })
+          saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates, pages, activePageId, models })
               .then(() => setAutosaveError(false))
               .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); });
       }, AUTOSAVE_DELAY_MS);
       return () => clearTimeout(timer);
-  }, [showWelcome, projectId, projectMetadata, templates, pages, activePageId]);
+  }, [showWelcome, projectId, projectMetadata, templates, pages, activePageId, models]);
 
   const handleSelectIds = (ids: string[], multi: boolean) => {
       if (multi) {
@@ -810,7 +815,7 @@ export default function App() {
   };
 
   const handleSaveProject = () => {
-      const projectData = { version: '2.0', timestamp: new Date().toISOString(), metadata: projectMetadata, templates, pages, activePageId };
+      const projectData = { version: '2.0', timestamp: new Date().toISOString(), metadata: projectMetadata, templates, pages, activePageId, models };
       // Blob instead of a data: URI — embedded product images easily exceed URL length limits.
       const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
       downloadBlob(blob, `${fileSafeDocNo(projectMetadata, 1) || 'Project'}.weave`);
@@ -858,6 +863,7 @@ export default function App() {
       const nextActive = nextPages.some(p => p.id === data.activePageId) ? data.activePageId : nextPages[0].id;
       setPages(nextPages);
       setActivePageId(nextActive);
+      setModels(Array.isArray(data.models) ? data.models.filter(isProjectModel) : []);
       // `templates` is also the active library (persisted by useLibraryManager):
       // merge the project's templates in instead of replacing the library.
       const incoming: ProductTemplate[] = data.templates;
@@ -1106,6 +1112,7 @@ export default function App() {
                     openShortcuts={() => setIsShortcutsOpen(true)}
                     openPinout={() => setIsPinoutOpen(true)}
                     openHistory={() => setIsHistoryOpen(true)}
+                    openModels={Capacitor.isNativePlatform() ? undefined : () => setIsModelsOpen(true)}
 
                     selectedCount={selectedIds.size}
                     handleGroup={handleGroupSelected}
@@ -1146,6 +1153,12 @@ export default function App() {
           comments={comments}
           handleUpdateItem={handleUpdateItem}
       />
+
+      {isModelsOpen && (
+        <React.Suspense fallback={null}>
+          <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme} />
+        </React.Suspense>
+      )}
 
       <ModalManager
         projectMetadata={projectMetadata}
