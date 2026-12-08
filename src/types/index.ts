@@ -353,11 +353,19 @@ export interface AppSettings {
 }
 
 // Complete Project Data Structure for Export/Save
+/** A 3D model kept with the project. `step` is the gzip-compressed STEP file as base64. */
+export interface ProjectModel {
+  id: string;
+  name: string;
+  step: string;
+}
+
 export interface ProjectData {
   metadata: ProjectMetadata;
   pages: Page[];
   templates: ProductTemplate[];
   version: string; // e.g., "1.0.0"
+  models?: ProjectModel[];
 }
 
 // Visual Guide Lines for Smart Alignment
