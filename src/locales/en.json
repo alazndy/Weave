@@ -824,17 +824,20 @@
     "thirdAngle": "Third angle",
     "hiddenLines": "Hidden lines",
     "tool": {
-      "horizontal": "Horizontal dimension",
-      "vertical": "Vertical dimension",
-      "aligned": "Aligned dimension",
-      "diameter": "Diameter dimension",
-      "section-horizontal": "Horizontal section",
-      "section-vertical": "Vertical section",
+      "dimension": "Dimension",
+      "section": "Section",
       "detail": "Detail"
     },
     "used": "This model is used on {{count}} drawing pages. Delete \"{{name}}\" anyway?",
     "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?",
     "emptySection": "The cut misses the part",
-    "detailScale": "Detail scale"
+    "detailScale": "Detail scale",
+    "hint": {
+      "pick": "Click an edge, a circle or a point (Esc: finish)",
+      "second": "Click the second point",
+      "place": "Click to place the dimension",
+      "section": "Drag the cutting line across a view (click: horizontal)",
+      "detail": "Drag a circle from the centre of the area to enlarge"
+    }
   }
 }

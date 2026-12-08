@@ -42,12 +42,14 @@ test.describe('Teknik çizim', () => {
     await dims(page).filter({ hasText: '60' }).locator('text').click();
     await page.keyboard.press('Delete');
     await expect(dims(page)).toHaveCount(3);
-    await page.getByRole('button', { name: 'Yatay ölçü' }).click();
+    await page.getByRole('button', { name: 'Ölçü', exact: true }).click();
     const snaps = page.locator('[data-snap="top"]');
     const boxes = await Promise.all((await snaps.all()).map(async s => ({ s, box: (await s.boundingBox())! })));
     boxes.sort((a, b) => a.box.x - b.box.x);
     await boxes[0].s.click({ force: true });
     await boxes[boxes.length - 1].s.click({ force: true });
+    const view = (await page.locator('[data-view="top"] rect').first().boundingBox())!;
+    await page.mouse.click(view.x + view.width / 2, view.y + view.height + 30);
     await expect(dims(page)).toHaveCount(4);
     expect(await texts(page)).toContain('60');
     await page.waitForTimeout(2000);

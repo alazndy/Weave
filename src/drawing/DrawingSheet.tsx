@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Eye, Ruler, Scissors, ZoomIn } from 'lucide-react';
+import { kindFor, offsetFor } from './smartDimension';
 import { useTranslation } from 'react-i18next';
 import type { PageDrawing, ProjectModel } from '../types';
 import { useDocumentT } from '../i18nDocument';
@@ -24,7 +26,9 @@ export interface DrawingSheetProps {
   onProjectionChange: (projection: 'first' | 'third') => void;
 }
 
-type Mode = Dimension['kind'] | 'section-horizontal' | 'section-vertical' | 'detail' | null;
+type Mode = 'dimension' | 'section' | 'detail' | null;
+/** The dimension being made: first point, then a pair or a circle that follows the cursor until placed. */
+type Pick = { frame: string; a: P3; b?: P3; radius?: number; cursor?: P2 };
 /** `view` is a standard view kind or the letter of a section or detail. */
 type Target = { view?: string; dimension?: string; cut?: string };
 type Drag = Target & { start: P2; origin: PageDrawing; moved: boolean };
@@ -68,10 +72,10 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [mode, setMode] = useState<Mode>(null);
-  const [first, setFirst] = useState<{ view: string; point: P3 } | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(null);
   const [selected, setSelected] = useState<Target>({});
   /** Preview while a detail circle or a cutting line is being dragged. */
-  const [ring, setRing] = useState<{ frame: Frame; center: P2; r: number } | null>(null);
+  const [stroke, setStroke] = useState<{ frame: Frame; from: P2; to: P2 } | null>(null);
   const [moving, setMoving] = useState<{ letter: string; at: number } | null>(null);
   const cuts = drawing.sections ?? [];
   const computed = useSections(model, cuts);
@@ -97,7 +101,12 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, [role="dialog"]')) return;
-      if (e.key === 'Escape') { setMode(null); setFirst(null); setSelected({}); }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'Escape') {
+        if (picked) setPicked(null);
+        else { setMode(null); setSelected({}); }
+      }
+      if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey) { setMode('dimension'); setPicked(null); }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const letter = selected.view && letters.includes(selected.view) ? selected.view : undefined;
       if (!selected.dimension && !letter) return;
@@ -143,29 +152,17 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     return near(g!.circles.map(c => c.center)) ?? near(g!.points) ?? Math.round(value * 100) / 100;
   };
 
-  /** A click or drag on a view while a section or detail tool is on. */
+  /** A drag on a view while the section or detail tool is on. */
   const useTool = (e: React.PointerEvent, frame: Frame) => {
     if (e.button !== 0 || !g || frame.key !== frame.kind || frame.kind === 'iso') return;
     e.stopPropagation();
-    const parent = frame.kind as FlatView;
-    if (mode === 'detail') {
-      setRing({ frame, center: toMm(e), r: 0 });
-      svg.current!.setPointerCapture(e.pointerId);
-      return;
-    }
-    const axis = cutAxis(parent, mode === 'section-horizontal' ? 'horizontal' : 'vertical');
-    const section: Section = { letter: nextLetter(letters), parent, axis, at: snapCut(frame, { parent, axis }, toMm(e)), x: 0, y: 0 };
-    onCheckpoint();
-    onChange({ ...drawing, sections: [...cuts, { ...section, ...placeExtra(drawing, g, paper, section) }] });
-    setMode(null);
+    setStroke({ frame, from: toMm(e), to: toMm(e) });
+    svg.current!.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (ring) {
-      const [x, y] = toMm(e);
-      setRing({ ...ring, r: Math.hypot(x - ring.center[0], y - ring.center[1]) });
-      return;
-    }
+    if (stroke) { setStroke({ ...stroke, to: toMm(e) }); return; }
+    if (picked && (picked.b || picked.radius !== undefined)) { setPicked({ ...picked, cursor: toMm(e) }); return; }
     const d = drag.current;
     if (!d) return;
     const [x, y] = toMm(e);
@@ -199,20 +196,25 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   };
 
   const onPointerUp = () => {
-    if (ring && g) {
-      const { frame, center, r } = ring;
-      if (r >= 2) {
-        const radius = r / frame.scale;
+    if (stroke && g) {
+      const { frame, from, to } = stroke;
+      const view = frame.kind as FlatView;
+      const dx = to[0] - from[0], dy = to[1] - from[1];
+      if (mode === 'section') {
+        const axis = cutAxis(view, Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical');
+        const section: Section = { letter: nextLetter(letters), parent: view, axis, at: snapCut(frame, { parent: view, axis }, from), x: 0, y: 0 };
+        onCheckpoint();
+        onChange({ ...drawing, sections: [...cuts, { ...section, ...placeExtra(drawing, g, paper, section) }] });
+        setMode(null);
+      } else if (Math.hypot(dx, dy) >= 2) {
+        const radius = Math.hypot(dx, dy) / frame.scale;
         const scale = SCALES.filter(s => s <= drawing.scale * 2).sort((a, b) => b - a)[0];
-        const detail: Detail = {
-          letter: nextLetter(letters), view: frame.kind as FlatView,
-          center: modelPoint(frame.kind as FlatView, unmapper(frame)(center)), radius, scale, x: 0, y: 0,
-        };
+        const detail: Detail = { letter: nextLetter(letters), view, center: modelPoint(view, unmapper(frame)(from)), radius, scale, x: 0, y: 0 };
         onCheckpoint();
         onChange({ ...drawing, details: [...(drawing.details ?? []), { ...detail, ...placeExtra(drawing, g, paper, detail) }] });
         setMode(null);
       }
-      setRing(null);
+      setStroke(null);
     }
     if (moving) {
       onCheckpoint();
@@ -222,18 +224,33 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     drag.current = null;
   };
 
-  const add = (dimension: Omit<Dimension, 'id' | 'offset'>) => {
-    onCheckpoint();
-    onChange({ ...drawing, dimensions: [...drawing.dimensions, { ...dimension, id: crypto.randomUUID(), offset: 9 }] });
-    setFirst(null);
-    setMode(null);
+  const target = (f: Frame) => ({ view: f.kind, on: f.section || f.detail ? f.key : undefined });
+  const pickPoint = (frame: Frame, point: P3) => {
+    if (!picked || picked.frame !== frame.key) setPicked({ frame: frame.key, a: point });
+    else setPicked({ ...picked, b: point });
   };
 
-  const target = (f: Frame) => ({ view: f.kind, on: f.section || f.detail ? f.key : undefined });
-  const pick = (frame: Frame, point: P3) => {
-    if (mode !== 'horizontal' && mode !== 'vertical' && mode !== 'aligned') return;
-    if (!first || first.view !== frame.key) setFirst({ view: frame.key, point });
-    else add({ ...target(frame), kind: mode, a: first.point, b: point });
+  /** The dimension the cursor currently describes, or null while still picking. */
+  const draft = (cursor: P2 | undefined): Dimension | null => {
+    const frame = picked && frameOf(picked.frame);
+    if (!frame || !picked || !cursor || (!picked.b && picked.radius === undefined)) return null;
+    const a = mapper(frame)(project(frame.kind, picked.a));
+    const b = picked.b ? mapper(frame)(project(frame.kind, picked.b)) : a;
+    const kind = picked.b ? kindFor(a, b, cursor) : 'diameter';
+    const radius = picked.radius === undefined ? 0 : picked.radius * frame.scale;
+    return {
+      ...target(frame), id: 'draft', kind, a: picked.a, b: picked.b, radius: picked.radius,
+      offset: offsetFor(kind, a, b, cursor, radius),
+    };
+  };
+
+  const place = (e: React.PointerEvent) => {
+    const dimension = draft(toMm(e));
+    if (e.button !== 0 || !dimension) return;
+    e.stopPropagation();
+    onCheckpoint();
+    onChange({ ...drawing, dimensions: [...drawing.dimensions, { ...dimension, id: crypto.randomUUID() }] });
+    setPicked(null);
   };
 
   const renderDimension = (dim: Dimension) => {
@@ -325,7 +342,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       <g key={frame.key} data-view={frame.key}>
         <rect x={left} y={top} width={right - left} height={bottom - top} fill="transparent"
           style={{ cursor: mode ? 'crosshair' : 'move' }}
-          onPointerDown={e => mode?.startsWith('section') || mode === 'detail' ? useTool(e, frame) : startDrag(e, { view: frame.key })} />
+          onPointerDown={e => mode === 'section' || mode === 'detail' ? useTool(e, frame) : startDrag(e, { view: frame.key })} />
         <g pointerEvents="none" fill="none" stroke={selected.view === frame.key && title ? '#2563eb' : '#000'} strokeLinecap="round">
           {view && partLines(frame, view.hidden)}
           {cut && cut.faces.length > 0 && (
@@ -400,37 +417,51 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     );
   };
 
+  /** Clickable edges, circles and points while the dimension tool is picking. */
   const snaps = (frame: Frame) => {
-    if (!mode || mode === 'detail' || mode.startsWith('section') || frame.kind === 'iso' || !frame.g) return null;
+    if (mode !== 'dimension' || picked?.b || picked?.radius !== undefined || frame.kind === 'iso' || !frame.g) return null;
     const map = mapper(frame);
     const inside = (point: P3) => {
       if (!frame.detail) return true;
       const [u, v] = project(frame.kind, point), [cu, cv] = project(frame.kind, frame.detail.center);
       return Math.hypot(u - cu, v - cv) <= frame.detail.radius;
     };
-    if (mode === 'diameter') {
-      return viewCircles(frame.g, frame.kind).filter(c => inside(c.center)).map((circle, i) => {
-        const [x, y] = map(project(frame.kind, circle.center));
-        return <circle key={i} data-snap={frame.key} className="no-print" cx={x} cy={y} r={circle.radius * frame.scale}
-          fill="transparent" stroke="#2563eb" strokeOpacity={0.5} strokeWidth={1.5}
-          onClick={() => add({ ...target(frame), kind: 'diameter', a: circle.center, radius: circle.radius })} />;
-      });
+    const spot = ([u, v]: P2) => `${u.toFixed(2)} ${v.toFixed(2)}`;
+    const corners = new Map<string, P3>();
+    for (const point of [...frame.g.points, ...frame.g.circles.map(c => c.center)].filter(inside)) {
+      const key = spot(project(frame.kind, point));
+      if (!corners.has(key)) corners.set(key, point);
     }
-    const seen = new Set<string>();
-    return [...frame.g.points, ...frame.g.circles.map(c => c.center)].filter(inside).map((point, i) => {
-      const [x, y] = map(project(frame.kind, point));
-      const key = `${x.toFixed(2)} ${y.toFixed(2)}`;
-      if (seen.has(key)) return null;
-      seen.add(key);
-      const chosen = first?.view === frame.key && first.point === point;
-      return <circle key={i} data-snap={frame.key} className="no-print" cx={x} cy={y} r={1.3}
-        fill={chosen ? '#2563eb' : '#ffffff'} stroke="#2563eb" strokeWidth={0.35} onClick={() => pick(frame, point)} />;
-    });
+    const drawn = frame.section ? frame.cut?.lines.visible ?? [] : frame.g.views[frame.kind].visible;
+    return (
+      <>
+        {drawn.filter(line => line.length === 2).map((line, i) => {
+          const from = corners.get(spot(line[0])), to = corners.get(spot(line[1]));
+          if (!from || !to || from === to) return null;
+          const [x1, y1] = map(line[0]), [x2, y2] = map(line[1]);
+          return <path key={`e${i}`} data-edge={frame.key} className="no-print hover:opacity-100 opacity-0" d={`M${x1} ${y1}L${x2} ${y2}`}
+            stroke="#2563eb" strokeWidth={1.8} style={{ cursor: 'pointer' }}
+            onClick={() => setPicked({ frame: frame.key, a: from, b: to })} />;
+        })}
+        {viewCircles(frame.g, frame.kind).filter(c => inside(c.center)).map((circle, i) => {
+          const [x, y] = map(project(frame.kind, circle.center));
+          return <circle key={`c${i}`} data-circle={frame.key} className="no-print" cx={x} cy={y} r={circle.radius * frame.scale}
+            fill="none" pointerEvents="stroke" stroke="#2563eb" strokeOpacity={0.5} strokeWidth={1.8} style={{ cursor: 'pointer' }}
+            onClick={() => setPicked({ frame: frame.key, a: circle.center, radius: circle.radius })} />;
+        })}
+        {[...corners].map(([key, point]) => {
+          const [x, y] = map(project(frame.kind, point));
+          return <circle key={key} data-snap={frame.key} className="no-print" cx={x} cy={y} r={1.3} style={{ cursor: 'pointer' }}
+            fill={picked?.frame === frame.key && picked.a === point ? '#2563eb' : '#ffffff'} stroke="#2563eb" strokeWidth={0.35}
+            onClick={() => pickPoint(frame, point)} />;
+        })}
+      </>
+    );
   };
 
   const message = !model ? t('drawing.missing') : failed ? t('drawing.failed') : !g ? t('models3d.loading') : null;
   const button = (active: boolean) =>
-    `rounded border px-2 py-1 text-xs ${active ? 'border-blue-500 bg-blue-500/20' : 'border-border hover:bg-accent'}`;
+    `flex items-center gap-1 rounded border px-2 py-1 text-xs ${active ? 'border-blue-500 bg-blue-500/20' : 'border-border hover:bg-accent'}`;
   const view = drawing.views.find(v => v.kind === selected.view);
   const detail = drawing.details?.find(d => d.letter === selected.view);
 
@@ -440,7 +471,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         style={{ fontFamily: "'Geist Sans', sans-serif" }}
         onMouseDown={e => { if (e.button === 0) e.stopPropagation(); }}
         onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-        onPointerCancel={() => { drag.current = null; setRing(null); setMoving(null); }}>
+        onPointerCancel={() => { drag.current = null; setStroke(null); setMoving(null); }}>
         {g && model && (
           <>
             {frames.map(renderFrame)}
@@ -451,7 +482,15 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               {drawing.dimensions.map(renderDimension)}
             </g>
             {frames.map(f => <g key={f.key}>{snaps(f)}</g>)}
-            {ring && <circle className="no-print" cx={ring.center[0]} cy={ring.center[1]} r={ring.r} fill="none" stroke="#2563eb" strokeWidth={0.35} />}
+            {stroke && (mode === 'detail'
+              ? <circle className="no-print" cx={stroke.from[0]} cy={stroke.from[1]} r={Math.hypot(stroke.to[0] - stroke.from[0], stroke.to[1] - stroke.from[1])} fill="none" stroke="#2563eb" strokeWidth={0.35} />
+              : <path className="no-print" d={`M${stroke.from}L${stroke.to}`} stroke="#2563eb" strokeWidth={0.5} />)}
+            {picked && (picked.b || picked.radius !== undefined) && (
+              <g className="no-print">
+                <g pointerEvents="none">{draft(picked.cursor) && renderDimension(draft(picked.cursor)!)}</g>
+                <rect data-place width={paper[0]} height={paper[1]} fill="transparent" style={{ cursor: 'crosshair' }} onPointerDown={place} />
+              </g>
+            )}
           </>
         )}
         <text x={14} y={paper[1] - 9} fontSize={3} fill="#000">
@@ -461,13 +500,21 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       </svg>
       {createPortal(
         <div data-testid="drawing-tools"
-          className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 items-center gap-1 rounded-xl border border-border bg-background p-2 shadow-lg">
-          {(['horizontal', 'vertical', 'aligned', 'diameter', 'section-horizontal', 'section-vertical', 'detail'] as const).map(kind => (
+          className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
+          {mode && (
+            <span className="rounded-md bg-foreground px-2 py-1 text-xs text-background" role="status">
+              {t(`drawing.hint.${mode !== 'dimension' ? mode : !picked ? 'pick' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
+            </span>
+          )}
+          <div className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-border bg-background p-1.5 shadow-lg">
+          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn]] as const).map(([kind, Icon]) => (
             <button key={kind} type="button" aria-pressed={mode === kind} className={button(mode === kind)}
-              onClick={() => { setMode(mode === kind ? null : kind); setFirst(null); }}>
-              {t(`drawing.tool.${kind}`)}
+              title={kind === 'dimension' ? `${t('drawing.tool.dimension')} (D)` : t(`drawing.tool.${kind}`)}
+              onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); }}>
+              <Icon size={14} aria-hidden /> {t(`drawing.tool.${kind}`)}
             </button>
           ))}
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           <select aria-label={t('drawing.scale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
             value={drawing.scale} onChange={e => { onCheckpoint(); onChange({ ...drawing, scale: Number(e.target.value) }); }}>
             {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
@@ -493,8 +540,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               onCheckpoint();
               onChange({ ...drawing, views: drawing.views.map(v => v.kind === view!.kind ? { ...v, hidden: !v.hidden } : v) });
             }}>
-            {t('drawing.hiddenLines')}
+            <Eye size={14} aria-hidden /> {t('drawing.hiddenLines')}
           </button>
+          </div>
         </div>,
         document.body,
       )}

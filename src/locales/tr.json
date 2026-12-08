@@ -824,17 +824,20 @@
     "thirdAngle": "3. açı",
     "hiddenLines": "Gizli çizgiler",
     "tool": {
-      "horizontal": "Yatay ölçü",
-      "vertical": "Dikey ölçü",
-      "aligned": "Hizalı ölçü",
-      "diameter": "Çap ölçüsü",
-      "section-horizontal": "Yatay kesit",
-      "section-vertical": "Dikey kesit",
+      "dimension": "Ölçü",
+      "section": "Kesit",
       "detail": "Detay"
     },
     "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
     "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?",
     "emptySection": "Kesit parçaya değmiyor",
-    "detailScale": "Detay ölçeği"
+    "detailScale": "Detay ölçeği",
+    "hint": {
+      "pick": "Bir kenara, daireye ya da noktaya tıkla (Esc: bitir)",
+      "second": "İkinci noktaya tıkla",
+      "place": "Ölçüyü yerleştirmek için tıkla",
+      "section": "Kesit çizgisini görünüşün üstünde sürükle (tıklama: yatay)",
+      "detail": "Büyütülecek bölgenin merkezinden daire çek"
+    }
   }
 }

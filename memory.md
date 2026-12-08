@@ -57,3 +57,5 @@
   detail views, tolerances, DXF, flat pattern. Open minors: holes made of two half circles get no diameter (not verified); very large parts (over about 27 m on A4)
   fall off the paper; a thickness change can detach a still-valid point dimension; geometry cache is never cleared.
 - [2026-12-09] [Claude Kaira]: Added section and detail views (drawing delivery 2). Next: tolerances, DXF, flat pattern.
+- [2026-12-09] [Claude Kaira]: One Dimension tool and icon toolbar. Next: drop .step/.sc/.f3d files (convert with
+  solidcraft-cli), then parts/assembly from SolidCraft with exploded view and parts list (user chose this over building assemblies in Weave).

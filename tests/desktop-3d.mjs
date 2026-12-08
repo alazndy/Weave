@@ -26,7 +26,7 @@ try {
   // Drawing page and its vector PDF: the dimension texts must be real text in the file.
   await page.getByRole('button', { name: 'Çizim oluştur' }).click();
   await page.locator('[data-view="front"]').waitFor({ timeout: 60_000 });
-  await page.getByRole('button', { name: 'Yatay kesit' }).click();
+  await page.getByRole('button', { name: 'Kesit', exact: true }).click();
   const top = await page.locator('[data-view="top"] rect').first().boundingBox();
   await page.mouse.click(top.x + top.width / 2, top.y + top.height / 2);
   await page.locator('[data-hatch]').waitFor({ timeout: 60_000 });

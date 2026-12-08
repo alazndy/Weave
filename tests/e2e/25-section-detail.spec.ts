@@ -17,7 +17,7 @@ const centre = async (page: Page, view: string) => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2, b };
 };
 async function addSection(page: Page) {
-  await page.getByRole('button', { name: 'Yatay kesit' }).click();
+  await page.getByRole('button', { name: 'Kesit', exact: true }).click();
   const top = await centre(page, 'top');
   await page.mouse.click(top.x + 20, top.y + 2); // near the hole centre: snaps to it
   await expect(section(page)).toBeVisible({ timeout: 30_000 });
@@ -42,13 +42,16 @@ test.describe('Kesit ve detay', () => {
   test('kesitte gerçek ölçü alınır; kesit silinince ölçüsü de gider', async ({ page }) => {
     await createDrawing(page);
     await addSection(page);
-    await page.getByRole('button', { name: 'Yatay ölçü' }).click();
+    await page.getByRole('button', { name: 'Ölçü', exact: true }).click();
     const snaps = page.locator('[data-snap="A"]');
     await expect(snaps.first()).toBeVisible();
     const boxes = await Promise.all((await snaps.all()).map(async s => ({ s, x: (await s.boundingBox())!.x })));
     boxes.sort((a, b) => a.x - b.x);
     await boxes[0].s.click({ force: true });
     await boxes[boxes.length - 1].s.click({ force: true });
+    const cut = await centre(page, 'A');
+    await page.mouse.click(cut.x, cut.b.y + cut.b.height + 30);
+    await page.keyboard.press('Escape');
     await expect(page.locator('[data-dimension]')).toHaveCount(5);
     await expect(page.locator('[data-dimension]').filter({ hasText: '60' })).toHaveCount(2);
     const view = await centre(page, 'A');
@@ -87,5 +90,39 @@ test.describe('Kesit ve detay', () => {
     await page.mouse.move(top.x + 45, top.y, { steps: 4 });
     await page.mouse.up();
     await expect(page.locator('[data-view="B"]')).toBeVisible();
+  });
+
+  test('dikey sürükleme dikey kesit çizgisi verir', async ({ page }) => {
+    await createDrawing(page);
+    await page.getByRole('button', { name: 'Kesit', exact: true }).click();
+    const top = await centre(page, 'top');
+    await page.mouse.move(top.x, top.y - 30);
+    await page.mouse.down();
+    await page.mouse.move(top.x + 2, top.y + 30, { steps: 4 });
+    await page.mouse.up();
+    await expect(section(page)).toBeVisible({ timeout: 30_000 });
+    const line = (await page.locator('[data-cut="A"] path').first().boundingBox())!;
+    expect(line.height).toBeGreaterThan(line.width);
+  });
+
+  test('tek ölçü aracı: kenar, daire ve D tuşu; araç Esc’e kadar açık kalır', async ({ page }) => {
+    const errors = trackErrors(page);
+    await createDrawing(page);
+    await page.keyboard.press('d');
+    await expect(page.getByRole('button', { name: 'Ölçü', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const edges = page.locator('[data-edge="top"]');
+    const widest = await Promise.all((await edges.all()).map(async e => ({ e, b: (await e.boundingBox())! })));
+    const bottom = widest.filter(w => w.b.width > w.b.height).sort((a, b) => b.b.y - a.b.y)[0];
+    await page.mouse.click(bottom.b.x + bottom.b.width / 4, bottom.b.y + bottom.b.height / 2);
+    await page.mouse.click(bottom.b.x + bottom.b.width / 4, bottom.b.y + 40);
+    await expect(page.locator('[data-dimension]')).toHaveCount(5);
+    await expect(page.locator('[data-dimension]').filter({ hasText: '60' })).toHaveCount(2);
+    const hole = (await page.locator('[data-circle="top"]').boundingBox())!;
+    await page.mouse.click(hole.x + 1, hole.y + hole.height / 2);
+    await page.mouse.click(hole.x - 30, hole.y - 30);
+    await expect(page.locator('[data-dimension]').filter({ hasText: '⌀10' })).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-snap]')).toHaveCount(0);
+    errors.expectNone();
   });
 });
