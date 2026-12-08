@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Import a STEP file into a Weave project, store it, and view it in 3D.
+**Goal:** Send a design from SolidCraft into Weave with one button (or add a STEP file by hand), store it, and view it in 3D.
 
 **Architecture:** OpenCascade (through `replicad`) runs in a Web Worker and turns STEP into a mesh. `three.js` draws the mesh in a dialog. The project stores the compressed STEP text, never the mesh.
 
@@ -57,6 +57,14 @@
 - [ ] **Step 7:** Remove the trial code. Commit `package.json`, lockfile, script, fixture: `chore: add 3D engine dependencies and STEP fixture`
 
 If the WASM fails to load over `app://`, the first suspect is the content type from `protocol.handle` in `electron/main.ts`.
+
+Trial results so far (2026-12-08, Node, not yet the packaged app): SolidCraft 0.58.0 export of `examples/bracket.json`
+loads (119 ms), imports (69 ms), and projects front/top/right with visible and hidden lines. RSS 427 MB.
+For part 2: hidden lines repeat visible lines and some curves arrive as polylines; both need cleanup.
+
+- [ ] **Step 8:** Plugin trial (needs the `rust-wasm` package; ask the user). Build a minimal plugin against
+  SolidCraft 0.58.0's `crates/craft-plugin/wit/plugin.wit`, run `solidcraft-cli plugin check` and `plugin test`.
+  Record whether `file.export` writes into a granted folder and which design name or id the plugin can read. **Stop if it cannot export.**
 
 ### Task 2: STEP data rules and project type
 
@@ -154,7 +162,46 @@ test('a new project has no models', ...)                     // import, new proj
 - [ ] **Step 4:** Same command — expected PASS. Then `pnpm test && pnpm typecheck`.
 - [ ] **Step 5:** Commit `feat: add 3D models window`
 
-### Task 5: Ship checks
+### Task 5: Inbox intake
+
+**Files:**
+- Create: `electron/inbox.ts`, `electron/inbox.test.ts` (add `electron/**/*.test.ts` to `vitest.config.ts`), `src/model3d/useInbox.ts`
+- Modify: `electron/main.ts`, `electron/preload.ts`, `src/App.tsx`
+
+**Interfaces:**
+- Consumes: `checkStepFile`, `packStep`, `ProjectModel`.
+- Produces:
+  - `listInbox(dir: string): Promise<{ file: string; name: string }[]>`, `readInbox(dir, file): Promise<Uint8Array>`,
+    `finishInbox(dir, file, ok: boolean): Promise<void>` (delete, or move to `rejected/`)
+  - preload: `inbox.list()`, `inbox.read(file)`, `inbox.finish(file, ok)`, `inbox.onChange(cb): () => void`
+  - `upsertModel(models: ProjectModel[], name: string, step: string): ProjectModel[]` (same name keeps the id)
+
+Rules: folder `~/Weave-Inbox`. Only regular `.step`/`.stp` files directly inside (use `lstat`); `file` must equal its own basename.
+Reject files over 50 MB before reading. Wait until size and mtime are stable for 1 s. Take files only when a project is open.
+Call `finish(file, true)` only after `saveProject` resolves for a state that contains the model. Show a notice per model.
+
+- [ ] **Step 1:** Failing tests: links and subfolders are not listed; `readInbox(dir, '../x.step')` rejects; an oversize file rejects;
+  `finishInbox(dir, f, false)` moves it to `rejected/`; `upsertModel` twice with one name gives one entry with the same id.
+- [ ] **Step 2:** `pnpm test inbox` — FAIL.  **Step 3:** Implement.  **Step 4:** `pnpm test && pnpm typecheck && pnpm electron:typecheck` — PASS.
+- [ ] **Step 5:** Commit `feat: receive models from an inbox folder`
+
+### Task 6: SolidCraft plugin "Send to Weave"
+
+**Files:**
+- Create: `solidcraft-plugin/` (Rust crate, manifest, `tests/send.json`, README with install steps)
+
+**Interfaces:**
+- Produces: `<design name>.step` in the granted folder `~/Weave-Inbox`.
+
+Rules: plugin id `weave-send`; one entry; slots: ribbon `Model` and menu `File`; commands: `file.export` plus what Step 8 showed
+is needed for the name; permissions: command group `file` and the one folder, read and write. Sanitize the file name.
+
+- [ ] **Step 1:** Write `tests/send.json`; `solidcraft-cli plugin test solidcraft-plugin --require-cases` — FAIL.
+- [ ] **Step 2:** Implement from the Step 8 trial. **Step 3:** same command and `plugin check` — PASS.
+- [ ] **Step 4:** In the real app (`~/Applications/solidcraft-0.58.0/`): install, approve the folder, send, see it in Weave, change, send again.
+- [ ] **Step 5:** Commit `feat: add SolidCraft send-to-Weave plugin`
+
+### Task 7: Ship checks
 
 **Files:**
 - Create: `public/THIRD-PARTY-LICENSES.txt`, `tests/desktop-3d.mjs` (follow `tests/desktop-smoke.mjs`)

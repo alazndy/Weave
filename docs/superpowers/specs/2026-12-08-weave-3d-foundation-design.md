@@ -1,6 +1,6 @@
 # Weave 3D foundation: design (part 1 of 4)
 
-Date: 2026-12-08. Status: waiting for user approval. Size: project.
+Date: 2026-12-08. Status: approved. Changed the same day: direct send from SolidCraft (user request). Size: project.
 
 ## Intent
 Weave gets 3D support. The user imports models made in SolidCraft (as STEP files).
@@ -14,7 +14,9 @@ and into products in wiring schematics.
 4. Assembly drawing: exploded view, balloons, parts list.
 
 ## Goals
-- Import a `.step` / `.stp` file into the open project.
+- **Main flow:** a "Send to Weave" button inside SolidCraft puts the open design into Weave. No file handling by the user.
+- Sending the same design again updates that model. If Weave is closed, the model waits and arrives at the next start.
+- Fallback: add a `.step` / `.stp` file by hand (models from other CAD programs).
 - Rotate, pan, zoom, fit. Standard views: front, back, left, right, top, bottom, isometric.
 - Show solids with their edges. Show the overall size in mm.
 - The model is saved with the project and in the `.weave` file. Rename and delete models.
@@ -22,7 +24,7 @@ and into products in wiring schematics.
 
 ## Non-goals
 - Editing or creating 3D geometry. SolidCraft does that.
-- Reading `.sc` files, or any link to a running SolidCraft.
+- Reading `.sc` files. Changing SolidCraft's source. A network or control-channel link to SolidCraft.
 - IGES, STL, OBJ, 3MF.
 - 3D cable routing.
 - Android and iOS (desktop first; the 3D button is hidden there).
@@ -41,6 +43,22 @@ and into products in wiring schematics.
 | **OpenCascade through `replicad` + `replicad-opencascadejs`** | Exact geometry and hidden line removal. Larger (~49 MB unpacked package). **Builder default.** |
 
 The user picked "Weave has its own engine". The library choice is the builder's call.
+
+## Send from SolidCraft
+| Approach | Trade-off |
+|---|---|
+| **A. SolidCraft plugin writes into a folder that Weave watches. Picked by the user.** | Button is in SolidCraft; no SolidCraft changes. One install and one folder approval. |
+| B. "Get from SolidCraft" button in Weave over the control channel | No plugin, but the button is not in SolidCraft. |
+| C. Change SolidCraft | Depends on their acceptance or on our own fork. |
+
+- **Plugin** (`solidcraft-plugin/` in this repository): one ribbon and File menu entry. It runs `file.export` (STEP)
+  into one approved folder. It asks for no other access.
+- **Inbox folder:** `~/Weave-Inbox` (builder default). Weave's main process creates it, reads it, and watches it.
+- **Intake:** apply the same checks as a hand import. Add the model to the open project and show a notice.
+  With no open project, keep the file until one is open. Delete the inbox file only after the project is saved.
+  Move a bad file to `~/Weave-Inbox/rejected/` and show why.
+- Read only regular `.step` files directly in the inbox. Ignore links and subfolders.
+- Same design name updates the same model. The trial decides if SolidCraft offers a better identity.
 
 ## Design
 - **Worker:** all OpenCascade work runs in a Web Worker. The WASM loads on first use only.
@@ -63,9 +81,10 @@ A throwaway trial in the packaged Linux app:
 1. OpenCascade WASM loads in a worker over `app://`.
 2. A SolidCraft STEP export opens.
 3. Hidden line projection of that model returns visible and hidden edges.
+5. A minimal SolidCraft 0.58.0 plugin adds a button and exports STEP into an approved folder.
 4. Record: installer size increase, load time, parse time, memory.
 
-Report the numbers to the user. Stop if item 1, 2, or 3 fails.
+Report the numbers to the user. Stop if item 1, 2, 3, or 5 fails.
 
 ## Constraints and risks
 - LGPL-2.1: ship the WASM as a separate file and add the license notice.
@@ -76,6 +95,7 @@ Report the numbers to the user. Stop if item 1, 2, or 3 fails.
 ## Done means
 In the installed desktop app: import a SolidCraft STEP file, rotate it, switch standard views,
 close and reopen the project, and the model is still there. A bad file shows a clear error.
+In SolidCraft: press "Send to Weave" and the design appears in Weave; change it, send again, it updates.
 
 ## Tests
 - Unit: compress/decompress round trip, size and format rejection, project save/load with models.
