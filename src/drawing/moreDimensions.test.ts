@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { anchors, dimensionLabel, viewArcs, type Dimension } from './dimensions';
-import { angleAt, angleSide, foot } from './smartDimension';
+import { angleAt, angleSide, foot, offsetFor, towardsArc } from './smartDimension';
 import { isPageDrawing } from './isPageDrawing';
 import type { DrawingGeometry } from './geometry';
 import type { P3 } from './views';
@@ -55,5 +55,16 @@ describe('saved files', () => {
     expect(isPageDrawing(drawing({ kind: 'angle', b: z, c: z, d: z }))).toBe(false);
     expect(isPageDrawing(drawing({ kind: 'radius', radius: 2 }))).toBe(true);
     expect(isPageDrawing(drawing({ kind: 'distance', b: z, c: 'x' }))).toBe(false);
+  });
+});
+
+describe('radius leader', () => {
+  it('points at the middle of the arc, in whichever corner it is', () => {
+    // a quarter arc in the lower-left of its centre (view coordinates, v up)
+    const quarter = [180, 225, 270].map(t => [Math.cos(t * Math.PI / 180) * 4, Math.sin(t * Math.PI / 180) * 4] as [number, number]);
+    const [u, v] = towardsArc([0, 0], [quarter]);
+    expect(u).toBeCloseTo(-Math.SQRT1_2);
+    expect(v).toBeCloseTo(-Math.SQRT1_2);
+    expect(offsetFor('diameter', [0, 0], [0, 0], [-10, 0], 4, [-1, 0])).toBe(6);
   });
 });

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, Ruler, Scissors, ZoomIn } from 'lucide-react';
-import { angleAt, angleSide, foot, kindFor, offsetFor } from './smartDimension';
+import { angleAt, angleSide, foot, kindFor, offsetFor, towardsArc } from './smartDimension';
 import { useTranslation } from 'react-i18next';
 import type { PageDrawing, ProjectModel } from '../types';
 import { useDocumentT } from '../i18nDocument';
@@ -195,7 +195,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         ...d.origin,
         dimensions: d.origin.dimensions.map(dim => {
           if (dim.id !== d.dimension) return dim;
-          const step = dim.kind === 'vertical' ? -dx : dim.kind === 'diameter' ? (dx - dy) / Math.SQRT2 : dy;
+          const on = frameOf(dim.on ?? dim.view);
+          const [x, y] = dim.kind === 'radius' && on?.g ? leader(on, 'radius', dim.a, dim.radius!) : [Math.SQRT1_2, -Math.SQRT1_2];
+          const step = dim.kind === 'vertical' ? -dx : dim.kind === 'diameter' || dim.kind === 'radius' ? dx * x + dy * y : dy;
           return { ...dim, offset: dim.offset + step };
         }),
       });
@@ -261,7 +263,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     }
     const kind = picked.b ? kindFor(a, b, cursor) : picked.arc ? 'radius' : 'diameter';
     const radius = picked.radius === undefined ? 0 : picked.radius * frame.scale;
-    return { ...base, kind, radius: picked.radius, offset: offsetFor(picked.b ? kind : 'diameter', a, b, cursor, radius) };
+    return { ...base, kind, radius: picked.radius, offset: offsetFor(picked.b ? kind : 'diameter', a, b, cursor, radius, picked.b ? undefined : leader(frame, kind, picked.a, picked.radius!)) };
   };
 
   const place = (e: React.PointerEvent) => {
@@ -271,6 +273,20 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     onCheckpoint();
     onChange({ ...drawing, dimensions: [...drawing.dimensions, { ...dimension, id: crypto.randomUUID() }] });
     setPicked(null);
+  };
+
+  /** The visible curves of one arc in a frame, view coordinates. */
+  const arcLines = (frame: Frame, center: P3, radius: number) => {
+    const [cu, cv] = project(frame.kind, center);
+    const drawn = frame.section ? frame.cut?.lines.visible ?? [] : frame.g!.views[frame.kind].visible;
+    return drawn.filter(line => line.length > 2 && line.every(([u, v]) => Math.abs(Math.hypot(u - cu, v - cv) - radius) < 0.05));
+  };
+  /** Paper direction of a leader: up-right for a circle, through its middle for an arc. */
+  const leader = (frame: Frame, kind: Dimension['kind'], center: P3, radius: number): P2 => {
+    const lines = kind === 'radius' ? arcLines(frame, center, radius) : [];
+    if (lines.length === 0) return [Math.SQRT1_2, -Math.SQRT1_2];
+    const [u, v] = towardsArc(project(frame.kind, center), lines);
+    return [u, -v];
   };
 
   const renderDimension = (dim: Dimension) => {
@@ -302,12 +318,14 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       heads = arrow(to, out) + arrow(from, [-back[0], -back[1]]);
       at = on(start + sweep / 2, r + 3.5);
     } else if (dim.kind === 'diameter' || dim.kind === 'radius') {
-      const r = (found?.radius ?? dim.radius ?? 0) * frame.scale, k = Math.SQRT1_2;
-      const rim: P2 = [a[0] + r * k, a[1] - r * k];
-      const end: P2 = [rim[0] + dim.offset * k, rim[1] - dim.offset * k];
-      at = [end[0] + 1, end[1] - 1];
-      lines = `M${rim[0]} ${rim[1]}L${end[0]} ${end[1]}h${text.length * 2.1 + 1}`;
-      heads = arrow(rim, [-k, k]);
+      const size = found?.radius ?? dim.radius ?? 0;
+      const r = size * frame.scale, [x, y] = leader(frame, dim.kind, found?.a ?? dim.a, size);
+      const rim: P2 = [a[0] + r * x, a[1] + r * y];
+      const end: P2 = [rim[0] + dim.offset * x, rim[1] + dim.offset * y];
+      const side = x < 0 ? -1 : 1; // the text shelf runs away from the part
+      at = [end[0] + side, end[1] - 1];
+      lines = `M${rim[0]} ${rim[1]}L${end[0]} ${end[1]}h${side * (text.length * 2.1 + 1)}`;
+      heads = arrow(rim, [-x, -y]);
     } else {
       let p: P2, q: P2, n: P2;
       if (dim.kind === 'horizontal') {
@@ -340,7 +358,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       <g key={dim.id} data-dimension={dim.id} style={{ cursor: 'move' }} onPointerDown={e => startDrag(e, { dimension: dim.id })}>
         <path d={lines} fill="none" stroke={color} strokeWidth={0.25} />
         <path d={heads} fill={color} />
-        <text x={at[0]} y={at[1]} fill={color} fontSize={3.5} textAnchor={dim.kind === 'diameter' || dim.kind === 'radius' ? 'start' : 'middle'}
+        <text x={at[0]} y={at[1]} fill={color} fontSize={3.5} textAnchor={dim.kind !== 'diameter' && dim.kind !== 'radius' ? 'middle' : at[0] < a[0] ? 'end' : 'start'}
           transform={angle ? `rotate(${angle} ${at[0]} ${at[1]})` : undefined}>{text}</text>
       </g>
     );
@@ -501,8 +519,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             onClick={() => setPicked({ frame: frame.key, a: circle.center, radius: circle.radius })} />;
         })}
         {!edgesOnly && viewArcs(frame.g, frame.kind).filter(c => inside(c.center)).map((arc, i) => {
-          const [cu, cv] = project(frame.kind, arc.center);
-          const d = drawn.filter(line => line.length > 2 && line.every(([u, v]) => Math.abs(Math.hypot(u - cu, v - cv) - arc.radius) < 0.05));
+          const d = arcLines(frame, arc.center, arc.radius);
           return d.length > 0 && <path key={`a${i}`} data-arc={frame.key} className="no-print" d={path(d, map)} fill="none"
             pointerEvents="stroke" stroke="#2563eb" strokeOpacity={0.5} strokeWidth={1.8} style={{ cursor: 'pointer' }}
             onClick={() => setPicked({ frame: frame.key, a: arc.center, radius: arc.radius, arc: true })} />;

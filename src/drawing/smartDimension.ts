@@ -13,10 +13,10 @@ export function kindFor(a: P2, b: P2, m: P2): Linear {
 }
 
 /** The stored offset that draws the dimension line (or diameter leader) at `m`. */
-export function offsetFor(kind: Dimension['kind'], a: P2, b: P2, m: P2, radius = 0): number {
+export function offsetFor(kind: Dimension['kind'], a: P2, b: P2, m: P2, radius = 0, along: P2 = [Math.SQRT1_2, -Math.SQRT1_2]): number {
   if (kind === 'horizontal') return m[1] - Math.max(a[1], b[1]);
   if (kind === 'vertical') return Math.min(a[0], b[0]) - m[0];
-  if (kind === 'diameter') return (m[0] - a[0] - (m[1] - a[1])) * Math.SQRT1_2 - radius;
+  if (kind === 'diameter') return (m[0] - a[0]) * along[0] + (m[1] - a[1]) * along[1] - radius;
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   return ((m[1] - a[1]) * (b[0] - a[0]) - (m[0] - a[0]) * (b[1] - a[1])) / length;
 }
@@ -44,4 +44,12 @@ export function foot(p: P2, a: P2, b: P2): P2 {
   const u = minus(b, a), w = minus(p, a);
   const t = (u[0] * w[0] + u[1] * w[1]) / (u[0] * u[0] + u[1] * u[1] || 1);
   return [a[0] + u[0] * t, a[1] + u[1] * t];
+}
+
+/** Unit direction from an arc's centre to the middle of the arc as drawn. */
+export function towardsArc([cu, cv]: P2, lines: P2[][]): P2 {
+  const line = lines.reduce((a, b) => (b.length > a.length ? b : a), lines[0]);
+  const [u, v] = line[Math.floor(line.length / 2)];
+  const length = Math.hypot(u - cu, v - cv) || 1;
+  return [(u - cu) / length, (v - cv) / length];
 }
