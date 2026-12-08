@@ -20,22 +20,52 @@ function subtract([a, b]: Segment, [c, d]: Segment, tol: number): Segment[] {
   return rest;
 }
 
-/**
- * Hidden lines as drawn on paper: nothing under a visible line, no repeats.
- * shortcut: compares every segment pair, fine for single parts; add a spatial index if a sheet gets slow.
- */
+/** Segments filed by the grid cells they cross, so only neighbours are compared. */
+class Grid {
+  private cells = new Map<string, Segment[]>();
+  constructor(private size: number, private tol: number) {}
+
+  private *keys([a, b]: Segment) {
+    const cell = (n: number) => Math.floor(n / this.size);
+    for (let x = cell(Math.min(a[0], b[0]) - this.tol); x <= cell(Math.max(a[0], b[0]) + this.tol); x++) {
+      for (let y = cell(Math.min(a[1], b[1]) - this.tol); y <= cell(Math.max(a[1], b[1]) + this.tol); y++) yield `${x} ${y}`;
+    }
+  }
+
+  add(segment: Segment) {
+    for (const key of this.keys(segment)) {
+      const list = this.cells.get(key);
+      if (list) list.push(segment);
+      else this.cells.set(key, [segment]);
+    }
+  }
+
+  near(segment: Segment): Set<Segment> {
+    const found = new Set<Segment>();
+    for (const key of this.keys(segment)) for (const other of this.cells.get(key) ?? []) found.add(other);
+    return found;
+  }
+}
+
+/** Hidden lines as drawn on paper: nothing under a visible line, no repeats. */
 export function removeCovered(hidden: P2[][], visible: P2[][], tol = 0.01): P2[][] {
   const segments = (lines: P2[][]) => lines.flatMap(l => l.slice(1).map((p, i): Segment => [l[i], p]));
-  const covers = segments(visible);
+  const covers = segments(visible), under = segments(hidden);
+  const extent = [...covers, ...under].reduce((m, [a, b]) => Math.max(m, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])), 0);
+  // a long line crosses at most 64 cells per axis
+  const grid = new Grid(Math.max(extent / 64, tol * 10), tol);
+  covers.forEach(c => grid.add(c));
   const out: P2[][] = [];
-  for (const segment of segments(hidden)) {
+  for (const segment of under) {
     let pieces = [segment];
-    for (const cover of covers) {
+    for (const cover of grid.near(segment)) {
       pieces = pieces.flatMap(piece => subtract(piece, cover, tol));
       if (pieces.length === 0) break;
     }
-    out.push(...pieces);
-    covers.push(...pieces);
+    for (const piece of pieces) {
+      out.push(piece);
+      grid.add(piece);
+    }
   }
   return out;
 }

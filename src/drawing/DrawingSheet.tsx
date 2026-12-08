@@ -5,8 +5,8 @@ import type { PageDrawing, ProjectModel } from '../types';
 import { useDocumentT } from '../i18nDocument';
 import { useGeometry } from './useGeometry';
 import { anchors, axisLines, dimensionLabel, viewCircles, type Dimension } from './dimensions';
-import { SCALES, chooseLayout, scaleLabel, type DrawingView } from './layout';
-import { drawingArea } from './createDrawing';
+import { SCALES, scaleLabel, type DrawingView } from './layout';
+import { layoutKey, relayout } from './createDrawing';
 import { project, type P2, type P3, type ViewKind } from './views';
 
 export interface DrawingSheetProps {
@@ -56,6 +56,12 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // Runs on whichever drawing page is shown (also during PDF export), so every sheet follows the project settings.
+  const key = layoutKey(paper, projection);
+  useEffect(() => {
+    if (g && drawing.laidOutFor !== key) onChange(relayout(drawing, g, paper, projection));
+  }, [g, key, drawing.laidOutFor]);
 
   const toMm = (e: React.PointerEvent): P2 => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
@@ -227,7 +233,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       <svg ref={svg} className="absolute left-0 top-0" width={width} height={height} viewBox={`0 0 ${paper[0]} ${paper[1]}`}
         style={{ fontFamily: "'Geist Sans', sans-serif" }}
         onMouseDown={e => { if (e.button === 0) e.stopPropagation(); }}
-        onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }}>
+        onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         {g && model && (
           <>
             {drawing.views.map(renderView)}
@@ -235,6 +241,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             {drawing.views.map(v => <g key={v.kind}>{snaps(v)}</g>)}
           </>
         )}
+        <text x={14} y={paper[1] - 9} fontSize={3} fill="#000">
+          {dt('drawing.projection')}: {dt(projection === 'third' ? 'drawing.thirdAngle' : 'drawing.firstAngle')}
+        </text>
         {message && <text x={paper[0] / 2} y={paper[1] / 3} textAnchor="middle" fontSize={6} fill="#dc2626">{message}</text>}
       </svg>
       {createPortal(
@@ -252,15 +261,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           </select>
           <select aria-label={t('drawing.projection')} className="rounded border border-border bg-background px-1 py-1 text-xs"
             value={projection}
-            onChange={e => {
-              const next = e.target.value as 'first' | 'third';
-              onCheckpoint();
-              onProjectionChange(next);
-              if (g) {
-                const placed = chooseLayout(g, drawingArea(paper), next).views;
-                onChange({ ...drawing, views: drawing.views.map(v => ({ ...placed.find(p => p.kind === v.kind)!, hidden: v.hidden })) });
-              }
-            }}>
+            onChange={e => { onCheckpoint(); onProjectionChange(e.target.value as 'first' | 'third'); }}>
             <option value="first">{t('drawing.firstAngle')}</option>
             <option value="third">{t('drawing.thirdAngle')}</option>
           </select>

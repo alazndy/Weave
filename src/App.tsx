@@ -888,7 +888,7 @@ export default function App() {
       handleRedo,
       handleUndo,
       handleCopyInstance,
-      handlePasteInstance,
+      handlePasteInstance: drawing ? () => {} : handlePasteInstance,
       handleUngroupSelected,
       handleGroupSelected,
       handleDeleteSelected,
@@ -898,7 +898,7 @@ export default function App() {
       handleSaveBlockAsTemplate,
       handleAutoRoute,
       handleSaveProject,
-      onSetCanvasMode: setActiveTool
+      onSetCanvasMode: drawing ? () => {} : setActiveTool
   });
 
   /** Replaces the open document. Returns false if `data` is not a Weave project. */
@@ -1132,7 +1132,7 @@ export default function App() {
                         onEditMetadata={() => setIsSettingsOpen(true)}
                         onMetadataChange={(patch, opts) => {
                             if (!opts?.silent) performCheckpoint();
-                            const { technicalNotes, ...rest } = patch;
+                            const { technicalNotes, scale: _sheetScale, ...rest } = patch; // a drawing's scale is its own
                             if (drawing && technicalNotes !== undefined) setDrawing({ ...drawing, notes: technicalNotes });
                             setProjectMetadata(prev => ({ ...prev, ...(drawing ? rest : patch) }));
                         }}

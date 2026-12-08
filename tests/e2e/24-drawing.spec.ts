@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, trackErrors, autoDialogs, undoBtn } from './helpers';
+import { openApp, trackErrors, autoDialogs, undoBtn, dropTemplate, nodes, CAMERA } from './helpers';
 
 const plate = { name: 'plate.step', mimeType: 'application/step', buffer: readFileSync('tests/fixtures/plate.step') };
 const views = (page: Page) => page.locator('[data-view]');
@@ -122,4 +122,30 @@ test('çizim sayfasının notu şema notlarının üzerine yazmaz', async ({ pag
   await page.getByText('Sayfa 1', { exact: true }).first().click();
   await expect(block).toContainText(wiringNote);
   await expect(block).not.toContainText('Keskin kenarları kır');
+});
+
+test('kağıt dikeye dönünce görünüşler kağıtta kalır', async ({ page }) => {
+  await createDrawing(page);
+  await page.getByRole('tab', { name: 'Proje' }).click();
+  await page.getByRole('button', { name: 'Dikey', exact: true }).click();
+  await expect.poll(async () => {
+    const sheet = (await page.locator('[data-paper]').boundingBox())!;
+    const boxes = await Promise.all((await views(page).all()).map(async v => (await v.boundingBox())!));
+    return sheet.height > sheet.width && boxes.every(b => b.x >= sheet.x && b.x + b.width <= sheet.x + sheet.width);
+  }).toBe(true);
+});
+
+test('çizim sayfasına klavyeyle parça yapıştırılamaz', async ({ page }) => {
+  await openApp(page);
+  await dropTemplate(page, CAMERA.id, 500, 300);
+  await nodes(page).first().click();
+  await page.keyboard.press('Control+c');
+  await page.getByRole('button', { name: '3D modeller' }).click();
+  await page.getByTestId('step-input').setInputFiles(plate);
+  await page.getByRole('button', { name: 'Çizim oluştur' }).click({ timeout: 30_000 });
+  await expect(views(page)).toHaveCount(4, { timeout: 30_000 });
+  await expect(page.locator('[data-paper]')).toContainText('1. açı');
+  await page.keyboard.press('Control+v');
+  await page.waitForTimeout(500);
+  await expect(nodes(page)).toHaveCount(0);
 });

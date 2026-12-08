@@ -54,4 +54,5 @@
   after its own project is saved. Open minors: empty STEP shows the "invalid file" text; Cancel needs reselect to retry;
   a new file is meshed twice; rejected files with the same name overwrite each other.
 - [2026-12-08] [Claude Kaira]: Built drawing pages (part 2, delivery 1) in `src/drawing/`. Next deliveries: section and
-  detail views, tolerances, DXF, flat pattern. Known limit: hidden-line cleanup compares every segment pair.
+  detail views, tolerances, DXF, flat pattern. Open minors: holes made of two half circles get no diameter (not verified); very large parts (over about 27 m on A4)
+  fall off the paper; a thickness change can detach a still-valid point dimension; geometry cache is never cleared.

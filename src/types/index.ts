@@ -307,6 +307,8 @@ export interface PageDrawing {
   scale: number;
   views: DrawingView[];
   dimensions: Dimension[];
+  /** Paper (mm) and projection the view positions were made for; when either changes the sheet is laid out again. */
+  laidOutFor?: string;
   /** Title block notes of this sheet; wiring pages share `ProjectMetadata.technicalNotes`. */
   notes?: string;
 }
