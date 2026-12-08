@@ -46,7 +46,8 @@ Everything runs locally. There is no account, no backend and no telemetry.
 - 3D models > **Create drawing** adds a sheet with front, top, left side and isometric views, overall sizes
   and hole diameters. First angle (ISO) by default; third angle is a setting on the sheet.
 - Drag views and dimensions. **Dimension** (key D): click an edge, a circle or two points, move to choose
-  horizontal, vertical or aligned, click to place; Esc ends. Delete removes the selected one.
+  horizontal, vertical or aligned, click to place; a second edge gives the distance (parallel) or the angle;
+  an arc gives its radius. Esc ends. Delete removes the selected one.
 - A dimension whose point no longer exists after a model update is shown red as "detached".
 - **Section:** drag a cutting line across a view (a click gives a horizontal one); the line snaps to hole centres and can be
   dragged. **Detail:** drag a circle on a view. Select the new view and press Delete to remove it.

@@ -125,4 +125,22 @@ test.describe('Kesit ve detay', () => {
     await expect(page.locator('[data-snap]')).toHaveCount(0);
     errors.expectNone();
   });
+
+  test('paralel iki kenar arası ve açı ikinci kenara tıklayarak alınır', async ({ page }) => {
+    await createDrawing(page);
+    await page.keyboard.press('d');
+    const boxes = await Promise.all((await page.locator('[data-edge="top"]').all()).map(async e => (await e.boundingBox())!));
+    const flat = boxes.filter(b => b.width > b.height).sort((a, b) => a.y - b.y);
+    const upright = boxes.filter(b => b.height > b.width).sort((a, b) => a.x - b.x);
+    const upper = flat[0], lower = flat[flat.length - 1], left = upright[0];
+    const on = (b: typeof upper) => [b.x + b.width / 4, b.y + b.height / 4] as const;
+    await page.mouse.click(...on(upper));
+    await page.mouse.click(...on(lower));
+    await page.mouse.click(upper.x + upper.width + 30, upper.y + 20);
+    await expect(page.locator('[data-dimension]').filter({ hasText: '40' })).toHaveCount(2);
+    await page.mouse.click(...on(upper));
+    await page.mouse.click(...on(left));
+    await page.mouse.click(upper.x + 30, upper.y + 30);
+    await expect(page.locator('[data-dimension]').filter({ hasText: '90°' })).toHaveCount(1);
+  });
 });

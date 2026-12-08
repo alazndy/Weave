@@ -837,7 +837,8 @@
       "second": "Click the second point",
       "place": "Click to place the dimension",
       "section": "Drag the cutting line across a view (click: horizontal)",
-      "detail": "Drag a circle from the centre of the area to enlarge"
+      "detail": "Drag a circle from the centre of the area to enlarge",
+      "placeEdge": "Click to place; click a second edge for an angle or a distance"
     }
   }
 }

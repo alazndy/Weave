@@ -6,11 +6,16 @@ export interface Dimension {
   view: ViewKind;
   /** Letter of the section or detail it is drawn on; unset on a standard view. */
   on?: string;
-  kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter';
+  kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter' | 'radius' | 'distance' | 'angle';
   /** Anchors in model coordinates; a diameter uses `a` as the circle centre. */
   a: P3;
   b?: P3;
   radius?: number;
+  /** `distance`: a point of the second edge (the first is a-b). `angle`: the second edge is c-d. */
+  c?: P3;
+  d?: P3;
+  /** `angle`: which way along each edge the measured angle opens. */
+  side?: [1 | -1, 1 | -1];
   /** An overall size: follows the part's extent along this axis. */
   overall?: 0 | 1 | 2;
   /** Prefix with the number of equal circles in this view. */
@@ -35,6 +40,16 @@ export function viewCircles(g: DrawingGeometry, view: ViewKind) {
   });
 }
 
+/** Rounded corners and other part circles seen face-on, one per position. */
+export function viewArcs(g: DrawingGeometry, view: ViewKind) {
+  const seen: string[] = [];
+  return g.circles.filter(c => {
+    if (c.full || Math.abs(dot(c.axis, CAMERAS[view].dir)) < 0.999) return false;
+    const key = [...project(view, c.center), c.radius].map(n => n.toFixed(2)).join(' ');
+    return seen.includes(key) ? false : !!seen.push(key);
+  });
+}
+
 /** Centre lines of holes and cylinders seen from the side: one line through each pair of equal circles. */
 export function axisLines(g: DrawingGeometry, view: ViewKind): [P2, P2][] {
   const { dir } = CAMERAS[view];
@@ -53,14 +68,15 @@ export function axisLines(g: DrawingGeometry, view: ViewKind): [P2, P2][] {
 }
 
 /** The anchor points a dimension is drawn from, or null when the model no longer has them. */
-export function anchors(d: Dimension, g: DrawingGeometry): { a: P3; b?: P3; radius?: number } | null {
+export function anchors(d: Dimension, g: DrawingGeometry): { a: P3; b?: P3; c?: P3; d?: P3; radius?: number } | null {
   if (d.overall !== undefined) return { a: g.min, b: g.max };
   const exists = (p: P3) => g.points.some(q => near(p, q)) || g.circles.some(c => near(p, c.center));
-  if (d.kind === 'diameter') {
+  if (d.kind === 'diameter' || d.kind === 'radius') {
     const circle = g.circles.find(c => near(c.center, d.a) && Math.abs(c.radius - (d.radius ?? 0)) < TOL);
     return circle ? { a: circle.center, radius: circle.radius } : null;
   }
-  return d.b && exists(d.a) && exists(d.b) ? { a: d.a, b: d.b } : null;
+  const needed = d.kind === 'angle' ? [d.a, d.b, d.c, d.d] : d.kind === 'distance' ? [d.a, d.b, d.c] : [d.a, d.b];
+  return needed.every(p => p && exists(p)) ? { a: d.a, b: d.b, c: d.c, d: d.d } : null;
 }
 
 /** What dimensions anchor to: the model, or on a section the corners of its cut faces. */
@@ -76,7 +92,18 @@ export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null 
     const count = d.counted ? viewCircles(g, d.view).filter(c => Math.abs(c.radius - radius) < TOL).length : 1;
     return `${count > 1 ? `${count}× ` : ''}⌀${format(radius * 2)}`;
   }
+  if (d.kind === 'radius') return `R${format(at.radius!)}`;
   const [au, av] = project(d.view, at.a), [bu, bv] = project(d.view, at.b!);
+  if (d.kind === 'distance') {
+    const [cu, cv] = project(d.view, at.c!);
+    return format(Math.abs((bu - au) * (cv - av) - (bv - av) * (cu - au)) / Math.hypot(bu - au, bv - av));
+  }
+  if (d.kind === 'angle') {
+    const [cu, cv] = project(d.view, at.c!), [eu, ev] = project(d.view, at.d!);
+    const [s, t] = d.side ?? [1, 1];
+    const cos = s * t * ((bu - au) * (eu - cu) + (bv - av) * (ev - cv)) / (Math.hypot(bu - au, bv - av) * Math.hypot(eu - cu, ev - cv));
+    return `${format(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI)}°`;
+  }
   const du = Math.abs(bu - au), dv = Math.abs(bv - av);
   return format(d.kind === 'horizontal' ? du : d.kind === 'vertical' ? dv : Math.hypot(du, dv));
 }

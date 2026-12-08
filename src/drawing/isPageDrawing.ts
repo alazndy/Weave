@@ -1,7 +1,10 @@
 import type { PageDrawing } from '../types';
 
 const VIEWS = ['front', 'top', 'left', 'iso'];
-const KINDS = ['horizontal', 'vertical', 'aligned', 'diameter'];
+const KINDS = ['horizontal', 'vertical', 'aligned', 'diameter', 'radius', 'distance', 'angle'];
+/** Fields a kind cannot be drawn without. */
+const NEEDS: Record<string, string[]> = { distance: ['b', 'c'], angle: ['b', 'c', 'd'] };
+const sign = (n: unknown) => n === 1 || n === -1;
 const num = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 const point = (p: unknown) => Array.isArray(p) && p.length === 3 && p.every(num);
 type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -19,5 +22,7 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
     && Array.isArray(d.views) && d.views.every((v: Loose) => VIEWS.includes(v?.kind) && num(v.x) && num(v.y))
     && Array.isArray(d.dimensions) && d.dimensions.every((m: Loose) =>
       typeof m?.id === 'string' && VIEWS.includes(m.view) && KINDS.includes(m.kind) && point(m.a)
-      && (m.b === undefined || point(m.b)) && num(m.offset));
+      && ['b', 'c', 'd'].every(k => m[k] === undefined || point(m[k])) && (NEEDS[m.kind] ?? []).every(k => point(m[k]))
+      && (m.kind !== 'angle' || (Array.isArray(m.side) && m.side.length === 2 && m.side.every(sign)))
+      && num(m.offset));
 }
