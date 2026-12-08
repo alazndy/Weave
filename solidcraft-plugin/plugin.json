@@ -1,0 +1,23 @@
+{
+  "id": "weave-send",
+  "name": "Send to Weave",
+  "version": "0.1.0",
+  "description": "Sends the open design to Weave as a STEP file.",
+  "capabilities": ["commands@0.2"],
+  "runtime": {
+    "module": "weave-send.wasm",
+    "commands": ["document.inspect", "file.export"],
+    "entries": [
+      {
+        "name": "send",
+        "effect": "edit",
+        "input_schema": { "type": "object", "properties": {} },
+        "slots": [{ "kind": "ribbon", "name": "Model" }, { "kind": "menu", "name": "File" }]
+      }
+    ],
+    "permissions": {
+      "command_groups": ["file"],
+      "files": [{ "name": "inbox", "read": true, "write": true }]
+    }
+  }
+}
