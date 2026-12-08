@@ -1,3 +1,5 @@
+import type { Dimension } from '../drawing/dimensions';
+import type { DrawingView } from '../drawing/layout';
 
 
 export interface Point {
@@ -257,6 +259,8 @@ export interface Page {
     drawingNo?: string;
     /** Per-page parts table visibility; when unset the project-level hideBom applies. */
     hideBom?: boolean;
+    /** Set on a drawing page: views of a 3D model instead of wiring items. */
+    drawing?: PageDrawing;
 }
 
 export interface HistoryState {
@@ -298,7 +302,16 @@ export interface DocNumbering {
   revision: string;     // R    revision number
 }
 
+export interface PageDrawing {
+  modelId: string;
+  scale: number;
+  views: DrawingView[];
+  dimensions: Dimension[];
+}
+
 export interface ProjectMetadata {
+  /** Projection method on drawing pages. Missing: 'first' (ISO). */
+  projection?: 'first' | 'third';
   /** Language of everything printed on the sheets. Missing in older projects: 'tr'. */
   docLanguage?: 'tr' | 'en';
   projectName: string;

@@ -1,0 +1,75 @@
+import type { DrawingGeometry } from './geometry';
+import { CAMERAS, dot, project, type P3, type ViewKind } from './views';
+
+export interface Dimension {
+  id: string;
+  view: ViewKind;
+  kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter';
+  /** Anchors in model coordinates; a diameter uses `a` as the circle centre. */
+  a: P3;
+  b?: P3;
+  radius?: number;
+  /** An overall size: follows the part's extent along this axis. */
+  overall?: 0 | 1 | 2;
+  /** Prefix with the number of equal circles in this view. */
+  counted?: boolean;
+  /** Distance of the dimension line or text from its anchors, paper mm. */
+  offset: number;
+}
+
+const TOL = 0.01;
+const near = (p: P3, q: P3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < TOL;
+const format = (n: number) => String(Number(n.toFixed(2)));
+
+/** Full circles seen face-on in a view, one per position (a through hole has two). */
+export function viewCircles(g: DrawingGeometry, view: ViewKind) {
+  const seen: [number, number, number][] = [];
+  return g.circles.filter(c => {
+    if (!c.full || Math.abs(dot(c.axis, CAMERAS[view].dir)) < 0.999) return false;
+    const [u, v] = project(view, c.center);
+    if (seen.some(([su, sv, r]) => Math.hypot(su - u, sv - v) < TOL && Math.abs(r - c.radius) < TOL)) return false;
+    seen.push([u, v, c.radius]);
+    return true;
+  });
+}
+
+/** The anchor points a dimension is drawn from, or null when the model no longer has them. */
+export function anchors(d: Dimension, g: DrawingGeometry): { a: P3; b?: P3; radius?: number } | null {
+  if (d.overall !== undefined) return { a: g.min, b: g.max };
+  const exists = (p: P3) => g.points.some(q => near(p, q)) || g.circles.some(c => near(p, c.center));
+  if (d.kind === 'diameter') {
+    const circle = g.circles.find(c => near(c.center, d.a) && Math.abs(c.radius - (d.radius ?? 0)) < TOL);
+    return circle ? { a: circle.center, radius: circle.radius } : null;
+  }
+  return d.b && exists(d.a) && exists(d.b) ? { a: d.a, b: d.b } : null;
+}
+
+/** The printed text, computed from model coordinates; null means detached. */
+export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null {
+  const at = anchors(d, g);
+  if (!at) return null;
+  if (d.kind === 'diameter') {
+    const radius = at.radius!;
+    const count = d.counted ? viewCircles(g, d.view).filter(c => Math.abs(c.radius - radius) < TOL).length : 1;
+    return `${count > 1 ? `${count}× ` : ''}⌀${format(radius * 2)}`;
+  }
+  const [au, av] = project(d.view, at.a), [bu, bv] = project(d.view, at.b!);
+  const du = Math.abs(bu - au), dv = Math.abs(bv - av);
+  return format(d.kind === 'horizontal' ? du : d.kind === 'vertical' ? dv : Math.hypot(du, dv));
+}
+
+/** Overall width, height and depth once each, then one diameter per hole size and view. */
+export function autoDimensions(g: DrawingGeometry): Dimension[] {
+  const overall = (view: ViewKind, kind: 'horizontal' | 'vertical', axis: 0 | 1 | 2): Dimension =>
+    ({ id: crypto.randomUUID(), view, kind, overall: axis, a: g.min, b: g.max, offset: 9 });
+  const out = [overall('front', 'horizontal', 0), overall('front', 'vertical', 2), overall('top', 'vertical', 1)];
+  for (const view of ['top', 'front', 'left'] as const) {
+    const sizes: number[] = [];
+    for (const circle of viewCircles(g, view)) {
+      if (sizes.some(r => Math.abs(r - circle.radius) < TOL)) continue;
+      sizes.push(circle.radius);
+      out.push({ id: crypto.randomUUID(), view, kind: 'diameter', a: circle.center, radius: circle.radius, counted: true, offset: 8 });
+    }
+  }
+  return out;
+}
