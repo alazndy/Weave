@@ -18,9 +18,13 @@ export function checkStepFile(name: string, bytes: Uint8Array): void {
 /** Pipes bytes through a (de)compression stream and stops as soon as the output passes `limit`. */
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
-  // Errors show up on the readable side; these promises only need to not go unhandled.
-  writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => {});
-  writer.close().catch(() => {});
+  // Small slices, each waiting for the reader: one big write would inflate everything before the limit is checked.
+  const feed = async () => {
+    for (let i = 0; i < bytes.length; i += 4096) await writer.write(bytes.subarray(i, i + 4096) as Uint8Array<ArrayBuffer>);
+    await writer.close();
+  };
+  // Errors show up on the readable side; this promise only needs to not go unhandled.
+  feed().catch(() => {});
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -30,6 +34,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
     total += value.length;
     if (total > limit) {
       await reader.cancel();
+      writer.abort().catch(() => {});
       throw new StepError('size');
     }
     chunks.push(value);

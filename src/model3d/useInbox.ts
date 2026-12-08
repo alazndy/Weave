@@ -5,7 +5,7 @@ import { checkStepFile, packStep } from './stepData';
 import { loadMesh } from './loadMesh';
 import { upsertModel } from './upsertModel';
 
-interface Taken { file: string; mtime: number; step: string }
+interface Taken { projectId: string; file: string; mtime: number; step: string }
 
 interface InboxBridge {
   list(): Promise<{ file: string; name: string; mtime: number }[]>;
@@ -41,7 +41,7 @@ export function useInbox(projectId: string | null, setModels: Dispatch<SetStateA
           await loadMesh(bytes).result; // reject what cannot be shown before it enters the project
           const step = await packStep(bytes);
           if (!alive) return;
-          taken.current.set(file, { file, mtime, step });
+          taken.current.set(file, { projectId, file, mtime, step });
           setModels(prev => upsertModel(prev, name, step));
           setNotice(t('models3d.received', { name }));
         } catch (error) {
@@ -64,9 +64,9 @@ export function useInbox(projectId: string | null, setModels: Dispatch<SetStateA
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const saved = (models: ProjectModel[]) => {
+  const saved = (savedId: string, models: ProjectModel[]) => {
     for (const entry of [...taken.current.values()]) {
-      if (!models.some(m => m.step === entry.step)) continue;
+      if (entry.projectId !== savedId || !models.some(m => m.step === entry.step)) continue;
       taken.current.delete(entry.file);
       bridge()?.finish(entry.file, true, entry.mtime).catch(console.error);
     }

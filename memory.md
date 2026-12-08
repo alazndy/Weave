@@ -50,3 +50,6 @@
   manufacturing drawings before assembly drawings, 3D models usable in schematics. No product code yet.
 - [2026-12-08] [Claude Kaira]: Built 3D part 1: STEP models in the project, 3D window, `~/Weave-Inbox` intake, SolidCraft
   plugin `solidcraft-plugin/`. SolidCraft 0.58.0 is in `~/Applications/solidcraft-0.58.0/`. Plugin tested with the CLI only.
+- [2026-12-08] [Claude Kaira]: Final review fixes: decompression now stops at the limit; an inbox file is removed only
+  after its own project is saved. Open minors: empty STEP shows the "invalid file" text; Cancel needs reselect to retry;
+  a new file is meshed twice; rejected files with the same name overwrite each other.

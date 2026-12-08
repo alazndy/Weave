@@ -309,7 +309,7 @@ export default function App() {
       if (showWelcome) return;
       const timer = setTimeout(() => {
           saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates, pages, activePageId, models })
-              .then(() => { setAutosaveError(false); inbox.saved(models); })
+              .then(() => { setAutosaveError(false); inbox.saved(projectId, models); })
               .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); });
       }, AUTOSAVE_DELAY_MS);
       return () => clearTimeout(timer);
