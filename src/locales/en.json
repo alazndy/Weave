@@ -811,5 +811,25 @@
       "format": "This is not a valid STEP file.",
       "empty": "The file has no geometry to show."
     }
+  },
+  "drawing": {
+    "create": "Create drawing",
+    "pageName": "Drawing: {{name}}",
+    "detached": "detached",
+    "missing": "Model not found",
+    "failed": "Could not compute the drawing",
+    "scale": "Scale",
+    "projection": "Projection method",
+    "firstAngle": "First angle",
+    "thirdAngle": "Third angle",
+    "hiddenLines": "Hidden lines",
+    "tool": {
+      "horizontal": "Horizontal dimension",
+      "vertical": "Vertical dimension",
+      "aligned": "Aligned dimension",
+      "diameter": "Diameter dimension"
+    },
+    "used": "This model is used on {{count}} drawing pages. Delete \"{{name}}\" anyway?",
+    "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?"
   }
 }

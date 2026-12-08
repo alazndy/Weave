@@ -42,6 +42,13 @@ export const useCanvasView = (canvasWidth: number, canvasHeight: number) => {
         setPan({ x: newPanX, y: newPanY });
     }, [canvasWidth, canvasHeight]);
 
+    /** Shows a whole sheet of w×h inside the viewport, leaving room for the bars above and below. */
+    const fitSheet = useCallback((viewW: number, viewH: number, w: number, h: number) => {
+        const next = Math.max(0.1, Math.min((viewW - 40) / w, (viewH - 230) / h));
+        setScale(next);
+        setPan({ x: (viewW - w * next) / 2, y: 90 + (viewH - 230 - h * next) / 2 });
+    }, []);
+
     /** Zooms to `target` keeping the viewport point (cx, cy) fixed (default: use the given viewport centre). */
     const zoomAt = useCallback((target: number, cx: number, cy: number) => {
         const next = Math.min(Math.max(0.1, target), 5);
@@ -62,6 +69,7 @@ export const useCanvasView = (canvasWidth: number, canvasHeight: number) => {
         handleZoomIn,
         handleZoomOut,
         zoomAt,
+        fitSheet,
         panBy
     };
 };

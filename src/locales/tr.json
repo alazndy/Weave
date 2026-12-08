@@ -811,5 +811,25 @@
       "format": "Bu dosya geçerli bir STEP dosyası değil.",
       "empty": "Dosyada gösterilecek geometri yok."
     }
+  },
+  "drawing": {
+    "create": "Çizim oluştur",
+    "pageName": "Çizim: {{name}}",
+    "detached": "kopuk",
+    "missing": "Model bulunamadı",
+    "failed": "Çizim hesaplanamadı",
+    "scale": "Ölçek",
+    "projection": "İzdüşüm yöntemi",
+    "firstAngle": "1. açı",
+    "thirdAngle": "3. açı",
+    "hiddenLines": "Gizli çizgiler",
+    "tool": {
+      "horizontal": "Yatay ölçü",
+      "vertical": "Dikey ölçü",
+      "aligned": "Hizalı ölçü",
+      "diameter": "Çap ölçüsü"
+    },
+    "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
+    "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?"
   }
 }

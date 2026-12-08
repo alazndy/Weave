@@ -1,6 +1,6 @@
 // Real Electron app: import a STEP file (WASM worker over app://), restart, model still there.
 import { _electron as electron } from '@playwright/test';
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -22,6 +22,21 @@ try {
   await page.getByTestId('step-input').setInputFiles('tests/fixtures/plate.step');
   await page.getByText('60 × 40 × 10 mm').waitFor({ timeout: 60_000 });
   console.log('import + view ms:', Date.now() - started);
+
+  // Drawing page and its vector PDF: the dimension texts must be real text in the file.
+  await page.getByRole('button', { name: 'Çizim oluştur' }).click();
+  await page.locator('[data-view="front"]').waitFor({ timeout: 60_000 });
+  const pdfPath = path.join(userData, 'out.pdf');
+  await app.evaluate(({ session }, target) => session.defaultSession.on('will-download', (_e, item) => item.setSavePath(target)), pdfPath);
+  await page.getByRole('button', { name: 'PDF' }).click();
+  for (let i = 0; i < 60 && !existsSync(pdfPath); i++) await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdf = await getDocument({ data: new Uint8Array(readFileSync(pdfPath)) }).promise;
+  const text = (await (await pdf.getPage(2)).getTextContent()).items.map(i => i.str);
+  if (pdf.numPages !== 2 || !['60', '40', '10'].every(d => text.includes(d)) || !text.join('').includes('⌀10') || text.join('').includes('tıkla')) throw new Error('drawing PDF incomplete: ' + text.join('|'));
+  console.log('drawing PDF ok');
+  copyFileSync(pdfPath, process.env.PDF_OUT || path.join(userData, 'copy.pdf'));
   await page.waitForTimeout(2500);
   await app.close();
 

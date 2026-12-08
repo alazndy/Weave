@@ -87,6 +87,8 @@ interface CanvasProps {
   activeTool: ActiveTool;
   onSetActiveTool: (tool: ActiveTool) => void;
   onAddInstance?: (templateId: string, position: { x: number, y: number }) => void;
+  /** Set on a drawing page: replaces the wiring tools and the parts table. */
+  drawingSheet?: (width: number, height: number) => React.ReactNode;
 }
 
 const PAPER_DIMENSIONS: Record<PaperSize, { w: number, h: number }> = {
@@ -107,7 +109,8 @@ export const Canvas: React.FC<CanvasProps> = ({
   onGroupSelected, onUngroupSelected, onSaveBlock,
   activePageName = '', activePageDrawingNo, onPageDrawingNoChange, activePageHideBom, onPageHideBomChange, activePageNumber = 1, totalPages = 1,
   activeTool, onSetActiveTool,
-  onAddInstance
+  onAddInstance,
+  drawingSheet
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -115,7 +118,7 @@ export const Canvas: React.FC<CanvasProps> = ({
   // parts plus junctions-as-parts: use these wherever a cable end has to be resolved
   const wiring = React.useMemo(() => withJunctions(instances, templates, junctions), [instances, templates, junctions]);
   const canvasState = useCanvasState();
-  const { scale, pan, setPan, handleWheel, handleFitScreen, zoomAt, panBy } = useCanvasView(window.innerWidth, window.innerHeight);
+  const { scale, pan, setPan, handleWheel, handleFitScreen, zoomAt, panBy, fitSheet } = useCanvasView(window.innerWidth, window.innerHeight);
 
   const {
       handleMouseDown,
@@ -538,6 +541,13 @@ export const Canvas: React.FC<CanvasProps> = ({
   const finalW = projectMetadata?.orientation === 'portrait' ? paperH : paperW;
   const finalH = projectMetadata?.orientation === 'portrait' ? paperW : paperH;
 
+  // A drawing is worked on as a whole sheet: show all of it when its page opens.
+  const isDrawing = !!drawingSheet;
+  useEffect(() => {
+      const r = viewportRef.current?.getBoundingClientRect();
+      if (isDrawing && r) fitSheet(r.width, r.height, finalW, finalH);
+  }, [isDrawing, activePageNumber, finalW, finalH]);
+
   /** Zoom around the centre of what is visible, so the sheet does not slide away. */
   const zoomAtCenter = (target: number) => {
       const r = viewportRef.current?.getBoundingClientRect();
@@ -596,9 +606,10 @@ export const Canvas: React.FC<CanvasProps> = ({
         {/* Paper Frame */}
         {projectMetadata && (
             <div data-paper className="absolute top-0 left-0 bg-zinc-900 border border-zinc-800 shadow-2xl transition-colors duration-500 print:border-none print:shadow-none"
-                style={{ width: finalW, height: finalH, backgroundColor: theme === 'light' ? '#ffffff' : '#18181b' }}
+                style={{ width: finalW, height: finalH, backgroundColor: theme === 'light' || drawingSheet ? '#ffffff' : '#18181b' }}
             >
-                <ISOFrame width={finalW} height={finalH} theme={theme} />
+                <ISOFrame width={finalW} height={finalH} theme={drawingSheet ? 'light' : theme} />
+                {drawingSheet?.(finalW, finalH)}
                 
                 <LegendStack
                     paperWidth={finalW}
@@ -609,7 +620,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                         else onMetadataChange({ legendScale: v }, { silent: true });
                     } : undefined}
                 >
-                {!activePageHideBom && (
+                {!activePageHideBom && !drawingSheet && (
                 <BOMTable 
                     instances={instances}
                     templates={templates}
@@ -621,7 +632,7 @@ export const Canvas: React.FC<CanvasProps> = ({
 
                 <TitleBlock 
                     metadata={projectMetadata} 
-                    theme={theme}
+                    theme={drawingSheet ? 'light' : theme}
                     pageName={activePageName}
                     pageDrawingNo={activePageDrawingNo}
                     bomHidden={!!activePageHideBom}
@@ -888,13 +899,13 @@ export const Canvas: React.FC<CanvasProps> = ({
         )}
       </div>
 
-      <CanvasToolbar 
+      {!drawingSheet && <CanvasToolbar 
           activeTool={activeTool} 
           setActiveTool={onSetActiveTool} 
           isGridSnapEnabled={isGridSnapEnabled} 
           setIsGridSnapEnabled={setIsGridSnapEnabled} 
           theme={theme}
-      />
+      />}
       
       {selectedConnection && (
           <ConnectionToolbar
@@ -931,7 +942,7 @@ export const Canvas: React.FC<CanvasProps> = ({
           onToggleHand={() => onSetActiveTool?.(activeTool === 'pan' ? 'cursor' : 'pan')}
       />
 
-      {isMinimapVisible && (
+      {isMinimapVisible && !drawingSheet && (
           <div data-testid="minimap" className="contents">
           <Minimap 
               instances={wiring.instances} 

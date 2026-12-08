@@ -367,7 +367,7 @@ export const TitleBlock: React.FC<TitleBlockProps> = ({ metadata, theme, pageNam
                 {extraOrder.map(k => extras[k])}{Resizer('extraH', 'y')}
             </div>
             {(hasNotes || edit) && (
-                <div className="p-1.5 border-t" style={bd} data-testid="legend-notes">
+                <div className={`p-1.5 border-t ${hasNotes ? '' : 'no-print'}`} style={bd} data-testid="legend-notes">
                     {L('notes')}
                     <p className="text-[11px] font-mono leading-snug whitespace-pre-wrap break-words mt-0.5 opacity-90">
                         <Ed label={t('titleBlock.notes')} multiline value={metadata.technicalNotes || ''} placeholder={t('titleBlock.addNote')}

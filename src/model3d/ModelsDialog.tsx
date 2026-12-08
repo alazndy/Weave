@@ -13,11 +13,14 @@ interface Props {
   models: ProjectModel[];
   onChange: React.Dispatch<React.SetStateAction<ProjectModel[]>>;
   theme: 'light' | 'dark';
+  /** How many drawing pages use each model id. */
+  usage: Record<string, number>;
+  onCreateDrawing: (model: ProjectModel) => Promise<void>;
 }
 
 type Source = { bytes: () => Promise<Uint8Array>; add?: (bytes: Uint8Array) => Promise<void> };
 
-const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme }) => {
+const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -79,7 +82,8 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
   }, [file, step]);
 
   const remove = (model: ProjectModel) => {
-    if (!confirm(t('models3d.confirmDelete', { name: model.name }))) return;
+    const count = usage[model.id] ?? 0;
+    if (!confirm(t(count ? 'drawing.used' : 'models3d.confirmDelete', { name: model.name, count }))) return;
     onChange(prev => prev.filter(m => m.id !== model.id));
     setSelectedId(null);
     setError(null);
@@ -118,6 +122,11 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
                 <input aria-label={t('models3d.name')} value={selected.name}
                   onChange={e => onChange(prev => prev.map(m => m.id === selected.id ? { ...m, name: e.target.value } : m))}
                   className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm" />
+                <button type="button" disabled={busy}
+                  onClick={() => onCreateDrawing(selected).catch(err => { console.error(err); setError(t('drawing.failed')); })}
+                  className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground disabled:opacity-50">
+                  {t('drawing.create')}
+                </button>
                 <button type="button" onClick={() => remove(selected)}
                   className="rounded-md border border-border px-3 py-1 text-sm text-red-500 hover:bg-red-500/10">
                   {t('models3d.delete')}

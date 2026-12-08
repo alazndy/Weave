@@ -307,6 +307,8 @@ export interface PageDrawing {
   scale: number;
   views: DrawingView[];
   dimensions: Dimension[];
+  /** Title block notes of this sheet; wiring pages share `ProjectMetadata.technicalNotes`. */
+  notes?: string;
 }
 
 export interface ProjectMetadata {

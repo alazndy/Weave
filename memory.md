@@ -53,3 +53,5 @@
 - [2026-12-08] [Claude Kaira]: Final review fixes: decompression now stops at the limit; an inbox file is removed only
   after its own project is saved. Open minors: empty STEP shows the "invalid file" text; Cancel needs reselect to retry;
   a new file is meshed twice; rejected files with the same name overwrite each other.
+- [2026-12-08] [Claude Kaira]: Built drawing pages (part 2, delivery 1) in `src/drawing/`. Next deliveries: section and
+  detail views, tolerances, DXF, flat pattern. Known limit: hidden-line cleanup compares every segment pair.

@@ -1,5 +1,5 @@
 import type { DrawingGeometry } from './geometry';
-import { CAMERAS, dot, project, type P3, type ViewKind } from './views';
+import { CAMERAS, dot, project, type P2, type P3, type ViewKind } from './views';
 
 export interface Dimension {
   id: string;
@@ -31,6 +31,23 @@ export function viewCircles(g: DrawingGeometry, view: ViewKind) {
     seen.push([u, v, c.radius]);
     return true;
   });
+}
+
+/** Centre lines of holes and cylinders seen from the side: one line through each pair of equal circles. */
+export function axisLines(g: DrawingGeometry, view: ViewKind): [P2, P2][] {
+  const { dir } = CAMERAS[view];
+  const side = g.circles.filter(c => c.full && Math.abs(dot(c.axis, dir)) < 0.001);
+  const lines: [P2, P2][] = [];
+  side.forEach((a, i) => {
+    for (const b of side.slice(i + 1)) {
+      const d: P3 = [b.center[0] - a.center[0], b.center[1] - a.center[1], b.center[2] - a.center[2]];
+      const length = Math.hypot(...d);
+      if (Math.abs(a.radius - b.radius) > TOL || length < TOL || Math.abs(dot(d, a.axis)) / length < 0.999) continue;
+      const line: [P2, P2] = [project(view, a.center), project(view, b.center)];
+      if (!lines.some(l => JSON.stringify(l) === JSON.stringify(line))) lines.push(line);
+    }
+  });
+  return lines;
 }
 
 /** The anchor points a dimension is drawn from, or null when the model no longer has them. */

@@ -41,6 +41,15 @@ Everything runs locally. There is no account, no backend and no telemetry.
 - Desktop and browser only. Direct sending needs the desktop app.
 - Weave 0.2.0 may drop 3D models if it saves a newer project.
 
+## Drawings
+
+- 3D models > **Create drawing** adds a sheet with front, top, left side and isometric views, overall sizes
+  and hole diameters. First angle (ISO) by default; third angle is a setting on the sheet.
+- Drag views and dimensions; add dimensions between points or on circles; Delete removes one.
+- A dimension whose point no longer exists after a model update is shown red as "detached".
+- Not yet: section and detail views, tolerances, DXF, sheet metal flat patterns.
+- Older Weave versions may drop drawing pages when they save a newer project.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

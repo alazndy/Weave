@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { chooseLayout, scaleLabel } from './layout';
-import { autoDimensions, dimensionLabel } from './dimensions';
+import { autoDimensions, axisLines, dimensionLabel } from './dimensions';
+import { isPageDrawing } from './isPageDrawing';
 import type { DrawingGeometry } from './geometry';
 import type { P3 } from './views';
 
@@ -65,5 +66,22 @@ describe('dimensions', () => {
     const d = { id: 'm', view: 'front' as const, kind: 'horizontal' as const, a: [0, 0, 0] as P3, b: [60, 0, 0] as P3, offset: 8 };
     expect(dimensionLabel(d, g)).toBe('60');
     expect(dimensionLabel(d, part(50, 40, 10))).toBeNull();
+  });
+});
+
+describe('axisLines', () => {
+  it('draws one axis for a through hole seen from the side, and none face-on', () => {
+    const g = part(60, 40, 10, [[30, 20, 0]]);
+    expect(axisLines(g, 'front')).toEqual([[[30, 0], [30, 10]]]);
+    expect(axisLines(g, 'top')).toEqual([]);
+  });
+});
+
+describe('isPageDrawing', () => {
+  const good = { modelId: 'm', scale: 1, views: [{ kind: 'front', x: 1, y: 1, hidden: true }], dimensions: [] };
+  it('accepts a drawing and rejects broken ones', () => {
+    expect(isPageDrawing(good)).toBe(true);
+    for (const bad of [null, {}, { ...good, scale: 'x' }, { ...good, views: [{ kind: 'nope', x: 1, y: 1 }] },
+      { ...good, dimensions: [{ id: 'd', view: 'front', kind: 'horizontal' }] }]) expect(isPageDrawing(bad)).toBe(false);
   });
 });

@@ -21,7 +21,7 @@ import {
   PaperSize,
   HistoryState, 
   Page, 
-  AppSettings, ProjectModel 
+  AppSettings, ProjectModel, PageDrawing 
 } from './types';
 import { Canvas } from './components/Canvas';
 import { analyzeSchematic } from './services/geminiService';
@@ -49,6 +49,12 @@ import html2canvas from 'html2canvas-pro';
 import { Capacitor } from '@capacitor/core';
 import { isProjectModel } from './model3d/isProjectModel';
 import { useInbox } from './model3d/useInbox';
+import { DrawingSheet } from './drawing/DrawingSheet';
+import { createDrawing, paperMm } from './drawing/createDrawing';
+import { getGeometry } from './drawing/useGeometry';
+import { dimensionLabel } from './drawing/dimensions';
+import { scaleLabel } from './drawing/layout';
+import { isPageDrawing } from './drawing/isPageDrawing';
 
 // Lazy load keys just in case but ModalManager handles them mostly
 
@@ -221,6 +227,11 @@ export default function App() {
   const zones = activePage.zones;
   const textNodes = activePage.textNodes;
   const comments = activePage.comments;
+
+  const drawing = activePage.drawing;
+  const setDrawing = (next: PageDrawing) =>
+      setPages(prev => prev.map(p => p.id === activePageId ? { ...p, drawing: next } : p));
+  useEffect(() => { if (drawing) setActiveTool('cursor'); }, [activePageId]);
 
   const selectedInstanceId = selectedIds.size === 1 ? Array.from(selectedIds)[0] : null;
 
@@ -702,8 +713,44 @@ export default function App() {
   };
 
   /** Exports every page, in page order, to one PDF (page size = paper size, one sheet per page). */
+  const handleCreateDrawing = async (model: ProjectModel) => {
+      const g = await getGeometry(model.step);
+      const lang = docLanguageOf(projectMetadata);
+      const page: Page = {
+          ...createNewPage(pages.length + 1, lang),
+          name: documentT(lang)('drawing.pageName', { name: model.name }),
+          hideBom: true,
+          drawing: createDrawing(model.id, g, paperMm(projectMetadata.paperSize, projectMetadata.orientation), projectMetadata.projection ?? 'first'),
+      };
+      performCheckpoint();
+      setPages(prev => [...prev, page]);
+      setActivePageId(page.id);
+      setSelectedIds(new Set());
+      setIsModelsOpen(false);
+  };
+
+  /** Computes every drawing before an export; false when the user cancels because something is wrong on a sheet. */
+  const prepareDrawings = async (list: Page[]) => {
+      let sound = true;
+      for (const { drawing: d } of list) {
+          if (!d) continue;
+          const model = models.find(m => m.id === d.modelId);
+          if (!model) { sound = false; continue; }
+          const g = await getGeometry(model.step);
+          if (d.dimensions.some(dim => dimensionLabel(dim, g) === null)) sound = false;
+      }
+      return sound || confirm(i18n.t('drawing.exportWarn'));
+  };
+
   const handleExportPdf = async () => {
       if (pdfBusy) return;
+      try {
+          if (!await prepareDrawings(pages)) return;
+      } catch (err) {
+          console.error('PDF export failed', err);
+          alert(i18n.t('alerts.pdfFailed'));
+          return;
+      }
       setPdfBusy(true);
       const prevTheme = appSettings.theme;
       const prevSelection = new Set(selectedIds);
@@ -759,6 +806,13 @@ export default function App() {
   };
 
   const handleExportImage = async () => {
+      try {
+          if (!await prepareDrawings([activePage])) return;
+      } catch (err) {
+          console.error('Export failed', err);
+          alert(i18n.t('alerts.imageFailed'));
+          return;
+      }
       const prevTheme = appSettings.theme;
       const prevSelection = new Set(selectedIds);
       const prevLegendCollapsed = isLegendCollapsed;
@@ -864,6 +918,7 @@ export default function App() {
           nextPages = [legacyPage];
       }
       const nextActive = nextPages.some(p => p.id === data.activePageId) ? data.activePageId : nextPages[0].id;
+      nextPages = nextPages.map(p => p.drawing && !isPageDrawing(p.drawing) ? { ...p, drawing: undefined } : p);
       setPages(nextPages);
       setActivePageId(nextActive);
       setModels(Array.isArray(data.models) ? data.models.filter(isProjectModel) : []);
@@ -1053,7 +1108,7 @@ export default function App() {
                         instances={instances}
                         connections={connections}
                         templates={templates}
-                        projectMetadata={projectMetadata}
+                        projectMetadata={drawing ? { ...projectMetadata, scale: scaleLabel(drawing.scale), technicalNotes: drawing.notes ?? '' } : projectMetadata}
                         zones={zones}
                         textNodes={textNodes}
                         comments={comments}
@@ -1075,7 +1130,12 @@ export default function App() {
                         onPortCardsChange={setPortCards}
                         onTemplateChange={handleTemplateUpdate}
                         onEditMetadata={() => setIsSettingsOpen(true)}
-                        onMetadataChange={(patch, opts) => { if (!opts?.silent) performCheckpoint(); setProjectMetadata(prev => ({ ...prev, ...patch })); }}
+                        onMetadataChange={(patch, opts) => {
+                            if (!opts?.silent) performCheckpoint();
+                            const { technicalNotes, ...rest } = patch;
+                            if (drawing && technicalNotes !== undefined) setDrawing({ ...drawing, notes: technicalNotes });
+                            setProjectMetadata(prev => ({ ...prev, ...(drawing ? rest : patch) }));
+                        }}
                         onRenameActivePage={(name) => handleRenamePage(activePageId, name)}
                         onUndoCheckpoint={performCheckpoint}
                         onSelectInstance={(id) => handleSelectIds(id ? [id] : [], false)}
@@ -1098,7 +1158,20 @@ export default function App() {
                         totalPages={pages.length}
                         activeTool={activeTool}
                         onSetActiveTool={setActiveTool}
-                        onAddInstance={addToCanvas}
+                        onAddInstance={drawing ? undefined : addToCanvas}
+                        drawingSheet={drawing && ((width, height) => (
+                            <DrawingSheet
+                                key={activePageId}
+                                drawing={drawing}
+                                model={models.find(m => m.id === drawing.modelId)}
+                                paper={paperMm(projectMetadata.paperSize, projectMetadata.orientation)}
+                                width={width} height={height}
+                                projection={projectMetadata.projection ?? 'first'}
+                                onChange={setDrawing}
+                                onCheckpoint={performCheckpoint}
+                                onProjectionChange={projection => setProjectMetadata(prev => ({ ...prev, projection }))}
+                            />
+                        ))}
                     />
                )}
           </div>
@@ -1165,7 +1238,9 @@ export default function App() {
 
       {isModelsOpen && (
         <React.Suspense fallback={null}>
-          <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme} />
+          <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme}
+            usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
+            onCreateDrawing={handleCreateDrawing} />
         </React.Suspense>
       )}
 
