@@ -11,7 +11,7 @@
       {
         "name": "send",
         "effect": "edit",
-        "input_schema": { "type": "object", "properties": {} },
+        "input_schema": { "type": "object", "properties": {}, "x-solidcraft-preview": false },
         "slots": [{ "kind": "ribbon", "name": "Model" }, { "kind": "menu", "name": "File" }]
       }
     ],
