@@ -827,9 +827,14 @@
       "horizontal": "Horizontal dimension",
       "vertical": "Vertical dimension",
       "aligned": "Aligned dimension",
-      "diameter": "Diameter dimension"
+      "diameter": "Diameter dimension",
+      "section-horizontal": "Horizontal section",
+      "section-vertical": "Vertical section",
+      "detail": "Detail"
     },
     "used": "This model is used on {{count}} drawing pages. Delete \"{{name}}\" anyway?",
-    "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?"
+    "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?",
+    "emptySection": "The cut misses the part",
+    "detailScale": "Detail scale"
   }
 }

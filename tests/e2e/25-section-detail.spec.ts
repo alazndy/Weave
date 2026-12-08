@@ -1,0 +1,91 @@
+import { readFileSync } from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import { openApp, trackErrors, undoBtn } from './helpers';
+
+const plate = { name: 'plate.step', mimeType: 'application/step', buffer: readFileSync('tests/fixtures/plate.step') };
+const section = (page: Page) => page.locator('[data-view="A"]');
+
+async function createDrawing(page: Page) {
+  await openApp(page);
+  await page.getByRole('button', { name: '3D modeller' }).click();
+  await page.getByTestId('step-input').setInputFiles(plate);
+  await page.getByRole('button', { name: 'Çizim oluştur' }).click({ timeout: 30_000 });
+  await expect(page.locator('[data-view]')).toHaveCount(4, { timeout: 30_000 });
+}
+const centre = async (page: Page, view: string) => {
+  const b = (await page.locator(`[data-view="${view}"] rect`).first().boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, b };
+};
+async function addSection(page: Page) {
+  await page.getByRole('button', { name: 'Yatay kesit' }).click();
+  const top = await centre(page, 'top');
+  await page.mouse.click(top.x + 20, top.y + 2); // near the hole centre: snaps to it
+  await expect(section(page)).toBeVisible({ timeout: 30_000 });
+}
+
+test.describe('Kesit ve detay', () => {
+  test('delikten geçen kesit taralı gelir, harflenir ve geri alınır', async ({ page }) => {
+    const errors = trackErrors(page);
+    await createDrawing(page);
+    await addSection(page);
+    await expect(section(page)).toContainText('A-A');
+    await expect(section(page).locator('[data-hatch]')).toHaveCount(1);
+    await expect(page.locator('[data-cut="A"]')).toHaveCount(1);
+    // through the hole centre: two separate faces
+    const d = await section(page).locator('[data-hatch]').getAttribute('d');
+    expect(d!.match(/M/g)).toHaveLength(2);
+    await undoBtn(page).click();
+    await expect(section(page)).toHaveCount(0);
+    errors.expectNone();
+  });
+
+  test('kesitte gerçek ölçü alınır; kesit silinince ölçüsü de gider', async ({ page }) => {
+    await createDrawing(page);
+    await addSection(page);
+    await page.getByRole('button', { name: 'Yatay ölçü' }).click();
+    const snaps = page.locator('[data-snap="A"]');
+    await expect(snaps.first()).toBeVisible();
+    const boxes = await Promise.all((await snaps.all()).map(async s => ({ s, x: (await s.boundingBox())!.x })));
+    boxes.sort((a, b) => a.x - b.x);
+    await boxes[0].s.click({ force: true });
+    await boxes[boxes.length - 1].s.click({ force: true });
+    await expect(page.locator('[data-dimension]')).toHaveCount(5);
+    await expect(page.locator('[data-dimension]').filter({ hasText: '60' })).toHaveCount(2);
+    const view = await centre(page, 'A');
+    await page.mouse.click(view.b.x + 8, view.b.y + 2);
+    await page.keyboard.press('Delete');
+    await expect(section(page)).toHaveCount(0);
+    await expect(page.locator('[data-cut]')).toHaveCount(0);
+    await expect(page.locator('[data-dimension]')).toHaveCount(4);
+  });
+
+  test('detay dairesi büyütülmüş görünüş açar ve kaydedilir', async ({ page }) => {
+    await createDrawing(page);
+    await page.getByRole('button', { name: 'Detay', exact: true }).click();
+    const top = await centre(page, 'top');
+    await page.mouse.move(top.x, top.y);
+    await page.mouse.down();
+    await page.mouse.move(top.x + 30, top.y, { steps: 4 });
+    await page.mouse.up();
+    const detail = page.locator('[data-view="A"]');
+    await expect(detail).toContainText(/A \([0-9]+:[0-9]+\)/);
+    await expect((await detail.locator('rect').first().boundingBox())!.width).toBeGreaterThan(80);
+    await page.waitForTimeout(2000);
+    await page.reload();
+    await page.getByRole('button', { name: /Yeni Sistem Şeması/ }).click();
+    await page.getByText(/Çizim: plate/).first().click();
+    await expect(detail).toHaveCount(1, { timeout: 30_000 });
+  });
+
+  test('kesit çizgisinin üstünden başlayan detay dairesi de açılır', async ({ page }) => {
+    await createDrawing(page);
+    await addSection(page);
+    await page.getByRole('button', { name: 'Detay', exact: true }).click();
+    const top = await centre(page, 'top'); // the cutting line runs through the centre
+    await page.mouse.move(top.x + 25, top.y);
+    await page.mouse.down();
+    await page.mouse.move(top.x + 45, top.y, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('[data-view="B"]')).toBeVisible();
+  });
+});

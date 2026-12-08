@@ -827,9 +827,14 @@
       "horizontal": "Yatay ölçü",
       "vertical": "Dikey ölçü",
       "aligned": "Hizalı ölçü",
-      "diameter": "Çap ölçüsü"
+      "diameter": "Çap ölçüsü",
+      "section-horizontal": "Yatay kesit",
+      "section-vertical": "Dikey kesit",
+      "detail": "Detay"
     },
     "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
-    "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?"
+    "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?",
+    "emptySection": "Kesit parçaya değmiyor",
+    "detailScale": "Detay ölçeği"
   }
 }

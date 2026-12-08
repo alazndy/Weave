@@ -47,7 +47,10 @@ Everything runs locally. There is no account, no backend and no telemetry.
   and hole diameters. First angle (ISO) by default; third angle is a setting on the sheet.
 - Drag views and dimensions; add dimensions between points or on circles; Delete removes one.
 - A dimension whose point no longer exists after a model update is shown red as "detached".
-- Not yet: section and detail views, tolerances, DXF, sheet metal flat patterns.
+- **Section:** choose horizontal or vertical section and click a view; the line snaps to hole centres and can be
+  dragged. **Detail:** drag a circle on a view. Select the new view and press Delete to remove it.
+  Changing paper size or projection lays the sheet out again.
+- Not yet: stepped or half sections, tolerances, DXF, sheet metal flat patterns.
 - Older Weave versions may drop drawing pages when they save a newer project.
 
 ## Getting started

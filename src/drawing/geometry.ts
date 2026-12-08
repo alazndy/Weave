@@ -1,6 +1,7 @@
-import { makeProjectedEdges, ProjectionCamera, type AnyShape, type Edge } from 'replicad';
+import { makeBox, makeProjectedEdges, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
 import { removeCovered } from './cleanup';
-import { CAMERAS, cross, dot, type P2, type P3, type ViewKind } from './views';
+import { sectionView, type Axis } from './extraViews';
+import { CAMERAS, cross, dot, project, type P2, type P3, type ViewKind } from './views';
 
 export interface Circle { center: P3; radius: number; axis: P3; full: boolean }
 export interface ViewLines { visible: P2[][]; hidden: P2[][]; bounds: [number, number, number, number] }
@@ -12,7 +13,7 @@ export interface DrawingGeometry {
   max: P3;
 }
 
-const at = (edge: Edge, t: number): P3 => {
+const atPoint = (edge: Edge, t: number): P3 => {
   const v = edge.pointAt(t);
   return [v.x, v.y, v.z];
 };
@@ -20,21 +21,21 @@ const at = (edge: Edge, t: number): P3 => {
 function polyline(edge: Edge): P2[] {
   const steps = edge.geomType === 'LINE' ? 1 : 48;
   return Array.from({ length: steps + 1 }, (_, i): P2 => {
-    const [x, y] = at(edge, i / steps);
+    const [x, y] = atPoint(edge, i / steps);
     return [x, y];
   });
 }
 
 /** Centre, radius and axis from three points of a circular edge. */
 function circleOf(edge: Edge): Circle {
-  const [a, b, c] = [at(edge, 0), at(edge, 0.25), at(edge, 0.5)];
+  const [a, b, c] = [atPoint(edge, 0), atPoint(edge, 0.25), atPoint(edge, 0.5)];
   const sub = (p: P3, q: P3): P3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
   const u = sub(b, a), v = sub(c, a), n = cross(u, v);
   const n2 = dot(n, n);
   const s = cross(v, n), t = cross(n, u);
   const center = a.map((x, i) => x + (dot(u, u) * s[i] + dot(v, v) * t[i]) / (2 * n2)) as P3;
   const length = Math.sqrt(n2);
-  const end = sub(at(edge, 1), a);
+  const end = sub(atPoint(edge, 1), a);
   return {
     center,
     radius: Math.hypot(...sub(a, center)),
@@ -43,25 +44,82 @@ function circleOf(edge: Edge): Circle {
   };
 }
 
+function viewLines(shape: AnyShape, kind: ViewKind, withHidden: boolean): ViewLines {
+  const { dir, x } = CAMERAS[kind];
+  const edges = makeProjectedEdges(shape, new ProjectionCamera([0, 0, 0], dir, x), withHidden);
+  const visible = edges.visible.map(polyline);
+  const hidden = removeCovered(edges.hidden.map(polyline), visible);
+  let bounds: ViewLines['bounds'] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [u, v] of [...visible, ...hidden].flat()) {
+    bounds = [Math.min(bounds[0], u), Math.min(bounds[1], v), Math.max(bounds[2], u), Math.max(bounds[3], v)];
+  }
+  return { visible, hidden, bounds };
+}
+
+export interface SectionGeometry {
+  lines: ViewLines;
+  /** Cut faces to hatch: each is a list of closed loops (outline and holes) in view coordinates. */
+  faces: P2[][][];
+  /** Corners of the cut faces, for dimensions. */
+  points: P3[];
+}
+
+/** The part behind the plane `model[axis] = at`, seen along that axis. */
+export function sectionGeometry(shape: AnyShape, axis: Axis, at: number): SectionGeometry {
+  const kind = sectionView(axis);
+  const [min, max] = shape.boundingBox.bounds as [P3, P3];
+  const empty: SectionGeometry = { lines: { visible: [], hidden: [], bounds: [0, 0, 0, 0] }, faces: [], points: [] };
+  if (at <= min[axis] + 1e-6 || at >= max[axis] - 1e-6) return empty;
+  // remove the half on the viewer's side of the plane
+  const pad = Math.max(...max.map((m, i) => m - min[i])) + 10;
+  const low = min.map(n => n - pad) as P3, high = max.map(n => n + pad) as P3;
+  if (CAMERAS[kind].dir[axis] > 0) low[axis] = at;
+  else high[axis] = at;
+  const rest = (shape.clone() as Shape3D).cut(makeBox(low, high));
+
+  const faces: P2[][][] = [];
+  const points: P3[] = [];
+  for (const face of rest.faces) {
+    if (face.geomType !== 'PLANE' || Math.abs(Math.abs(face.normalAt().toTuple()[axis]) - 1) > 1e-6) continue;
+    if (Math.abs(face.center.toTuple()[axis] - at) > 1e-6) continue;
+    const wires = [face.clone().outerWire(), ...face.clone().innerWires()];
+    faces.push(wires.map(wire => loop(wire.edges, axis, points)));
+  }
+  const lines = viewLines(rest, kind, false);
+  return { lines, faces, points };
+
+  function loop(edges: Edge[], normal: Axis, corners: P3[]): P2[] {
+    const pieces = edges.map(edge => {
+      const steps = edge.geomType === 'LINE' ? 1 : 48;
+      const sampled = Array.from({ length: steps + 1 }, (_, i) => atPoint(edge, i / steps));
+      corners.push(sampled[0], sampled[steps]);
+      return sampled.map(p => project(sectionView(normal), p));
+    });
+    // wire edges come in order but not all in the same direction
+    const near = (a: P2, b: P2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-4;
+    const out = pieces.shift() ?? [];
+    while (pieces.length) {
+      const end = out[out.length - 1];
+      let i = pieces.findIndex(p => near(p[0], end) || near(p[p.length - 1], end));
+      if (i < 0) i = 0;
+      const [next] = pieces.splice(i, 1);
+      out.push(...(near(next[0], end) ? next : next.reverse()));
+    }
+    return out;
+  }
+}
+
 export function drawingGeometry(shape: AnyShape): DrawingGeometry {
   const views = {} as DrawingGeometry['views'];
   for (const kind of Object.keys(CAMERAS) as ViewKind[]) {
-    const { dir, x } = CAMERAS[kind];
-    const edges = makeProjectedEdges(shape, new ProjectionCamera([0, 0, 0], dir, x));
-    const visible = edges.visible.map(polyline);
-    const hidden = removeCovered(edges.hidden.map(polyline), visible);
-    const all = [...visible, ...hidden].flat();
-    const us = all.map(p => p[0]), vs = all.map(p => p[1]);
-    const min = (list: number[]) => list.reduce((m, n) => Math.min(m, n), Infinity);
-    const max = (list: number[]) => list.reduce((m, n) => Math.max(m, n), -Infinity);
-    views[kind] = { visible, hidden, bounds: [min(us), min(vs), max(us), max(vs)] };
+    views[kind] = viewLines(shape, kind, true);
   }
   const exact = shape.edges;
   const [min, max] = shape.boundingBox.bounds as [P3, P3];
   return {
     views,
     circles: exact.filter(e => e.geomType === 'CIRCLE').map(circleOf),
-    points: exact.flatMap(e => [at(e, 0), at(e, 1)]),
+    points: exact.flatMap(e => [atPoint(e, 0), atPoint(e, 1)]),
     min,
     max,
   };

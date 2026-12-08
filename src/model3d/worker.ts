@@ -3,17 +3,22 @@ import wasmUrl from 'replicad-opencascadejs/wasm?url';
 import { setOC } from 'replicad';
 import { meshStep } from './occ';
 import { importSTEP } from 'replicad';
-import { drawingGeometry } from '../drawing/geometry';
+import { drawingGeometry, sectionGeometry } from '../drawing/geometry';
+import type { Axis } from '../drawing/extraViews';
 import { StepError } from './stepData';
 
-self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' }>) => {
-  const { bytes, want } = event.data;
+self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section'; cut?: { axis: Axis; at: number } }>) => {
+  const { bytes, want, cut } = event.data;
   try {
     setOC(await opencascade({ locateFile: () => wasmUrl }));
     const step = new Blob([bytes as Uint8Array<ArrayBuffer>]);
     if (want === 'drawing') {
       const shape = await importSTEP(step);
       self.postMessage({ result: drawingGeometry(shape) });
+      return;
+    }
+    if (want === 'section' && cut) {
+      self.postMessage({ result: sectionGeometry(await importSTEP(step), cut.axis, cut.at) });
       return;
     }
     const mesh = await meshStep(step);

@@ -51,8 +51,9 @@ import { isProjectModel } from './model3d/isProjectModel';
 import { useInbox } from './model3d/useInbox';
 import { DrawingSheet } from './drawing/DrawingSheet';
 import { createDrawing, paperMm } from './drawing/createDrawing';
-import { getGeometry } from './drawing/useGeometry';
-import { dimensionLabel } from './drawing/dimensions';
+import { getGeometry, getSection } from './drawing/useGeometry';
+import type { SectionGeometry } from './drawing/geometry';
+import { dimensionGeometry, dimensionLabel } from './drawing/dimensions';
 import { scaleLabel } from './drawing/layout';
 import { isPageDrawing } from './drawing/isPageDrawing';
 
@@ -737,7 +738,13 @@ export default function App() {
           const model = models.find(m => m.id === d.modelId);
           if (!model) { sound = false; continue; }
           const g = await getGeometry(model.step);
-          if (d.dimensions.some(dim => dimensionLabel(dim, g) === null)) sound = false;
+          const cuts = new Map<string, SectionGeometry>();
+          for (const s of d.sections ?? []) {
+              const cut = await getSection(model.step, s);
+              if (cut.faces.length === 0) sound = false;
+              cuts.set(s.letter, cut);
+          }
+          if (d.dimensions.some(dim => dimensionLabel(dim, dimensionGeometry(g, dim.on ? cuts.get(dim.on) : undefined)) === null)) sound = false;
       }
       return sound || confirm(i18n.t('drawing.exportWarn'));
   };

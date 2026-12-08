@@ -11,6 +11,11 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
   const d = value as Loose | null;
   return typeof d?.modelId === 'string' && num(d.scale) && d.scale > 0
     && (d.notes === undefined || typeof d.notes === 'string')
+    && [d.sections, d.details].every(list => list === undefined || Array.isArray(list))
+    && (d.sections ?? []).every((s: Loose) => typeof s?.letter === 'string' && VIEWS.slice(0, 3).includes(s.parent)
+      && [0, 1, 2].includes(s.axis) && num(s.at) && num(s.x) && num(s.y))
+    && (d.details ?? []).every((t: Loose) => typeof t?.letter === 'string' && VIEWS.slice(0, 3).includes(t.view)
+      && point(t.center) && num(t.radius) && num(t.scale) && num(t.x) && num(t.y))
     && Array.isArray(d.views) && d.views.every((v: Loose) => VIEWS.includes(v?.kind) && num(v.x) && num(v.y))
     && Array.isArray(d.dimensions) && d.dimensions.every((m: Loose) =>
       typeof m?.id === 'string' && VIEWS.includes(m.view) && KINDS.includes(m.kind) && point(m.a)

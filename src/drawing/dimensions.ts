@@ -4,6 +4,8 @@ import { CAMERAS, dot, project, type P2, type P3, type ViewKind } from './views'
 export interface Dimension {
   id: string;
   view: ViewKind;
+  /** Letter of the section or detail it is drawn on; unset on a standard view. */
+  on?: string;
   kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter';
   /** Anchors in model coordinates; a diameter uses `a` as the circle centre. */
   a: P3;
@@ -60,6 +62,10 @@ export function anchors(d: Dimension, g: DrawingGeometry): { a: P3; b?: P3; radi
   }
   return d.b && exists(d.a) && exists(d.b) ? { a: d.a, b: d.b } : null;
 }
+
+/** What dimensions anchor to: the model, or on a section the corners of its cut faces. */
+export const dimensionGeometry = (g: DrawingGeometry, section?: { points: P3[] }): DrawingGeometry =>
+  section ? { ...g, points: section.points, circles: [] } : g;
 
 /** The printed text, computed from model coordinates; null means detached. */
 export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null {

@@ -26,6 +26,10 @@ try {
   // Drawing page and its vector PDF: the dimension texts must be real text in the file.
   await page.getByRole('button', { name: 'Çizim oluştur' }).click();
   await page.locator('[data-view="front"]').waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Yatay kesit' }).click();
+  const top = await page.locator('[data-view="top"] rect').first().boundingBox();
+  await page.mouse.click(top.x + top.width / 2, top.y + top.height / 2);
+  await page.locator('[data-hatch]').waitFor({ timeout: 60_000 });
   const pdfPath = path.join(userData, 'out.pdf');
   await app.evaluate(({ session }, target) => session.defaultSession.on('will-download', (_e, item) => item.setSavePath(target)), pdfPath);
   await page.getByRole('button', { name: 'PDF' }).click();
@@ -34,7 +38,7 @@ try {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const pdf = await getDocument({ data: new Uint8Array(readFileSync(pdfPath)) }).promise;
   const text = (await (await pdf.getPage(2)).getTextContent()).items.map(i => i.str);
-  if (pdf.numPages !== 2 || !['60', '40', '10'].every(d => text.includes(d)) || !text.join('').includes('⌀10') || text.join('').includes('tıkla')) throw new Error('drawing PDF incomplete: ' + text.join('|'));
+  if (pdf.numPages !== 2 || !['60', '40', '10'].every(d => text.includes(d)) || !text.join('').includes('⌀10') || text.join('').includes('tıkla') || !text.join('').includes('A-A')) throw new Error('drawing PDF incomplete: ' + text.join('|'));
   console.log('drawing PDF ok');
   copyFileSync(pdfPath, process.env.PDF_OUT || path.join(userData, 'copy.pdf'));
   await page.waitForTimeout(2500);

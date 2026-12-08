@@ -56,3 +56,4 @@
 - [2026-12-08] [Claude Kaira]: Built drawing pages (part 2, delivery 1) in `src/drawing/`. Next deliveries: section and
   detail views, tolerances, DXF, flat pattern. Open minors: holes made of two half circles get no diameter (not verified); very large parts (over about 27 m on A4)
   fall off the paper; a thickness change can detach a still-valid point dimension; geometry cache is never cleared.
+- [2026-12-09] [Claude Kaira]: Added section and detail views (drawing delivery 2). Next: tolerances, DXF, flat pattern.
