@@ -33,6 +33,14 @@ Everything runs locally. There is no account, no backend and no telemetry.
 - **AI (optional)**: schematic review and BOM-from-image extraction via Google Gemini. Enter your own
   API key under *App Settings → AI*. The key stays on the device and is never bundled into the build.
 
+## 3D models
+
+- In SolidCraft, the **Send to Weave** plugin puts the open design into the open Weave project
+  (install: `solidcraft-plugin/README.md`). Sending it again updates the model.
+- You can also add a STEP file by hand: toolbar > 3D models.
+- Desktop and browser only. Direct sending needs the desktop app.
+- Weave 0.2.0 may drop 3D models if it saves a newer project.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

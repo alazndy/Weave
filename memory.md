@@ -6,8 +6,10 @@
 - **Last milestone:** Turkish/English coverage with a separate document language.
 
 ## Active Objectives
-- [ ] 3D support and technical drawings from STEP. Part 1 design (waiting for user approval):
-  `docs/superpowers/specs/2026-12-08-weave-3d-foundation-design.md`.
+- [ ] 3D support and technical drawings from STEP. Part 1 built on `feat/3d-models` (spec and plan in
+  `docs/superpowers/`). Next: user installs the SolidCraft plugin and tries it; then part 2 (manufacturing drawing).
+- [ ] Browser tests in `06-connections`, `11-connection-editing`, `21-junctions` fail on this machine,
+  also on commit 312d2b2 (2026-12-08). Find the cause.
 - [ ] MCP connection for AI agents. Design (waiting for user approval):
   `docs/superpowers/specs/2026-11-27-weave-mcp-design.md`.
 - [ ] Collect user feedback on the installed build.
@@ -46,3 +48,5 @@
 - [2026-11-27] [Claude Kaira]: Wrote the MCP connection design (user picked: local bridge over a Unix socket). No product code yet.
 - [2026-12-08] [Claude Kaira]: Wrote the 3D foundation design. User decisions: own engine (not SolidCraft's),
   manufacturing drawings before assembly drawings, 3D models usable in schematics. No product code yet.
+- [2026-12-08] [Claude Kaira]: Built 3D part 1: STEP models in the project, 3D window, `~/Weave-Inbox` intake, SolidCraft
+  plugin `solidcraft-plugin/`. SolidCraft 0.58.0 is in `~/Applications/solidcraft-0.58.0/`. Plugin tested with the CLI only.
