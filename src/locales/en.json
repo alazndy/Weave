@@ -862,6 +862,7 @@
       "upper": "Upper tol.",
       "lower": "Lower tol."
     },
-    "dxfHint": "Download the drawing as a true-size (1:1) DXF"
+    "dxfHint": "Download the drawing as a true-size (1:1) DXF",
+    "dxf": "DXF"
   }
 }

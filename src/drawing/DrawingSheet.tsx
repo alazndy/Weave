@@ -660,7 +660,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               link.click();
               setTimeout(() => URL.revokeObjectURL(link.href), 1000);
             }}>
-            <FileDown size={14} aria-hidden /> DXF
+            <FileDown size={14} aria-hidden /> {t('drawing.dxf')}
           </button>
           <button type="button" className={button(!!view?.hidden)} disabled={!view} aria-pressed={!!view?.hidden}
             onClick={() => {

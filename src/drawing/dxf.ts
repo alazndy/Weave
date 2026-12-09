@@ -10,7 +10,8 @@ export function dxfText(text: string): string {
   return text
     .replace(/⌀/g, '%%c').replace(/±/g, '%%p').replace(/°/g, '%%d')
     .replace(/×/g, 'x').replace(/↧/g, 'DP')
-    .replace(/[çÇğĞıİöÖşŞüÜ]/g, c => 'cCgGiIoOsSuU'['çÇğĞıİöÖşŞüÜ'.indexOf(c)])
+    // Turkish letters by code point (c, g, i, o, s, u; lower then upper case)
+    .replace(/[\u00e7\u00c7\u011f\u011e\u0131\u0130\u00f6\u00d6\u015f\u015e\u00fc\u00dc]/g, c => 'cCgGiIoOsSuU'['\u00e7\u00c7\u011f\u011e\u0131\u0130\u00f6\u00d6\u015f\u015e\u00fc\u00dc'.indexOf(c)])
     .replace(/[^\x20-\x7e]/g, '?');
 }
 
