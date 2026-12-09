@@ -851,6 +851,16 @@
       "section": "Drag the cutting line across a view (click: horizontal)",
       "detail": "Drag a circle from the centre of the area to enlarge",
       "placeEdge": "Click to place; click a second edge for an angle or a distance"
+    },
+    "edit": {
+      "title": "Edit dimension",
+      "text": "Text",
+      "prefix": "Prefix",
+      "suffix": "Suffix",
+      "thread": "Thread",
+      "depth": "Depth",
+      "upper": "Upper tol.",
+      "lower": "Lower tol."
     }
   }
 }

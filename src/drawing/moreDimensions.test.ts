@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { anchors, dimensionLabel, viewArcs, type Dimension } from './dimensions';
+import { anchors, dimensionLabel, toleranceText, viewArcs, type Dimension } from './dimensions';
 import { angleAt, angleSide, foot, offsetFor, towardsArc } from './smartDimension';
 import { isPageDrawing } from './isPageDrawing';
 import type { DrawingGeometry } from './geometry';
@@ -66,5 +66,36 @@ describe('radius leader', () => {
     expect(u).toBeCloseTo(-Math.SQRT1_2);
     expect(v).toBeCloseTo(-Math.SQRT1_2);
     expect(offsetFor('diameter', [0, 0], [0, 0], [-10, 0], 4, [-1, 0])).toBe(6);
+  });
+});
+
+describe('text, tolerance and hole callouts', () => {
+  const linear = (more: Partial<Dimension>): Dimension => dim({ kind: 'horizontal', a: p(0, 0), b: p(30, 0), ...more });
+  it('keeps the measured value unless the user typed one', () => {
+    expect(dimensionLabel(linear({}), g)).toBe('30');
+    expect(dimensionLabel(linear({ text: '30 REF' }), g)).toBe('30 REF');
+    expect(dimensionLabel(linear({ prefix: '~', suffix: ' mm' }), g)).toBe('~30 mm');
+  });
+  it('a typed value never hides a detached dimension', () => {
+    expect(dimensionLabel(linear({ b: p(31, 0), text: 'X' }), g)).toBeNull();
+  });
+  it('writes tolerances as plus-minus or as deviations', () => {
+    expect(toleranceText({ upper: 0.1, lower: -0.1 })).toEqual({ symmetric: '±0.1' });
+    expect(toleranceText({ upper: 0.1, lower: -0.05 })).toEqual({ upper: '+0.1', lower: '-0.05' });
+    expect(toleranceText({ upper: 0, lower: -0.02 })).toEqual({ upper: '0', lower: '-0.02' });
+    expect(toleranceText(undefined)).toBeNull();
+  });
+  it('a hole callout has a thread instead of the diameter, and a depth', () => {
+    const hole = dim({ kind: 'diameter', a: p(5, 5), radius: 4 });
+    expect(dimensionLabel({ ...hole, thread: 'M8×1.25' }, g)).toBe('M8×1.25');
+    expect(dimensionLabel({ ...hole, depth: 12 }, g)).toBe('⌀8 ↧12');
+    expect(dimensionLabel({ ...hole, thread: 'M8', depth: 12.5 }, g)).toBe('M8 ↧12.5');
+  });
+  it('saved files keep these fields only when they have the right shape', () => {
+    const z = [0, 0, 0];
+    const make = (m: object) => ({ modelId: 'm', scale: 1, views: [], dimensions: [{ id: 'd', view: 'front', kind: 'horizontal', a: z, b: z, offset: 1, ...m }] });
+    expect(isPageDrawing(make({ text: 'x', tol: { upper: 0.1, lower: -0.1 }, depth: 3 }))).toBe(true);
+    expect(isPageDrawing(make({ tol: { upper: 'x', lower: 0 } }))).toBe(false);
+    expect(isPageDrawing(make({ text: 4 }))).toBe(false);
   });
 });

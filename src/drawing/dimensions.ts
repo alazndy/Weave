@@ -16,6 +16,15 @@ export interface Dimension {
   d?: P3;
   /** `angle`: which way along each edge the measured angle opens. */
   side?: [1 | -1, 1 | -1];
+  /** Typed over the measured value. A detached dimension is still reported, whatever is typed. */
+  text?: string;
+  prefix?: string;
+  suffix?: string;
+  /** Limit deviations in mm, signed (upper ≥ lower). */
+  tol?: { upper: number; lower: number };
+  /** Diameter only: a thread such as `M8×1.25` written instead of `⌀`, and a hole depth. */
+  thread?: string;
+  depth?: number;
   /** An overall size: follows the part's extent along this axis. */
   overall?: 0 | 1 | 2;
   /** Prefix with the number of equal circles in this view. */
@@ -83,10 +92,26 @@ export function anchors(d: Dimension, g: DrawingGeometry): { a: P3; b?: P3; c?: 
 export const dimensionGeometry = (g: DrawingGeometry, section?: { points: P3[] }): DrawingGeometry =>
   section ? { ...g, points: section.points, circles: [] } : g;
 
+/** Limit deviations as printed: `±0.1`, or an upper and a lower value to stack. */
+export function toleranceText(tol: Dimension['tol']): { symmetric: string } | { upper: string; lower: string } | null {
+  if (!tol) return null;
+  const sign = (n: number) => (n > 0 ? '+' : '') + format(n);
+  return Math.abs(tol.upper + tol.lower) < 1e-9 && tol.upper > 0
+    ? { symmetric: `±${format(tol.upper)}` }
+    : { upper: sign(tol.upper), lower: sign(tol.lower) };
+}
+
 /** The printed text, computed from model coordinates; null means detached. */
 export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null {
   const at = anchors(d, g);
   if (!at) return null;
+  const measured = measure(d, g, at);
+  if (d.text) return d.text;
+  const depth = d.kind === 'diameter' && d.depth ? ` ↧${format(d.depth)}` : '';
+  return `${d.prefix ?? ''}${d.thread && d.kind === 'diameter' ? (measured.match(/^\d+× /)?.[0] ?? '') + d.thread : measured}${depth}${d.suffix ?? ''}`;
+}
+
+function measure(d: Dimension, g: DrawingGeometry, at: NonNullable<ReturnType<typeof anchors>>): string {
   if (d.kind === 'diameter') {
     const radius = at.radius!;
     const count = d.counted ? viewCircles(g, d.view).filter(c => Math.abs(c.radius - radius) < TOL).length : 1;

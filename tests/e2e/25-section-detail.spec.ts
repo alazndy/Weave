@@ -144,3 +144,21 @@ test.describe('Kesit ve detay', () => {
     await expect(page.locator('[data-dimension]').filter({ hasText: '90°' })).toHaveCount(1);
   });
 });
+
+test.describe('Ölçü yazısı ve tolerans', () => {
+  test('seçili ölçüye tolerans, diş ve derinlik yazılır; geri alınır', async ({ page }) => {
+    await createDrawing(page);
+    const dims = page.locator('[data-dimension]');
+    await dims.filter({ hasText: '60' }).locator('text').click();
+    const edit = page.getByRole('group', { name: 'Ölçüyü düzenle' });
+    await edit.getByLabel('Üst tol.').fill('0.1');
+    await edit.getByLabel('Alt tol.').fill('-0.05');
+    await expect(dims.filter({ hasText: '60 +0.1/-0.05' })).toHaveCount(1);
+    await dims.filter({ hasText: '⌀10' }).locator('text').click();
+    await edit.getByLabel('Diş').fill('M10×1.5');
+    await edit.getByLabel('Derinlik').fill('8');
+    await expect(dims.filter({ hasText: 'M10×1.5 ↧8' })).toHaveCount(1);
+    await undoBtn(page).click();
+    await expect(dims.filter({ hasText: 'M10×1.5 ↧8' })).toHaveCount(0);
+  });
+});

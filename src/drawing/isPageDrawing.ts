@@ -24,5 +24,8 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
       typeof m?.id === 'string' && VIEWS.includes(m.view) && KINDS.includes(m.kind) && point(m.a)
       && ['b', 'c', 'd'].every(k => m[k] === undefined || point(m[k])) && (NEEDS[m.kind] ?? []).every(k => point(m[k]))
       && (m.kind !== 'angle' || (Array.isArray(m.side) && m.side.length === 2 && m.side.every(sign)))
+      && ['text', 'prefix', 'suffix', 'thread'].every(k => m[k] === undefined || typeof m[k] === 'string')
+      && (m.depth === undefined || num(m.depth))
+      && (m.tol === undefined || (num(m.tol?.upper) && num(m.tol?.lower)))
       && num(m.offset));
 }

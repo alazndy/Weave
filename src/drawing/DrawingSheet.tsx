@@ -8,7 +8,7 @@ import { useDocumentT } from '../i18nDocument';
 import { useGeometry, useSections } from './useGeometry';
 import type { DrawingGeometry, SectionGeometry, ViewLines } from './geometry';
 import { arrowDirection, cutAxis, modelPoint, nextLetter, sectionView, type Detail, type FlatView, type Section } from './extraViews';
-import { anchors, axisLines, dimensionGeometry, dimensionLabel, viewArcs, viewCircles, type Dimension } from './dimensions';
+import { anchors, axisLines, dimensionGeometry, dimensionLabel, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
 import { SCALES, scaleLabel } from './layout';
 import { layoutKey, placeExtra, relayout } from './createDrawing';
 import { project, type P2, type P3, type ViewKind } from './views';
@@ -298,6 +298,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     const color = label === null ? '#dc2626' : selected.dimension === dim.id ? '#2563eb' : '#000';
     const a = map(project(dim.view, found?.a ?? dim.a));
     const b = map(project(dim.view, found?.b ?? dim.b ?? dim.a));
+    const tolerance = label === null ? null : toleranceText(dim.tol);
+    const tolText = !tolerance ? '' : 'symmetric' in tolerance ? ` ${tolerance.symmetric}` : ` ${tolerance.upper}/${tolerance.lower}`;
     const text = label ?? dt('drawing.detached');
     let lines = '', heads = '', at: P2, angle = 0;
     const onPaper = (p: P3) => map(project(dim.view, p));
@@ -324,7 +326,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       const end: P2 = [rim[0] + dim.offset * x, rim[1] + dim.offset * y];
       const side = x < 0 ? -1 : 1; // the text shelf runs away from the part
       at = [end[0] + side, end[1] - 1];
-      lines = `M${rim[0]} ${rim[1]}L${end[0]} ${end[1]}h${side * (text.length * 2.1 + 1)}`;
+      lines = `M${rim[0]} ${rim[1]}L${end[0]} ${end[1]}h${side * ((text.length + tolText.length) * 2.1 + 1)}`;
       heads = arrow(rim, [-x, -y]);
     } else {
       let p: P2, q: P2, n: P2;
@@ -359,7 +361,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         <path d={lines} fill="none" stroke={color} strokeWidth={0.25} />
         <path d={heads} fill={color} />
         <text x={at[0]} y={at[1]} fill={color} fontSize={3.5} textAnchor={dim.kind !== 'diameter' && dim.kind !== 'radius' ? 'middle' : at[0] < a[0] ? 'end' : 'start'}
-          transform={angle ? `rotate(${angle} ${at[0]} ${at[1]})` : undefined}>{text}</text>
+          transform={angle ? `rotate(${angle} ${at[0]} ${at[1]})` : undefined}>
+          {text}{tolText && <tspan fontSize={2.6}>{tolText}</tspan>}
+        </text>
       </g>
     );
   };
@@ -537,6 +541,13 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const message = !model ? t('drawing.missing') : failed ? t('drawing.failed') : !g ? t('models3d.loading') : null;
   const button = (active: boolean) =>
     `flex items-center gap-1 rounded border px-2 py-1 text-xs ${active ? 'border-blue-500 bg-blue-500/20' : 'border-border hover:bg-accent'}`;
+  const edited = drawing.dimensions.find(d => d.id === selected.dimension);
+  const labelOf = (d: Dimension) => {
+    const frame = frameOf(d.on ?? d.view);
+    return frame?.g ? dimensionLabel({ ...d, text: undefined, prefix: undefined, suffix: undefined, thread: undefined, depth: undefined }, frame.g) : null;
+  };
+  const editDimension = (change: Partial<Dimension>) =>
+    onChange({ ...drawing, dimensions: drawing.dimensions.map(d => d.id === selected.dimension ? { ...d, ...change } : d) });
   const view = drawing.views.find(v => v.kind === selected.view);
   const detail = drawing.details?.find(d => d.letter === selected.view);
 
@@ -576,6 +587,35 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       {createPortal(
         <div data-testid="drawing-tools"
           className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
+          {edited && (
+            <div role="group" aria-label={t('drawing.edit.title')} className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
+              {([
+                ['text', 'text', edited.text ?? ''],
+                ['prefix', 'text', edited.prefix ?? ''],
+                ['suffix', 'text', edited.suffix ?? ''],
+                ...(edited.kind === 'diameter' ? [['thread', 'text', edited.thread ?? ''], ['depth', 'number', edited.depth ?? '']] as const : []),
+              ] as const).map(([field, type, value]) => (
+                <label key={field} className="flex items-center gap-1">
+                  {t(`drawing.edit.${field}`)}
+                  <input type={type} value={value} step="any" onFocus={onCheckpoint} placeholder={field === 'text' ? labelOf(edited) ?? '' : ''}
+                    onChange={e => editDimension({ [field]: type === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value || undefined })}
+                    className="w-20 rounded border border-input bg-background px-1 py-0.5" />
+                </label>
+              ))}
+              {(['upper', 'lower'] as const).map(side => (
+                <label key={side} className="flex items-center gap-1">
+                  {t(`drawing.edit.${side}`)}
+                  <input type="number" step="any" value={edited.tol?.[side] ?? ''} onFocus={onCheckpoint}
+                    onChange={e => {
+                      const next = { upper: edited.tol?.upper ?? 0, lower: edited.tol?.lower ?? 0, [side]: Number(e.target.value) };
+                      editDimension({ tol: e.target.value === '' && (side === 'upper' ? edited.tol?.lower : edited.tol?.upper) === undefined ? undefined : next });
+                    }}
+                    className="w-16 rounded border border-input bg-background px-1 py-0.5" />
+                </label>
+              ))}
+              {edited.tol && <button type="button" className="rounded border border-border px-2 py-0.5 hover:bg-accent" onClick={() => editDimension({ tol: undefined })}>×</button>}
+            </div>
+          )}
           {mode && (
             <span className="rounded-md bg-foreground px-2 py-1 text-xs text-background" role="status">
               {t(`drawing.hint.${mode !== 'dimension' ? mode : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
