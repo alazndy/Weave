@@ -49,6 +49,7 @@ import html2canvas from 'html2canvas-pro';
 import { Capacitor } from '@capacitor/core';
 import { isProjectModel } from './model3d/isProjectModel';
 import { useInbox } from './model3d/useInbox';
+import { MODEL_FILE } from './model3d/stepData';
 import { DrawingSheet } from './drawing/DrawingSheet';
 import { createDrawing, paperMm } from './drawing/createDrawing';
 import { getGeometry, getSection } from './drawing/useGeometry';
@@ -156,6 +157,22 @@ export default function App() {
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
+  const [droppedModel, setDroppedModel] = useState<File | null>(null);
+  // A model file dropped anywhere on the window opens the models dialog and loads it.
+  useEffect(() => {
+    const model = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])].find(f => MODEL_FILE.test(f.name));
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+    const drop = (e: DragEvent) => {
+      const file = model(e);
+      if (!file || (e.target as Element | null)?.closest?.('[role="dialog"]')) return;
+      e.preventDefault();
+      setDroppedModel(file);
+      setIsModelsOpen(true);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
+  }, []);
   const [models, setModels] = useState<ProjectModel[]>([]);
   const [isPinoutOpen, setIsPinoutOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -1247,7 +1264,7 @@ export default function App() {
         <React.Suspense fallback={null}>
           <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme}
             usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
-            onCreateDrawing={handleCreateDrawing} />
+            onCreateDrawing={handleCreateDrawing} incoming={droppedModel} />
         </React.Suspense>
       )}
 

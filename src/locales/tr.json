@@ -785,8 +785,8 @@
   },
   "models3d": {
     "title": "3D modeller",
-    "hint": "SolidCraft'ta \"Weave'e gönder\" ile ya da STEP dosyası ekleyerek model alın.",
-    "add": "STEP ekle",
+    "hint": "SolidCraft'ta \"Weave'e gönder\" ile ya da .step, .sc, .f3d dosyasını buraya sürükleyerek model alın.",
+    "add": "Model ekle (STEP, SolidCraft, Fusion)",
     "name": "Model adı",
     "delete": "Modeli sil",
     "confirmDelete": "\"{{name}}\" modeli silinsin mi?",
@@ -806,10 +806,12 @@
       "bottom": "Alt"
     },
     "error": {
-      "type": "Yalnızca .step ve .stp dosyaları eklenebilir.",
+      "type": "Yalnızca .step, .stp, .sc ve .f3d dosyaları eklenebilir.",
       "size": "Dosya 50 MB sınırını aşıyor.",
       "format": "Bu dosya geçerli bir STEP dosyası değil.",
-      "empty": "Dosyada gösterilecek geometri yok."
+      "empty": "Dosyada gösterilecek geometri yok.",
+      "cli": "Bu dosyayı açmak için masaüstü Weave ve kurulu SolidCraft gerekir.",
+      "convert": "Dosya STEP'e çevrilemedi."
     }
   },
   "drawing": {

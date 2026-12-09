@@ -1,6 +1,7 @@
 // Real Electron app: import a STEP file (WASM worker over app://), restart, model still there.
 import { _electron as electron } from '@playwright/test';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -9,7 +10,7 @@ const launch = () => electron.launch({
   executablePath: process.env.WEAVE_BIN || undefined,
   args: process.env.WEAVE_BIN ? ['--no-sandbox', `--user-data-dir=${userData}`] : ['.', '--no-sandbox', `--user-data-dir=${userData}`],
   cwd: process.cwd(),
-  env: { ...process.env, NODE_ENV: 'production', HOME: userData },
+  env: { ...process.env, NODE_ENV: 'production', HOME: userData, SOLIDCRAFT_CLI: process.env.SOLIDCRAFT_CLI || '' },
 });
 
 let ok = false;
@@ -22,6 +23,16 @@ try {
   await page.getByTestId('step-input').setInputFiles('tests/fixtures/plate.step');
   await page.getByText('60 × 40 × 10 mm').waitFor({ timeout: 60_000 });
   console.log('import + view ms:', Date.now() - started);
+
+  // A SolidCraft design file is converted by SolidCraft's tool and shows up as a model.
+  if (process.env.SOLIDCRAFT_CLI) {
+    const design = path.join(userData, 'fromsc.sc');
+    execFileSync(process.env.SOLIDCRAFT_CLI, ['run', 'tests/fixtures/plate.step', '--save', design, '--quiet']);
+    await page.getByTestId('step-input').setInputFiles(design);
+    await page.getByRole('button', { name: 'fromsc' }).waitFor({ timeout: 120_000 });
+    console.log('.sc import ok');
+    await page.getByRole('button', { name: 'plate', exact: true }).click();
+  }
 
   // Drawing page and its vector PDF: the dimension texts must be real text in the file.
   await page.getByRole('button', { name: 'Çizim oluştur' }).click();

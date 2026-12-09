@@ -61,3 +61,22 @@ test.describe('3D modeller', () => {
     await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(0);
   });
 });
+
+test('a STEP file dropped on the window opens the dialog and loads the model', async ({ page }) => {
+  await openApp(page);
+  const data = await page.evaluateHandle(async bytes => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(bytes)], 'dropped.step', { type: 'application/step' }));
+    return dt;
+  }, [...readFileSync('tests/fixtures/plate.step')]);
+  await page.dispatchEvent('body', 'drop', { dataTransfer: data });
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'dropped' })).toBeVisible({ timeout: 30_000 });
+});
+
+test('a .sc file in the browser says it needs the desktop app', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: '3D modeller' }).click();
+  await page.getByTestId('step-input').setInputFiles({ name: 'a.sc', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
+  await expect(page.getByRole('dialog')).toContainText('masaüstü');
+});

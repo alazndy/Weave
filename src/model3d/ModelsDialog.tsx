@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { ProjectModel } from '../types';
-import { MAX_STEP_BYTES, StepError, checkStepFile, packStep, unpackStep } from './stepData';
+import { MODEL_FILE, StepError, packStep, readModelFile, unpackStep } from './stepData';
 import { loadMesh } from './loadMesh';
 import type { ModelMesh } from './occ';
 import { Viewer } from './Viewer';
@@ -16,11 +16,13 @@ interface Props {
   /** How many drawing pages use each model id. */
   usage: Record<string, number>;
   onCreateDrawing: (model: ProjectModel) => Promise<void>;
+  /** A file dropped on the app window while this dialog was closed. */
+  incoming?: File | null;
 }
 
 type Source = { bytes: () => Promise<Uint8Array>; add?: (bytes: Uint8Array) => Promise<void> };
 
-const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing }) => {
+const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing, incoming }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -28,6 +30,14 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cancel = useRef<() => void>(() => {});
+  useEffect(() => { if (incoming) { setError(null); setFile(incoming); } }, [incoming]);
+  const drop = (e: React.DragEvent) => {
+    const next = [...e.dataTransfer.files][0];
+    if (!next) return;
+    e.preventDefault();
+    setError(null);
+    setFile(next);
+  };
   const selected = models.find(m => m.id === selectedId) ?? (file ? undefined : models[0]);
   const step = selected?.step;
 
@@ -36,14 +46,9 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
     let alive = true;
     const source: Source | null = file
       ? {
-          bytes: async () => {
-            if (file.size > MAX_STEP_BYTES) throw new StepError('size');
-            const bytes = new Uint8Array(await file.arrayBuffer());
-            checkStepFile(file.name, bytes);
-            return bytes;
-          },
+          bytes: () => readModelFile(file),
           add: async bytes => {
-            const model = { id: crypto.randomUUID(), name: file.name.replace(/\.(step|stp)$/i, ''), step: await packStep(bytes) };
+            const model = { id: crypto.randomUUID(), name: file.name.replace(MODEL_FILE, ''), step: await packStep(bytes) };
             if (!alive) return;
             onChange(prev => [...prev, model]);
             setSelectedId(model.id);
@@ -91,14 +96,14 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[85vh] w-[92vw] max-w-6xl flex-col gap-3">
+      <DialogContent className="flex h-[85vh] w-[92vw] max-w-6xl flex-col gap-3" onDragOver={e => e.preventDefault()} onDrop={drop}>
         <DialogTitle>{t('models3d.title')}</DialogTitle>
         <DialogDescription>{t('models3d.hint')}</DialogDescription>
         <div className="flex min-h-0 flex-1 gap-4">
           <div className="flex w-56 shrink-0 flex-col gap-2 overflow-y-auto">
             <label className="cursor-pointer rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground focus-within:ring-2 focus-within:ring-ring">
               {t('models3d.add')}
-              <input type="file" accept=".step,.stp" data-testid="step-input" className="sr-only"
+              <input type="file" accept=".step,.stp,.sc,.f3d" data-testid="step-input" className="sr-only"
                 onChange={e => {
                   const next = e.target.files?.[0];
                   e.target.value = '';

@@ -785,8 +785,8 @@
   },
   "models3d": {
     "title": "3D models",
-    "hint": "Get a model with \"Send to Weave\" in SolidCraft, or add a STEP file.",
-    "add": "Add STEP",
+    "hint": "Send a model with \"Send to Weave\" in SolidCraft, or drop a .step, .sc or .f3d file here.",
+    "add": "Add model (STEP, SolidCraft, Fusion)",
     "name": "Model name",
     "delete": "Delete model",
     "confirmDelete": "Delete the model \"{{name}}\"?",
@@ -806,10 +806,12 @@
       "bottom": "Bottom"
     },
     "error": {
-      "type": "Only .step and .stp files can be added.",
+      "type": "Only .step, .stp, .sc and .f3d files can be added.",
       "size": "The file is over the 50 MB limit.",
       "format": "This is not a valid STEP file.",
-      "empty": "The file has no geometry to show."
+      "empty": "The file has no geometry to show.",
+      "cli": "Opening this file needs the desktop Weave and an installed SolidCraft.",
+      "convert": "The file could not be converted to STEP."
     }
   },
   "drawing": {

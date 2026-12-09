@@ -1,12 +1,30 @@
 export const MAX_STEP_BYTES = 50 * 1024 * 1024;
 
-export type StepErrorCode = 'type' | 'size' | 'format' | 'empty';
+export type StepErrorCode = 'type' | 'size' | 'format' | 'empty' | 'cli' | 'convert';
 
 export class StepError extends Error {
   constructor(public code: StepErrorCode) {
     super(code);
     this.name = 'StepError';
   }
+}
+
+export const NATIVE_FILE = /\.(sc|f3d)$/i;
+export const MODEL_FILE = /\.(step|stp|sc|f3d)$/i;
+
+/** STEP bytes of a dropped file: a STEP file as it is, a SolidCraft or Fusion file converted by the desktop app. */
+export async function readModelFile(file: File): Promise<Uint8Array> {
+  if (NATIVE_FILE.test(file.name)) {
+    const bridge = (window as unknown as { electron?: { cad?: { convert: (f: File) => Promise<{ bytes?: Uint8Array; error?: StepErrorCode }> } } }).electron?.cad;
+    if (!bridge) throw new StepError('cli');
+    const { bytes, error } = await bridge.convert(file);
+    if (!bytes) throw new StepError(error ?? 'convert');
+    return bytes;
+  }
+  if (file.size > MAX_STEP_BYTES) throw new StepError('size');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  checkStepFile(file.name, bytes);
+  return bytes;
 }
 
 export function checkStepFile(name: string, bytes: Uint8Array): void {

@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.on('weave:update-event', h);
       return () => ipcRenderer.removeListener('weave:update-event', h);
     },
+  },
+  cad: {
+    /** SolidCraft (.sc) or Fusion (.f3d) file dropped on the window → its STEP bytes, or { error }. */
+    convert: (file: File) => ipcRenderer.invoke('weave:cad-convert', webUtils.getPathForFile(file)),
   },
   inbox: {
     list: () => ipcRenderer.invoke('weave:inbox-list'),

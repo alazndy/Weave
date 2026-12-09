@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { autoUpdater } from 'electron-updater';
 import { finishInbox, listInbox, readInbox } from './inbox';
+import { CadError, convertToStep, findCli } from './cad';
 
 /**
  * Weave desktop shell.
@@ -120,6 +121,13 @@ if (!updaterSupported()) {
 }
 
 // ---- models sent by the SolidCraft plugin ----
+ipcMain.handle('weave:cad-convert', async (_e, file: string) => {
+  try {
+    return { bytes: await convertToStep(String(file), findCli(app.getPath('home'), process.env)) };
+  } catch (error) {
+    return { error: error instanceof CadError ? error.code : 'convert' };
+  }
+});
 const inboxDir = () => path.join(app.getPath('home'), 'Weave-Inbox');
 ipcMain.handle('weave:inbox-list', () => listInbox(inboxDir()));
 ipcMain.handle('weave:inbox-read', (_e, file: string) => readInbox(inboxDir(), file));

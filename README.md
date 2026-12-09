@@ -35,6 +35,10 @@ Everything runs locally. There is no account, no backend and no telemetry.
 
 ## 3D models
 
+Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window, or use **3D models > Add model**.
+`.sc` and `.f3d` are converted by SolidCraft's command line tool, so they need the desktop app and SolidCraft in
+`~/Applications` (or `SOLIDCRAFT_CLI`). `.f3d` has not been tried with a real file yet.
+
 - In SolidCraft, the **Send to Weave** plugin puts the open design into the open Weave project
   (install: `solidcraft-plugin/README.md`). Sending it again updates the model.
 - You can also add a STEP file by hand: toolbar > 3D models.

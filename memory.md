@@ -59,3 +59,5 @@
 - [2026-12-09] [Claude Kaira]: Added section and detail views (drawing delivery 2). Next: tolerances, DXF, flat pattern.
 - [2026-12-09] [Claude Kaira]: One Dimension tool and icon toolbar. Next: drop .step/.sc/.f3d files (convert with
   solidcraft-cli), then parts/assembly from SolidCraft with exploded view and parts list (user chose this over building assemblies in Weave).
+- [2026-12-09] [Claude Kaira]: Drop .step/.sc/.f3d on the window (electron/cad.ts runs solidcraft-cli). .f3d untested (no sample).
+  Next: parts and assembly from SolidCraft (parts list, exploded view).
