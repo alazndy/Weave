@@ -45,6 +45,11 @@ Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window
 - Desktop and browser only. Direct sending needs the desktop app.
 - Weave 0.2.0 may drop 3D models if it saves a newer project.
 
+**Ports and schematic parts:** in 3D models, press **Add port** and click the surface to mark connection points.
+Pick a view and press **Create schematic part**: Weave takes a picture of that view and puts the ports that face
+the viewer on it. The part opens in the product editor (set port type, connector, direction), then lives in the
+library like any other part. Ports are kept with the model, so you can make a part from another view later.
+
 ## Drawings
 
 - 3D models > **Create drawing** adds a sheet with front, top, left side and isometric views, overall sizes

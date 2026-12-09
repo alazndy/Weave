@@ -812,6 +812,16 @@
       "empty": "Dosyada gösterilecek geometri yok.",
       "cli": "Bu dosyayı açmak için masaüstü Weave ve kurulu SolidCraft gerekir.",
       "convert": "Dosya STEP'e çevrilemedi."
+    },
+    "ports": {
+      "title": "Portlar",
+      "add": "Port ekle",
+      "hint": "Bağlantı noktalarını modelin üstüne işaretle.",
+      "clickHint": "Modelin yüzeyine tıkla. Döndürmek için sürükle.",
+      "label": "Port adı",
+      "remove": "{{name}} portunu sil",
+      "create": "Şema parçası oluştur ({{view}} görünüşü)",
+      "createHint": "Seçili görünüşten resim çıkar; o yönden görünen portlar parçaya konur. Sonra düzenleyicide açılır."
     }
   },
   "drawing": {

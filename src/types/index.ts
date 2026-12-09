@@ -380,6 +380,15 @@ export interface ProjectModel {
   step: string;
   /** SolidCraft design name; set for models received through the inbox. */
   source?: string;
+  /** Connection points marked on the model; `n` is the surface direction at the point. */
+  ports?: ModelPort[];
+}
+
+export interface ModelPort {
+  id: string;
+  label: string;
+  p: [number, number, number];
+  n: [number, number, number];
 }
 
 export interface ProjectData {

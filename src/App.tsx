@@ -567,7 +567,7 @@ export default function App() {
 
   const handleSaveTemplate = (template: ProductTemplate) => {
     performCheckpoint();
-    if (editingTemplate) {
+    if (editingTemplate && templates.some(t => t.id === template.id)) {
         setTemplates(prev => prev.map(t => t.id === template.id ? template : t));
         setPages(prevPages => prevPages.map(page => ({
             ...page,
@@ -1264,7 +1264,8 @@ export default function App() {
         <React.Suspense fallback={null}>
           <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme}
             usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
-            onCreateDrawing={handleCreateDrawing} incoming={droppedModel} />
+            onCreateDrawing={handleCreateDrawing} incoming={droppedModel} pixelScale={projectMetadata.pixelScale}
+            onCreateTemplate={template => { setIsModelsOpen(false); setEditingTemplate(template); setIsEditorOpen(true); }} />
         </React.Suspense>
       )}
 

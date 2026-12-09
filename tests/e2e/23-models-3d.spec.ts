@@ -80,3 +80,25 @@ test('a .sc file in the browser says it needs the desktop app', async ({ page })
   await page.getByTestId('step-input').setInputFiles({ name: 'a.sc', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   await expect(page.getByRole('dialog')).toContainText('masaüstü');
 });
+
+test('ports marked on a model become a library part with those ports', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openApp(page);
+  await page.getByRole('button', { name: '3D modeller' }).click();
+  await page.getByTestId('step-input').setInputFiles('tests/fixtures/plate.step');
+  await expect(page.getByText('60 × 40 × 10 mm')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Üst', exact: true }).click(); // looking straight at the 60 x 40 face
+  await page.getByRole('button', { name: 'Port ekle' }).click();
+  const canvas = (await page.locator('canvas').boundingBox())!;
+  await page.mouse.click(canvas.x + canvas.width / 2 - 40, canvas.y + canvas.height / 2 - 20);
+  await page.mouse.click(canvas.x + canvas.width / 2 + 40, canvas.y + canvas.height / 2 + 20);
+  await expect(page.getByRole('textbox', { name: 'Port adı' })).toHaveCount(2);
+  await page.getByRole('textbox', { name: 'Port adı' }).first().fill('GİRİŞ');
+  await page.getByRole('button', { name: /Şema parçası oluştur/ }).click();
+  await expect(page.getByText('Ürün Düzenle')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Kaydet', exact: true }).last().click();
+  // the new part is in the library with its two ports
+  await expect(page.getByText('2 P').first()).toBeVisible();
+  await expect(page.getByText('plate', { exact: true }).first()).toBeVisible();
+  errors.expectNone();
+});

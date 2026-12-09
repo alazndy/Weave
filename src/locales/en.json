@@ -812,6 +812,16 @@
       "empty": "The file has no geometry to show.",
       "cli": "Opening this file needs the desktop Weave and an installed SolidCraft.",
       "convert": "The file could not be converted to STEP."
+    },
+    "ports": {
+      "title": "Ports",
+      "add": "Add port",
+      "hint": "Mark connection points on the model.",
+      "clickHint": "Click the surface of the model. Drag to rotate.",
+      "label": "Port name",
+      "remove": "Delete port {{name}}",
+      "create": "Create schematic part ({{view}} view)",
+      "createHint": "Takes a picture from the chosen view; ports that face that way go on the part. It then opens in the editor."
     }
   },
   "drawing": {

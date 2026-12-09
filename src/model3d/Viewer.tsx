@@ -3,24 +3,30 @@ import { useTranslation } from 'react-i18next';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { ModelMesh } from './occ';
+import type { ModelPort } from '../types';
+import { VIEWS, type View } from './ports';
 
-// Z is up (CAD convention). Top and bottom lean a hair so the orbit axis stays defined.
-const VIEWS = {
-  iso: [1, -1, 1],
-  front: [0, -1, 0],
-  back: [0, 1, 0],
-  left: [-1, 0, 0],
-  right: [1, 0, 0],
-  top: [0, -1e-4, 1],
-  bottom: [0, -1e-4, -1],
-} as const;
-type View = keyof typeof VIEWS;
+interface ViewerProps {
+  mesh: ModelMesh;
+  theme: 'light' | 'dark';
+  ports?: ModelPort[];
+  /** While on, a click on the model reports the point and the surface direction there. */
+  placing?: boolean;
+  onPlace?: (p: [number, number, number], n: [number, number, number]) => void;
+  view?: View;
+  onViewChange?: (view: View) => void;
+}
 
-export const Viewer: React.FC<{ mesh: ModelMesh; theme: 'light' | 'dark' }> = ({ mesh, theme }) => {
+export const Viewer: React.FC<ViewerProps> = ({ mesh, theme, ports = [], placing = false, onPlace, view: current, onViewChange }) => {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const show = useRef<(view: View) => void>(() => {});
   const [failed, setFailed] = useState(false);
+  const placingRef = useRef(placing);
+  const onPlaceRef = useRef(onPlace);
+  placingRef.current = placing;
+  onPlaceRef.current = onPlace;
+  const markers = useRef<(ports: ModelPort[]) => void>(() => {});
 
   useEffect(() => {
     const el = host.current!;
@@ -64,6 +70,39 @@ export const Viewer: React.FC<{ mesh: ModelMesh; theme: 'light' | 'dark' }> = ({
     const draw = () => renderer.render(scene, camera);
     controls.addEventListener('change', draw);
 
+    // Port markers: small spheres sized to the model, hidden behind the part like anything else.
+    const group = new THREE.Group();
+    scene.add(group);
+    const sphere = new THREE.SphereGeometry(radius * 0.025, 16, 12);
+    const markerMaterial = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    markers.current = list => {
+      group.clear();
+      for (const port of list) {
+        const marker = new THREE.Mesh(sphere, markerMaterial);
+        marker.position.set(...port.p);
+        group.add(marker);
+      }
+      draw();
+    };
+
+    // A click that did not move is a pick; a drag is the orbit control's.
+    const raycaster = new THREE.Raycaster();
+    const solidMesh = scene.children.find(c => c instanceof THREE.Mesh && c !== undefined) as THREE.Mesh;
+    let down: [number, number] | null = null;
+    const onDown = (e: PointerEvent) => { down = [e.clientX, e.clientY]; };
+    const onUp = (e: PointerEvent) => {
+      if (!down || !placingRef.current || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+      const box = renderer.domElement.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), camera);
+      const hit = raycaster.intersectObject(solidMesh)[0];
+      if (!hit?.face) return;
+      const normal = hit.face.normal.clone();
+      if (normal.dot(raycaster.ray.direction) > 0) normal.negate(); // the side facing the viewer
+      onPlaceRef.current?.([hit.point.x, hit.point.y, hit.point.z], [normal.x, normal.y, normal.z]);
+    };
+    renderer.domElement.addEventListener('pointerdown', onDown);
+    renderer.domElement.addEventListener('pointerup', onUp);
+
     const resize = () => {
       const w = el.clientWidth || 1, h = el.clientHeight || 1;
       const half = radius * 1.15;
@@ -90,6 +129,10 @@ export const Viewer: React.FC<{ mesh: ModelMesh; theme: 'light' | 'dark' }> = ({
     show.current('iso');
 
     return () => {
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointerup', onUp);
+      sphere.dispose();
+      markerMaterial.dispose();
       observer.disconnect();
       controls.dispose();
       solid.dispose();
@@ -102,11 +145,14 @@ export const Viewer: React.FC<{ mesh: ModelMesh; theme: 'light' | 'dark' }> = ({
     };
   }, [mesh, theme]);
 
+  useEffect(() => { markers.current(ports); }, [ports, mesh, theme]);
+  useEffect(() => { if (current) show.current(current); }, [current, mesh, theme]);
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1">
         {(Object.keys(VIEWS) as View[]).map(view => (
-          <button key={view} type="button" onClick={() => show.current(view)}
+          <button key={view} type="button" aria-pressed={current === view} onClick={() => { show.current(view); onViewChange?.(view); }}
             className="rounded border border-border px-2 py-1 text-xs hover:bg-accent">
             {t(`models3d.view.${view}`)}
           </button>
