@@ -6,9 +6,9 @@ import { StepError, type StepErrorCode } from './stepData';
 /** One worker per load, so cancelling really stops the computation and frees its memory. */
 export const loadMesh = (bytes: Uint8Array) => run<ModelMesh>(bytes, 'mesh');
 export const loadDrawing = (bytes: Uint8Array) => run<DrawingGeometry>(bytes, 'drawing');
-export const loadSection = (bytes: Uint8Array, axis: Axis, at: number) => run<SectionGeometry>(bytes, 'section', { axis, at });
+export const loadSection = (bytes: Uint8Array, axis: Axis, at: number, half?: boolean) => run<SectionGeometry>(bytes, 'section', { axis, at, half });
 
-function run<T>(bytes: Uint8Array, want: 'mesh' | 'drawing' | 'section', cut?: { axis: Axis; at: number }): { result: Promise<T>; cancel(): void } {
+function run<T>(bytes: Uint8Array, want: 'mesh' | 'drawing' | 'section', cut?: { axis: Axis; at: number; half?: boolean }): { result: Promise<T>; cancel(): void } {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   let reject: (reason: unknown) => void = () => {};
   const result = new Promise<T>((resolve, fail) => {

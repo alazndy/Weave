@@ -883,6 +883,7 @@
       "plastic": "Plastic"
     },
     "mass": "Mass",
-    "kg": "kg"
+    "kg": "kg",
+    "halfSection": "Half section"
   }
 }

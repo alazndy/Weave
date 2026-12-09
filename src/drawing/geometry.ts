@@ -67,7 +67,7 @@ export interface SectionGeometry {
 }
 
 /** The part behind the plane `model[axis] = at`, seen along that axis. */
-export function sectionGeometry(shape: AnyShape, axis: Axis, at: number): SectionGeometry {
+export function sectionGeometry(shape: AnyShape, axis: Axis, at: number, half = false): SectionGeometry {
   const kind = sectionView(axis);
   const [min, max] = shape.boundingBox.bounds as [P3, P3];
   const empty: SectionGeometry = { lines: { visible: [], hidden: [], bounds: [0, 0, 0, 0] }, faces: [], points: [] };
@@ -77,6 +77,14 @@ export function sectionGeometry(shape: AnyShape, axis: Axis, at: number): Sectio
   const low = min.map(n => n - pad) as P3, high = max.map(n => n + pad) as P3;
   if (CAMERAS[kind].dir[axis] > 0) low[axis] = at;
   else high[axis] = at;
+  if (half) {
+    // a half section opens only the right-hand half of the view; the left half stays whole
+    const { x } = CAMERAS[kind];
+    const across = x.findIndex(n => Math.abs(n) > 0.5);
+    const mid = (min[across] + max[across]) / 2;
+    if (x[across] > 0) low[across] = mid;
+    else high[across] = mid;
+  }
   const rest = (shape.clone() as Shape3D).cut(makeBox(low, high));
 
   const faces: P2[][][] = [];

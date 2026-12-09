@@ -63,3 +63,5 @@
   Next: parts and assembly from SolidCraft (parts list, exploded view).
 - [2026-12-09] [Claude Kaira]: Ports on 3D models (ModelPort in ProjectModel.ports) -> template from a view (src/model3d/ports.ts, snapshot.ts).
   Roadmap step 3 done except: no 3D port drag, hidden-side ports dropped per view. Next: parts and assembly (parts list, exploded view).
+- [2026-12-09] [Claude Kaira]: Drawing: dimension text/tolerance/thread, DXF (src/drawing/dxf.ts, svg walker), notes with leaders,
+  material+mass, title block part name, half section. Still missing: stepped section, fit symbols, surface finish, GD&T, ordinate dims.

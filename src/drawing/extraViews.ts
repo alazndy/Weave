@@ -5,7 +5,7 @@ export type FlatView = Exclude<ViewKind, 'iso'>;
 export type Axis = 0 | 1 | 2;
 
 /** A cutting line drawn in `parent`; the cut plane is `model[axis] = at`. */
-export interface Section { letter: string; parent: FlatView; axis: Axis; at: number; x: number; y: number }
+export interface Section { letter: string; parent: FlatView; axis: Axis; at: number; x: number; y: number; half?: boolean }
 /** A circle in `view` shown larger. `center` is in model coordinates, `radius` in model mm. */
 export interface Detail { letter: string; view: FlatView; center: P3; radius: number; scale: number; x: number; y: number }
 

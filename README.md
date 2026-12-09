@@ -57,11 +57,18 @@ library like any other part. Ports are kept with the model, so you can make a pa
 - Drag views and dimensions. **Dimension** (key D): click an edge, a circle or two points, move to choose
   horizontal, vertical or aligned, click to place; a second edge gives the distance (parallel) or the angle;
   an arc gives its radius. Esc ends. Delete removes the selected one.
+- Select a dimension to type its own text, a prefix or suffix, limit deviations (`60 +0.1/-0.05`), and for holes a
+  thread (`M8×1.25`) and depth (`↧12`). **Note** (key N): click the point, then where the text goes; the text is
+  edited in the bar. Pick a material to print the mass (from the model volume). The title block takes the part name.
+- **DXF** button: all lines, dimensions and notes at true size (1:1), lower left corner at 0,0, on layers
+  VISIBLE, HIDDEN, CENTER, DIM, NOTE. Hatching is not exported. R12 format; read back with ezdxf without errors.
+- **Half section**: switch it on next to the Section tool; the right half of the view is cut, the left stays outside.
 - A dimension whose point no longer exists after a model update is shown red as "detached".
 - **Section:** drag a cutting line across a view (a click gives a horizontal one); the line snaps to hole centres and can be
   dragged. **Detail:** drag a circle on a view. Select the new view and press Delete to remove it.
   Changing paper size or projection lays the sheet out again.
-- Not yet: stepped or half sections, tolerances, DXF, sheet metal flat patterns.
+- Not yet: stepped sections, ISO fit symbols (H7/g6), surface finish and GD&T symbols, chamfer dimensions (use a
+  note), ordinate and chain dimensions, sheet metal flat patterns.
 - Older Weave versions may drop drawing pages when they save a newer project.
 
 ## Getting started

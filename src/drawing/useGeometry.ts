@@ -40,20 +40,20 @@ export function useGeometry(model: ProjectModel | undefined) {
 }
 
 const sections = new Map<string, SectionGeometry>();
-const sectionKey = (step: string, s: { axis: number; at: number }) => `${s.axis}:${s.at}:${step}`;
+const sectionKey = (step: string, s: { axis: number; at: number; half?: boolean }) => `${s.axis}:${s.at}:${s.half ? 'half' : 'full'}:${step}`;
 
-export async function getSection(step: string, s: { axis: Axis; at: number }): Promise<SectionGeometry> {
+export async function getSection(step: string, s: { axis: Axis; at: number; half?: boolean }): Promise<SectionGeometry> {
   const key = sectionKey(step, s);
   let done = sections.get(key);
   if (!done) {
-    done = await loadSection(await unpackStep(step), s.axis, s.at).result;
+    done = await loadSection(await unpackStep(step), s.axis, s.at, s.half).result;
     sections.set(key, done);
   }
   return done;
 }
 
 /** The computed sections, in the order asked; an entry is undefined while it is being computed. */
-export function useSections(model: ProjectModel | undefined, cuts: { axis: Axis; at: number }[]) {
+export function useSections(model: ProjectModel | undefined, cuts: { axis: Axis; at: number; half?: boolean }[]) {
   const step = model?.step;
   const [, setDone] = useState(0);
   const wanted = step ? cuts.map(c => sectionKey(step, c)).join('|') : '';

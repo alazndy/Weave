@@ -7,7 +7,7 @@ import { drawingGeometry, sectionGeometry } from '../drawing/geometry';
 import type { Axis } from '../drawing/extraViews';
 import { StepError } from './stepData';
 
-self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section'; cut?: { axis: Axis; at: number } }>) => {
+self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section'; cut?: { axis: Axis; at: number; half?: boolean } }>) => {
   const { bytes, want, cut } = event.data;
   try {
     setOC(await opencascade({ locateFile: () => wasmUrl }));
@@ -18,7 +18,7 @@ self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 
       return;
     }
     if (want === 'section' && cut) {
-      self.postMessage({ result: sectionGeometry(await importSTEP(step), cut.axis, cut.at) });
+      self.postMessage({ result: sectionGeometry(await importSTEP(step), cut.axis, cut.at, cut.half) });
       return;
     }
     const mesh = await meshStep(step);

@@ -83,6 +83,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const drag = useRef<Drag | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   /** The arrow point of a note, once clicked; the next click puts the text. */
+  const [half, setHalf] = useState(false);
   const [noteTip, setNoteTip] = useState<P2 | null>(null);
   const [picked, setPicked] = useState<Pick | null>(null);
   const [selected, setSelected] = useState<Target>({});
@@ -225,7 +226,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       const dx = to[0] - from[0], dy = to[1] - from[1];
       if (mode === 'section') {
         const axis = cutAxis(view, Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical');
-        const section: Section = { letter: nextLetter(letters), parent: view, axis, at: snapCut(frame, { parent: view, axis }, from), x: 0, y: 0 };
+        const section: Section = { letter: nextLetter(letters), parent: view, axis, at: snapCut(frame, { parent: view, axis }, from), x: 0, y: 0, ...(half ? { half: true } : {}) };
         onCheckpoint();
         onChange({ ...drawing, sections: [...cuts, { ...section, ...placeExtra(drawing, g, paper, section) }] });
         setMode(null);
@@ -698,6 +699,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               <Icon size={14} aria-hidden /> {t(`drawing.tool.${kind}`)}
             </button>
           ))}
+          {mode === 'section' && (
+            <button type="button" aria-pressed={half} className={button(half)} onClick={() => setHalf(h => !h)}>{t('drawing.halfSection')}</button>
+          )}
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           <select aria-label={t('drawing.scale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
             value={drawing.scale} onChange={e => { onCheckpoint(); onChange({ ...drawing, scale: Number(e.target.value) }); }}>

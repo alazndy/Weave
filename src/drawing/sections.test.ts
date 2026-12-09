@@ -46,6 +46,13 @@ describe('sectionGeometry', () => {
     expect([...new Set(xs)].sort((a, b) => a - b)).toEqual([-30, -5, 5, 30]);
     expect(s.lines.bounds.map(Math.round)).toEqual([-30, 0, 30, 10]);
   });
+  it('a half section cuts only one side: one hatched face, the other half shows its outside', () => {
+    const s = sectionGeometry(plate, 1, 0, true);
+    expect(s.faces).toHaveLength(1);
+    expect(s.lines.bounds.map(Math.round)).toEqual([-30, 0, 30, 10]);
+    const hatchedX = s.faces[0].flat().map(p => Math.round(p[0]));
+    expect(Math.min(...hatchedX)).toBeGreaterThanOrEqual(0); // the cut is in the right half; the left half is the outside
+  });
   it('is empty when the plane misses the part, and leaves the shape usable', () => {
     expect(sectionGeometry(plate, 1, 500).faces).toEqual([]);
     expect(sectionGeometry(plate, 0, 0).faces.length).toBeGreaterThan(0);

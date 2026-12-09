@@ -214,3 +214,14 @@ test.describe('Not, malzeme ve başlık bloğu', () => {
     await expect(page.getByTestId('title-block')).toContainText('plate');
   });
 });
+
+test('yarım kesit: yalnızca yarısı taranır, diğer yarı dış görünüş kalır', async ({ page }) => {
+  await createDrawing(page);
+  await page.getByRole('button', { name: 'Kesit', exact: true }).click();
+  await page.getByRole('button', { name: 'Yarım kesit' }).click();
+  const top = await centre(page, 'top');
+  await page.mouse.click(top.x + 20, top.y + 2);
+  await expect(section(page)).toBeVisible({ timeout: 30_000 });
+  const d = await section(page).locator('[data-hatch]').getAttribute('d');
+  expect(d!.match(/M/g)).toHaveLength(1);
+});

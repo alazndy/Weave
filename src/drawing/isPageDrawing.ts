@@ -20,7 +20,7 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
     && (d.material === undefined || (typeof d.material?.id === 'string' && num(d.material.density) && d.material.density > 0))
     && [d.sections, d.details].every(list => list === undefined || Array.isArray(list))
     && (d.sections ?? []).every((s: Loose) => typeof s?.letter === 'string' && VIEWS.slice(0, 3).includes(s.parent)
-      && [0, 1, 2].includes(s.axis) && num(s.at) && num(s.x) && num(s.y))
+      && [0, 1, 2].includes(s.axis) && (s.half === undefined || typeof s.half === 'boolean') && num(s.at) && num(s.x) && num(s.y))
     && (d.details ?? []).every((t: Loose) => typeof t?.letter === 'string' && VIEWS.slice(0, 3).includes(t.view)
       && point(t.center) && num(t.radius) && num(t.scale) && num(t.x) && num(t.y))
     && Array.isArray(d.views) && d.views.every((v: Loose) => VIEWS.includes(v?.kind) && num(v.x) && num(v.y))
