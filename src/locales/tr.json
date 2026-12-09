@@ -882,6 +882,7 @@
       "copper": "Bakır",
       "plastic": "Plastik"
     },
-    "mass": "Kütle"
+    "mass": "Kütle",
+    "kg": "kg"
   }
 }

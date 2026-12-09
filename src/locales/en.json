@@ -882,6 +882,7 @@
       "copper": "Copper",
       "plastic": "Plastic"
     },
-    "mass": "Mass"
+    "mass": "Mass",
+    "kg": "kg"
   }
 }

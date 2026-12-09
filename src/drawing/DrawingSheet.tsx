@@ -635,7 +635,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         )}
         {drawing.material && g && g.volume > 0 && (
           <text x={14} y={paper[1] - 13} fontSize={3} fill="#000">
-            {t('drawing.material.label')}: {t(`drawing.material.${drawing.material.id}`)} · {t('drawing.mass')}: {Number(massKg(g.volume, drawing.material.density).toFixed(3))} kg
+            {t('drawing.material.label')}: {t(`drawing.material.${drawing.material.id}`)} · {t('drawing.mass')}: {Number(massKg(g.volume, drawing.material.density).toFixed(3))} {t('drawing.kg')}
           </text>
         )}
         <text x={14} y={paper[1] - 9} fontSize={3} fill="#000">
