@@ -46,7 +46,7 @@ describe('origin', () => {
       { type: 'line', layer: 'VISIBLE', a: [100, 50], b: [160, 50] },
       { type: 'text', layer: 'DIM', at: [130, 40], height: 3, text: '60', angle: 0 },
     ]);
-    expect(lines[0]).toMatchObject({ a: [0, 10], b: [60, 10] });
+    expect(lines[0]).toMatchObject({ a: [0, 0], b: [60, 0] });
     expect(lines[1]).toMatchObject({ at: [30, -10] });
   });
 });
