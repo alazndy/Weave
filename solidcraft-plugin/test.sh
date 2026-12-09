@@ -22,3 +22,11 @@ JSON
 "$CLI" --plugins-dir "$WORK/plugins" run "$WORK/send.json" --in "$WORK/braket.sc" > /dev/null
 head -c 12 "$WORK/inbox/braket.step" | grep -q ISO-10303-21
 echo "PASS: braket.step written, and a second send replaced it"
+
+# An assembly: two placed parts. Each part is a file, then the list; names carry the component id.
+printf '[{"command":"plugin.install","params":{"path":"%s/dist/weave-send.zip","approve":{"command_groups":["file"],"folders":[{"name":"inbox","path":"%s","read":true,"write":true}]}}},{"command":"file.insert_step","params":{"path":"%s/../tests/fixtures/plate.step","name":"Plate"}},{"command":"file.insert_step","params":{"path":"%s/../tests/fixtures/plate.step","name":"Plate"}},{"command":"occurrence.move","params":{"occurrence":"Plate:2","translate":[100,0,0]}},{"command":"weave-send.send","params":{"approval":"%s","params":{}}}]' "$PWD" "$WORK/inbox2" "$PWD" "$PWD" "$APPROVAL" > "$WORK/asm.json"
+mkdir "$WORK/inbox2" "$WORK/plugins2"
+"$CLI" --plugins-dir "$WORK/plugins2" run "$WORK/asm.json" > /dev/null
+ls "$WORK/inbox2" | grep -q '^Untitled~assembly\.step$'
+test "$(ls "$WORK/inbox2" | grep -c '^Untitled~[0-9]*~Plate\.step$')" = 2
+echo "PASS: an assembly sends one STEP per part, then the whole assembly"
