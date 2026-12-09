@@ -6,7 +6,18 @@ const STEP = /\.(step|stp)$/i;
 /** A file younger than this may still be being written. */
 const SETTLE_MS = 1000;
 
-export interface InboxFile { file: string; name: string; mtime: number }
+/** `assembly` is set on the files of an SolidCraft assembly: one per part, and the whole (part: null). */
+export interface InboxFile { file: string; name: string; mtime: number; assembly?: { name: string; part: string | null; id?: number } }
+
+/** `<design>~<id>~<part>.step` or `<design>~assembly.step`; anything else with a `~` is not ours. */
+function assemblyOf(file: string): InboxFile['assembly'] | 'invalid' | undefined {
+  const base = file.replace(STEP, '');
+  if (!base.includes('~')) return undefined;
+  const whole = /^(.+)~assembly$/.exec(base);
+  if (whole) return { name: whole[1], part: null };
+  const part = /^(.+)~(\d+)~(.+)$/.exec(base);
+  return part ? { name: part[1], part: part[3], id: Number(part[2]) } : 'invalid';
+}
 
 /** The full path of a plain STEP file directly inside the inbox; throws for anything else. */
 async function plainFile(dir: string, file: string) {
@@ -23,12 +34,17 @@ export async function listInbox(dir: string): Promise<InboxFile[]> {
     try {
       const { info } = await plainFile(dir, file);
       if (Date.now() - info.mtimeMs < SETTLE_MS) return null;
-      return { file, name: file.replace(STEP, ''), mtime: info.mtimeMs };
+      const assembly = assemblyOf(file);
+      if (assembly === 'invalid') return null;
+      return { file, name: file.replace(STEP, ''), mtime: info.mtimeMs, ...(assembly ? { assembly } : {}) };
     } catch {
       return null;
     }
   }));
-  return found.filter((f): f is InboxFile => f !== null);
+  const ready = found.filter((f): f is InboxFile => f !== null);
+  // the whole assembly is sent last: until it is here, its parts wait
+  const complete = new Set(ready.filter(f => f.assembly && f.assembly.part === null).map(f => f.assembly!.name));
+  return ready.filter(f => !f.assembly || complete.has(f.assembly.name));
 }
 
 export async function readInbox(dir: string, file: string): Promise<Uint8Array> {

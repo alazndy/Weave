@@ -76,6 +76,14 @@ try {
   await page.getByRole('button', { name: 'braket', exact: true }).waitFor({ timeout: 30_000 });
   if (existsSync(path.join(inbox, 'braket.step'))) throw new Error('taken file still in the inbox');
   if (!existsSync(path.join(inbox, 'rejected', 'bozuk.step'))) throw new Error('bad file not set aside');
+
+  // An assembly from SolidCraft: parts first, the whole last. It shows as one group with a parts list.
+  for (const name of ['Frame~3~Plate.step', 'Frame~4~Plate.step', 'Frame~assembly.step']) copyFileSync('tests/fixtures/plate.step', path.join(inbox, name));
+  const group = page.getByRole('region', { name: 'Frame' });
+  await group.getByRole('button', { name: 'Plate × 2' }).waitFor({ timeout: 60_000 });
+  await group.getByRole('button', { name: 'Montaj (bütün)' }).waitFor();
+  if (await page.getByRole('button', { name: 'Frame~3~Plate', exact: true }).count()) throw new Error('an assembly part was taken as a loose model');
+  console.log('assembly ok');
   await app.close();
   ok = true;
 } finally {

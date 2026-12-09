@@ -35,6 +35,10 @@ Everything runs locally. There is no account, no backend and no telemetry.
 
 ## 3D models
 
+An assembly sent from SolidCraft arrives as one model per part plus the whole assembly, grouped under its name
+in 3D models with a parts list (`Plate × 2`). Open any part and press **Create drawing** for its own drawing.
+Parts are in assembly coordinates, so a part placed turned in the assembly is also turned in its own drawing.
+
 Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window, or use **3D models > Add model**.
 `.sc` and `.f3d` are converted by SolidCraft's command line tool, so they need the desktop app and SolidCraft in
 `~/Applications` (or `SOLIDCRAFT_CLI`). `.f3d` has not been tried with a real file yet.

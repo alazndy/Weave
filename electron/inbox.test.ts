@@ -51,4 +51,24 @@ describe('inbox', () => {
     await finishInbox(dir, 'a.step', true, statSync(file).mtimeMs - 1000);
     expect(existsSync(file)).toBe(true);
   });
+
+  it('lists an assembly only once its last file, the whole assembly, has arrived', async () => {
+    put('Frame~3~Plate.step');
+    put('Frame~7~Bolt M6.step');
+    expect(await listInbox(dir)).toEqual([]);
+    put('Frame~assembly.step');
+    const files = await listInbox(dir);
+    expect(files.map(f => f.assembly)).toEqual(expect.arrayContaining([
+      { name: 'Frame', part: 'Plate', id: 3 },
+      { name: 'Frame', part: 'Bolt M6', id: 7 },
+      { name: 'Frame', part: null },
+    ]));
+    expect(files).toHaveLength(3);
+  });
+
+  it('keeps one assembly from taking in the parts of another', async () => {
+    put('A~1~x.step');
+    put('B~assembly.step');
+    expect((await listInbox(dir)).map(f => f.file)).toEqual(['B~assembly.step']);
+  });
 });

@@ -8,7 +8,7 @@ import { upsertModel } from './upsertModel';
 interface Taken { projectId: string; file: string; mtime: number; step: string }
 
 interface InboxBridge {
-  list(): Promise<{ file: string; name: string; mtime: number }[]>;
+  list(): Promise<{ file: string; name: string; mtime: number; assembly?: { name: string; part: string | null; id?: number } }[]>;
   read(file: string): Promise<Uint8Array>;
   finish(file: string, ok: boolean, mtime: number): Promise<void>;
   onChange(cb: () => void): () => void;
@@ -32,7 +32,7 @@ export function useInbox(projectId: string | null, setModels: Dispatch<SetStateA
     taken.current.clear();
 
     const scan = async () => {
-      for (const { file, name, mtime } of await inbox.list()) {
+      for (const { file, name, mtime, assembly } of await inbox.list()) {
         if (!alive) return;
         if (taken.current.get(file)?.mtime === mtime) continue;
         try {
@@ -42,8 +42,16 @@ export function useInbox(projectId: string | null, setModels: Dispatch<SetStateA
           const step = await packStep(bytes);
           if (!alive) return;
           taken.current.set(file, { projectId, file, mtime, step });
-          setModels(prev => upsertModel(prev, name, step));
-          setNotice(t('models3d.received', { name }));
+          if (assembly) {
+            const part = assembly.part;
+            const source = part === null ? `${assembly.name}~assembly` : `${assembly.name}~${assembly.id}`;
+            const shown = part === null ? t('models3d.wholeAssembly', { name: assembly.name }) : `${assembly.name} / ${part}`;
+            setModels(prev => upsertModel(prev, source, step, { name: shown, assembly: { name: assembly.name, part } }));
+            if (part === null) setNotice(t('models3d.receivedAssembly', { name: assembly.name }));
+          } else {
+            setModels(prev => upsertModel(prev, name, step));
+            setNotice(t('models3d.received', { name }));
+          }
         } catch (error) {
           console.error('Inbox file rejected', error);
           if (!alive) return;

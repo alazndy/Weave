@@ -822,7 +822,10 @@
       "remove": "Delete port {{name}}",
       "create": "Create schematic part ({{view}} view)",
       "createHint": "Takes a picture from the chosen view; ports that face that way go on the part. It then opens in the editor."
-    }
+    },
+    "wholeAssembly": "{{name}} (assembly)",
+    "receivedAssembly": "Assembly {{name}} received from SolidCraft.",
+    "wholeShort": "Whole assembly"
   },
   "drawing": {
     "create": "Create drawing",

@@ -394,6 +394,8 @@ export interface ProjectModel {
   source?: string;
   /** Connection points marked on the model; `n` is the surface direction at the point. */
   ports?: ModelPort[];
+  /** Set for the parts of an assembly sent from SolidCraft, and for the whole assembly (`part: null`). */
+  assembly?: { name: string; part: string | null };
 }
 
 export interface ModelPort {

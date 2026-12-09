@@ -65,3 +65,5 @@
   Roadmap step 3 done except: no 3D port drag, hidden-side ports dropped per view. Next: parts and assembly (parts list, exploded view).
 - [2026-12-09] [Claude Kaira]: Drawing: dimension text/tolerance/thread, DXF (src/drawing/dxf.ts, svg walker), notes with leaders,
   material+mass, title block part name, half section. Still missing: stepped section, fit symbols, surface finish, GD&T, ordinate dims.
+- [2026-12-09] [Claude Kaira]: Assemblies from SolidCraft: plugin 0.2.0 sends <design>~<id>~<part>.step then <design>~assembly.step;
+  Weave groups them (src/model3d/assemblies.ts, ProjectModel.assembly). Next: assembly drawing (assembled + exploded view, balloons, parts table).

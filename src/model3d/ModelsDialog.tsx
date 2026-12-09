@@ -6,6 +6,7 @@ import { MODEL_FILE, StepError, packStep, readModelFile, unpackStep } from './st
 import { loadMesh } from './loadMesh';
 import type { ModelMesh } from './occ';
 import { Viewer } from './Viewer';
+import { groupModels } from './assemblies';
 import { buildTemplate, projectBounds, type View } from './ports';
 import { renderView } from './snapshot';
 
@@ -120,16 +121,31 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
                   if (next) { setError(null); setFile(next); }
                 }} />
             </label>
-            <ul className="space-y-1">
-              {models.map(model => (
-                <li key={model.id}>
-                  <button type="button" onClick={() => { setError(null); setSelectedId(model.id); }} aria-current={model.id === selected?.id}
+            {(() => {
+              const { loose, assemblies } = groupModels(models);
+              const row = (key: string, label: string, ids: string[], first: ProjectModel) => (
+                <li key={key}>
+                  <button type="button" onClick={() => { setError(null); setSelectedId(first.id); }} aria-current={ids.includes(selected?.id ?? '')}
                     className="w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-accent aria-[current=true]:bg-accent">
-                    {model.name}
+                    {label}
                   </button>
                 </li>
-              ))}
-            </ul>
+              );
+              return (
+                <>
+                  <ul className="space-y-1">{loose.map(m => row(m.id, m.name, [m.id], m))}</ul>
+                  {assemblies.map(group => (
+                    <section key={group.name} aria-label={group.name} className="space-y-1">
+                      <h3 className="truncate px-2 pt-2 text-xs font-semibold uppercase text-muted-foreground">{group.name}</h3>
+                      <ul className="space-y-1">
+                        {group.whole && row(group.whole.id, t('models3d.wholeShort'), [group.whole.id], group.whole)}
+                        {group.rows.map(r => row(`${group.name}/${r.part}`, `${r.part}${r.count > 1 ? ` × ${r.count}` : ''}`, r.models.map(m => m.id), r.models[0]))}
+                      </ul>
+                    </section>
+                  ))}
+                </>
+              );
+            })()}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {selected && (

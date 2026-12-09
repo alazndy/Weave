@@ -822,7 +822,10 @@
       "remove": "{{name}} portunu sil",
       "create": "Şema parçası oluştur ({{view}} görünüşü)",
       "createHint": "Seçili görünüşten resim çıkar; o yönden görünen portlar parçaya konur. Sonra düzenleyicide açılır."
-    }
+    },
+    "wholeAssembly": "{{name}} (montaj)",
+    "receivedAssembly": "{{name}} montajı SolidCraft'tan alındı.",
+    "wholeShort": "Montaj (bütün)"
   },
   "drawing": {
     "create": "Çizim oluştur",
