@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Ruler, Scissors, ZoomIn } from 'lucide-react';
+import { Eye, FileDown, Ruler, Scissors, ZoomIn } from 'lucide-react';
+import { svgToEntities, writeDxf } from './dxf';
 import { angleAt, angleSide, foot, kindFor, offsetFor, towardsArc } from './smartDimension';
 import { useTranslation } from 'react-i18next';
 import type { PageDrawing, ProjectModel } from '../types';
@@ -650,6 +651,17 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
             </select>
           )}
+          <button type="button" className={button(false)} title={t('drawing.dxfHint')}
+            onClick={() => {
+              const dxf = writeDxf(svgToEntities(svg.current!, drawing.scale, paper[1]));
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
+              link.download = `${model?.name ?? 'drawing'}.dxf`;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            }}>
+            <FileDown size={14} aria-hidden /> DXF
+          </button>
           <button type="button" className={button(!!view?.hidden)} disabled={!view} aria-pressed={!!view?.hidden}
             onClick={() => {
               onCheckpoint();

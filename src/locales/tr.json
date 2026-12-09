@@ -861,6 +861,7 @@
       "depth": "Derinlik",
       "upper": "Üst tol.",
       "lower": "Alt tol."
-    }
+    },
+    "dxfHint": "Çizimi gerçek boyutta (1:1) DXF olarak indir"
   }
 }

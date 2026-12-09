@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { openApp, trackErrors, undoBtn } from './helpers';
 
@@ -161,4 +161,19 @@ test.describe('Ölçü yazısı ve tolerans', () => {
     await undoBtn(page).click();
     await expect(dims.filter({ hasText: 'M10×1.5 ↧8' })).toHaveCount(0);
   });
+});
+
+test('DXF: gerçek boyutta çizgiler ve ölçü yazıları iner', async ({ page }) => {
+  await createDrawing(page);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'DXF' }).click();
+  const file = await (await download).path();
+  if (process.env.DXF_OUT) copyFileSync(file!, process.env.DXF_OUT);
+  const dxf = readFileSync(file!, 'utf8');
+  expect(dxf).toContain('AC1009');
+  expect(dxf.match(/\nLINE\n/g)!.length).toBeGreaterThan(20);
+  expect(dxf).toContain('%%c10');
+  // the plate is 60 wide: some line runs from x=a to x=a+60 at true size
+  const xs = [...dxf.matchAll(/\n10\n(-?[\d.]+)\n20\n(-?[\d.]+)\n30\n0\n11\n(-?[\d.]+)\n21\n(-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])]);
+  expect(xs.some(([x1, y1, x2, y2]) => Math.abs(Math.abs(x2 - x1) - 60) < 0.05 && Math.abs(y1 - y2) < 1e-3)).toBe(true);
 });
