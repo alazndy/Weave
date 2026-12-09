@@ -5,13 +5,17 @@ export type DxfEntity =
   | { type: 'line'; layer: Layer; a: P2; b: P2 }
   | { type: 'text'; layer: Layer; at: P2; height: number; text: string; angle: number; align?: 'center' | 'right' };
 
+/** Turkish letters by code point → plain ASCII (ç ğ ı ö ş ü and their capitals). */
+const TURKISH: Record<number, string> = {
+  231: 'c', 199: 'C', 287: 'g', 286: 'G', 305: 'i', 304: 'I', 246: 'o', 214: 'O', 351: 's', 350: 'S', 252: 'u', 220: 'U',
+};
+
 /** R12 text has no Unicode: CAD escape codes for the symbols drawings use, ASCII for the rest. */
 export function dxfText(text: string): string {
   return text
     .replace(/⌀/g, '%%c').replace(/±/g, '%%p').replace(/°/g, '%%d')
     .replace(/×/g, 'x').replace(/↧/g, 'DP')
-    // Turkish letters by code point (c, g, i, o, s, u; lower then upper case)
-    .replace(/[\u00e7\u00c7\u011f\u011e\u0131\u0130\u00f6\u00d6\u015f\u015e\u00fc\u00dc]/g, c => 'cCgGiIoOsSuU'['\u00e7\u00c7\u011f\u011e\u0131\u0130\u00f6\u00d6\u015f\u015e\u00fc\u00dc'.indexOf(c)])
+    .replace(/[^\x00-\x7f]/g, c => TURKISH[c.charCodeAt(0)] ?? c)
     .replace(/[^\x20-\x7e]/g, '?');
 }
 
