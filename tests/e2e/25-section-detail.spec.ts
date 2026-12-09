@@ -177,3 +177,40 @@ test('DXF: gerçek boyutta çizgiler ve ölçü yazıları iner', async ({ page 
   const xs = [...dxf.matchAll(/\n10\n(-?[\d.]+)\n20\n(-?[\d.]+)\n30\n0\n11\n(-?[\d.]+)\n21\n(-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])]);
   expect(xs.some(([x1, y1, x2, y2]) => Math.abs(Math.abs(x2 - x1) - 60) < 0.05 && Math.abs(y1 - y2) < 1e-3)).toBe(true);
 });
+
+test.describe('Not, malzeme ve başlık bloğu', () => {
+  test('okla not eklenir, yazısı değişir, sürüklenir, silinir ve kaydedilir', async ({ page }) => {
+    await createDrawing(page);
+    await page.keyboard.press('n');
+    const top = await centre(page, 'top');
+    await page.mouse.click(top.x + 5, top.y);          // arrow tip on the part
+    await page.mouse.click(top.x + 120, top.y + 60);   // text position
+    const note = page.locator('[data-callout]');
+    await expect(note).toHaveCount(1);
+    await page.getByLabel('Yazı').fill('1×45° pah');
+    await expect(note).toContainText('1×45° pah');
+    const textBefore = (await note.locator('text').boundingBox())!;
+    const grab = { x: textBefore.x + textBefore.width / 2, y: textBefore.y + textBefore.height / 2 };
+    await page.mouse.move(grab.x, grab.y);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 40, grab.y, { steps: 4 });
+    await page.mouse.up();
+    expect((await note.locator('text').boundingBox())!.x).toBeGreaterThan(textBefore.x + 10); // the arrow tip stays
+    await page.waitForTimeout(2000);
+    await page.reload();
+    await page.getByRole('button', { name: /Yeni Sistem Şeması/ }).click();
+    await page.getByText(/Çizim: plate/).first().click();
+    await expect(note).toContainText('1×45° pah', { timeout: 30_000 });
+    await note.locator('text').click();
+    await page.keyboard.press('Delete');
+    await expect(note).toHaveCount(0);
+  });
+
+  test('malzeme seçilince kütle yazılır, başlık bloğu çizim adını alır', async ({ page }) => {
+    await createDrawing(page);
+    await page.getByLabel('Malzeme').selectOption('steel');
+    // 60 x 40 x 10 plate minus a 10 mm hole, 7.85 g/cm³
+    await expect(page.locator('[data-paper]')).toContainText('Kütle: 0.1');
+    await expect(page.getByTestId('title-block')).toContainText('plate');
+  });
+});

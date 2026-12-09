@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, FileDown, Ruler, Scissors, ZoomIn } from 'lucide-react';
+import { Eye, FileDown, Ruler, Scissors, StickyNote, ZoomIn } from 'lucide-react';
+import type { Callout } from '../types';
+import { MATERIALS, massKg } from './materials';
 import { svgToEntities, writeDxf } from './dxf';
 import { angleAt, angleSide, foot, kindFor, offsetFor, towardsArc } from './smartDimension';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +29,7 @@ export interface DrawingSheetProps {
   onProjectionChange: (projection: 'first' | 'third') => void;
 }
 
-type Mode = 'dimension' | 'section' | 'detail' | null;
+type Mode = 'dimension' | 'section' | 'detail' | 'note' | null;
 /** The dimension being made: first point, then a pair or a circle that follows the cursor until placed. */
 type Pick = {
   frame: string; a: P3; b?: P3; radius?: number; cursor?: P2;
@@ -38,7 +40,7 @@ type Pick = {
   second?: 'distance' | 'angle'; c?: P3; d?: P3;
 };
 /** `view` is a standard view kind or the letter of a section or detail. */
-type Target = { view?: string; dimension?: string; cut?: string };
+type Target = { view?: string; dimension?: string; cut?: string; note?: string };
 type Drag = Target & { start: P2; origin: PageDrawing; moved: boolean };
 
 /** One thing drawn on the sheet that dimensions can sit on. */
@@ -80,6 +82,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [mode, setMode] = useState<Mode>(null);
+  /** The arrow point of a note, once clicked; the next click puts the text. */
+  const [noteTip, setNoteTip] = useState<P2 | null>(null);
   const [picked, setPicked] = useState<Pick | null>(null);
   const [selected, setSelected] = useState<Target>({});
   /** Preview while a detail circle or a cutting line is being dragged. */
@@ -111,14 +115,21 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       if ((e.target as HTMLElement).closest('input, textarea, select, [role="dialog"]')) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
-        if (picked) setPicked(null);
+        if (noteTip) setNoteTip(null);
+        else if (picked) setPicked(null);
         else { setMode(null); setSelected({}); }
       }
-      if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey && !e.altKey) { setMode('dimension'); setPicked(null); }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'd') { setMode('dimension'); setPicked(null); }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'n') { setMode('note'); setNoteTip(null); setPicked(null); }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const letter = selected.view && letters.includes(selected.view) ? selected.view : undefined;
-      if (!selected.dimension && !letter) return;
+      if (!selected.dimension && !letter && !selected.note) return;
       onCheckpoint();
+      if (selected.note) {
+        onChange({ ...drawing, callouts: (drawing.callouts ?? []).filter(c => c.id !== selected.note) });
+        setSelected({});
+        return;
+      }
       onChange(letter
         ? {
             ...drawing,
@@ -183,6 +194,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     if (d.cut) {
       const section = cuts.find(s => s.letter === d.cut)!;
       setMoving({ letter: d.cut, at: snapCut(frameOf(section.parent)!, section, [x, y]) });
+    } else if (d.note) {
+      onChange({ ...d.origin, callouts: d.origin.callouts?.map(c => c.id === d.note ? { ...c, x: c.x + dx, y: c.y + dy } : c) });
     } else if (d.view) {
       const move = <T extends { x: number; y: number }>(v: T): T => ({ ...v, x: v.x + dx, y: v.y + dy });
       onChange({
@@ -265,6 +278,20 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     const kind = picked.b ? kindFor(a, b, cursor) : picked.arc ? 'radius' : 'diameter';
     const radius = picked.radius === undefined ? 0 : picked.radius * frame.scale;
     return { ...base, kind, radius: picked.radius, offset: offsetFor(picked.b ? kind : 'diameter', a, b, cursor, radius, picked.b ? undefined : leader(frame, kind, picked.a, picked.radius!)) };
+  };
+
+  const placeNote = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const at = toMm(e);
+    if (!noteTip) { setNoteTip(at); return; }
+    const id = crypto.randomUUID();
+    const leaderless = Math.hypot(at[0] - noteTip[0], at[1] - noteTip[1]) < 2;
+    onCheckpoint();
+    onChange({ ...drawing, callouts: [...(drawing.callouts ?? []), { id, text: dt('drawing.note.default'), x: at[0], y: at[1], tip: leaderless ? undefined : noteTip }] });
+    setSelected({ note: id });
+    setNoteTip(null);
+    setMode(null);
   };
 
   const place = (e: React.PointerEvent) => {
@@ -432,6 +459,24 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     );
   };
 
+  /** A free note: text with an optional arrow to the thing it explains. */
+  const renderCallout = (note: Callout) => {
+    const color = selected.note === note.id ? '#2563eb' : '#000';
+    const left = !note.tip || note.tip[0] >= note.x; // text sits to the left of the point it explains
+    const width = note.text.length * 2 + 2;
+    const shelf = left ? [note.x - width, note.x] : [note.x, note.x + width];
+    const from: P2 = [left ? note.x : note.x, note.y + 1];
+    const dir: P2 | null = note.tip ? (() => { const l = Math.hypot(note.tip[0] - from[0], note.tip[1] - from[1]) || 1; return [(note.tip[0] - from[0]) / l, (note.tip[1] - from[1]) / l]; })() : null;
+    return (
+      <g key={note.id} data-callout={note.id} style={{ cursor: 'move' }} onPointerDown={e => startDrag(e, { note: note.id })}>
+        <rect x={shelf[0] - 1} y={note.y - 4.5} width={width + 2} height={6.5} fill="transparent" />
+        <path d={`M${shelf[0]} ${note.y + 1}H${shelf[1]}${note.tip ? `L${note.tip}` : ''}`} fill="none" stroke={color} strokeWidth={0.25} />
+        {note.tip && dir && <path d={arrow(note.tip, dir)} fill={color} />}
+        <text x={shelf[0] + 0.5} y={note.y - 0.5} fontSize={3.5} fill={color}>{note.text}</text>
+      </g>
+    );
+  };
+
   /** The cutting line with its arrows, on the view it was drawn in. */
   const renderCut = (section: Section) => {
     const parent = frameOf(section.parent);
@@ -542,6 +587,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const message = !model ? t('drawing.missing') : failed ? t('drawing.failed') : !g ? t('models3d.loading') : null;
   const button = (active: boolean) =>
     `flex items-center gap-1 rounded border px-2 py-1 text-xs ${active ? 'border-blue-500 bg-blue-500/20' : 'border-border hover:bg-accent'}`;
+  const selectedNote = drawing.callouts?.find(c => c.id === selected.note);
   const edited = drawing.dimensions.find(d => d.id === selected.dimension);
   const labelOf = (d: Dimension) => {
     const frame = frameOf(d.on ?? d.view);
@@ -578,7 +624,19 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               </g>
             )}
             {frames.map(f => <g key={f.key}>{snaps(f)}</g>)}
+            {(drawing.callouts ?? []).map(renderCallout)}
+            {mode === 'note' && (
+              <g className="no-print">
+                {noteTip && <circle cx={noteTip[0]} cy={noteTip[1]} r={1} fill="#2563eb" pointerEvents="none" />}
+                <rect data-note-place width={paper[0]} height={paper[1]} fill="transparent" style={{ cursor: 'crosshair' }} onPointerDown={placeNote} />
+              </g>
+            )}
           </>
+        )}
+        {drawing.material && g && g.volume > 0 && (
+          <text x={14} y={paper[1] - 13} fontSize={3} fill="#000">
+            {t('drawing.material.label')}: {t(`drawing.material.${drawing.material.id}`)} · {t('drawing.mass')}: {Number(massKg(g.volume, drawing.material.density).toFixed(3))} kg
+          </text>
         )}
         <text x={14} y={paper[1] - 9} fontSize={3} fill="#000">
           {dt('drawing.projection')}: {dt(projection === 'third' ? 'drawing.thirdAngle' : 'drawing.firstAngle')}
@@ -588,6 +646,16 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       {createPortal(
         <div data-testid="drawing-tools"
           className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
+          {selectedNote && (
+            <div role="group" aria-label={t('drawing.note.title')} className="flex items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
+              <label className="flex items-center gap-1">
+                {t('drawing.note.text')}
+                <input autoFocus value={selectedNote.text} onFocus={onCheckpoint}
+                  onChange={e => onChange({ ...drawing, callouts: drawing.callouts!.map(c => c.id === selectedNote.id ? { ...c, text: e.target.value } : c) })}
+                  className="w-64 rounded border border-input bg-background px-1 py-0.5" />
+              </label>
+            </div>
+          )}
           {edited && (
             <div role="group" aria-label={t('drawing.edit.title')} className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
               {([
@@ -619,14 +687,14 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           )}
           {mode && (
             <span className="rounded-md bg-foreground px-2 py-1 text-xs text-background" role="status">
-              {t(`drawing.hint.${mode !== 'dimension' ? mode : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
+              {t(`drawing.hint.${mode === 'note' ? (noteTip ? 'noteText' : 'noteTip') : mode !== 'dimension' ? mode : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
             </span>
           )}
           <div className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-border bg-background p-1.5 shadow-lg">
-          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn]] as const).map(([kind, Icon]) => (
+          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn], ['note', StickyNote]] as const).map(([kind, Icon]) => (
             <button key={kind} type="button" aria-pressed={mode === kind} className={button(mode === kind)}
               title={kind === 'dimension' ? `${t('drawing.tool.dimension')} (D)` : t(`drawing.tool.${kind}`)}
-              onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); }}>
+              onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); setNoteTip(null); }}>
               <Icon size={14} aria-hidden /> {t(`drawing.tool.${kind}`)}
             </button>
           ))}
@@ -651,6 +719,16 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
             </select>
           )}
+          <select aria-label={t('drawing.material.label')} className="rounded border border-border bg-background px-1 py-1 text-xs"
+            value={drawing.material?.id ?? ''}
+            onChange={e => {
+              const found = MATERIALS.find(m => m.id === e.target.value);
+              onCheckpoint();
+              onChange({ ...drawing, material: found ? { id: found.id, density: found.density } : undefined });
+            }}>
+            <option value="">{t('drawing.material.none')}</option>
+            {MATERIALS.map(m => <option key={m.id} value={m.id}>{t(`drawing.material.${m.id}`)}</option>)}
+          </select>
           <button type="button" className={button(false)} title={t('drawing.dxfHint')}
             onClick={() => {
               const dxf = writeDxf(svgToEntities(svg.current!, drawing.scale, paper[1]));

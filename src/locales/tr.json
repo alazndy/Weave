@@ -838,7 +838,8 @@
     "tool": {
       "dimension": "Ölçü",
       "section": "Kesit",
-      "detail": "Detay"
+      "detail": "Detay",
+      "note": "Not"
     },
     "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
     "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?",
@@ -850,7 +851,9 @@
       "place": "Ölçüyü yerleştirmek için tıkla",
       "section": "Kesit çizgisini görünüşün üstünde sürükle (tıklama: yatay)",
       "detail": "Büyütülecek bölgenin merkezinden daire çek",
-      "placeEdge": "Yerleştirmek için tıkla; açı ya da aralık için ikinci kenara tıkla"
+      "placeEdge": "Yerleştirmek için tıkla; açı ya da aralık için ikinci kenara tıkla",
+      "noteTip": "Okun göstereceği noktaya tıkla",
+      "noteText": "Yazının yerine tıkla (aynı yere tıklarsan okesiz olur)"
     },
     "edit": {
       "title": "Ölçüyü düzenle",
@@ -863,6 +866,22 @@
       "lower": "Alt tol."
     },
     "dxfHint": "Çizimi gerçek boyutta (1:1) DXF olarak indir",
-    "dxf": "DXF"
+    "dxf": "DXF",
+    "note": {
+      "title": "Notu düzenle",
+      "text": "Yazı",
+      "default": "Not"
+    },
+    "material": {
+      "label": "Malzeme",
+      "none": "Malzeme yok",
+      "steel": "Çelik",
+      "stainless": "Paslanmaz çelik",
+      "aluminium": "Alüminyum",
+      "brass": "Pirinç",
+      "copper": "Bakır",
+      "plastic": "Plastik"
+    },
+    "mass": "Kütle"
   }
 }

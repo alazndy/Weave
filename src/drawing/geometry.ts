@@ -1,4 +1,4 @@
-import { makeBox, makeProjectedEdges, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
+import { makeBox, makeProjectedEdges, measureVolume, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
 import { removeCovered } from './cleanup';
 import { sectionView, type Axis } from './extraViews';
 import { CAMERAS, cross, dot, project, type P2, type P3, type ViewKind } from './views';
@@ -11,6 +11,8 @@ export interface DrawingGeometry {
   points: P3[];
   min: P3;
   max: P3;
+  /** mm³; 0 when the shape is not a closed solid. */
+  volume: number;
 }
 
 const atPoint = (edge: Edge, t: number): P3 => {
@@ -122,5 +124,6 @@ export function drawingGeometry(shape: AnyShape): DrawingGeometry {
     points: exact.flatMap(e => [atPoint(e, 0), atPoint(e, 1)]),
     min,
     max,
+    volume: (() => { try { return Math.abs(measureVolume(shape as Shape3D)); } catch { return 0; } })(),
   };
 }

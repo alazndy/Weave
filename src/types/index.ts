@@ -314,6 +314,18 @@ export interface PageDrawing {
   laidOutFor?: string;
   /** Title block notes of this sheet; wiring pages share `ProjectMetadata.technicalNotes`. */
   notes?: string;
+  /** Free notes placed on the sheet, with an optional arrow to a point. Paper mm. */
+  callouts?: Callout[];
+  /** For the mass printed on the sheet. */
+  material?: { id: string; density: number };
+}
+
+export interface Callout {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  tip?: [number, number];
 }
 
 export interface ProjectMetadata {

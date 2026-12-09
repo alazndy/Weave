@@ -11,6 +11,7 @@ const part = (x: number, y: number, z: number, holes: P3[] = [], radius = 5): Dr
   circles: holes.flatMap(h => [0, z].map(top => ({ center: [h[0], h[1], top] as P3, radius, axis: [0, 0, 1] as P3, full: true }))),
   points: [[0, 0, 0], [x, 0, 0]],
   min: [0, 0, 0],
+  volume: 0,
   max: [x, y, z],
 });
 const area = { x: 10, y: 10, w: 277, h: 190 };

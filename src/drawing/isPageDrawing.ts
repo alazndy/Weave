@@ -14,6 +14,10 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
   const d = value as Loose | null;
   return typeof d?.modelId === 'string' && num(d.scale) && d.scale > 0
     && (d.notes === undefined || typeof d.notes === 'string')
+    && (d.callouts === undefined || (Array.isArray(d.callouts) && d.callouts.every((c: Loose) =>
+      typeof c?.id === 'string' && typeof c.text === 'string' && num(c.x) && num(c.y)
+      && (c.tip === undefined || (Array.isArray(c.tip) && c.tip.length === 2 && c.tip.every(num))))))
+    && (d.material === undefined || (typeof d.material?.id === 'string' && num(d.material.density) && d.material.density > 0))
     && [d.sections, d.details].every(list => list === undefined || Array.isArray(list))
     && (d.sections ?? []).every((s: Loose) => typeof s?.letter === 'string' && VIEWS.slice(0, 3).includes(s.parent)
       && [0, 1, 2].includes(s.axis) && num(s.at) && num(s.x) && num(s.y))
