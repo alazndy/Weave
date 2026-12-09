@@ -7,6 +7,8 @@ const NEEDS: Record<string, string[]> = { distance: ['b', 'c'], angle: ['b', 'c'
 const sign = (n: unknown) => n === 1 || n === -1;
 const num = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 const point = (p: unknown) => Array.isArray(p) && p.length === 3 && p.every(num);
+const record = (value: unknown, item: (v: unknown) => boolean) =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(item);
 type Loose = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Project files are untrusted: a drawing is used only when every field has the expected shape. */
@@ -17,6 +19,8 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
     && (d.callouts === undefined || (Array.isArray(d.callouts) && d.callouts.every((c: Loose) =>
       typeof c?.id === 'string' && typeof c.text === 'string' && num(c.x) && num(c.y)
       && (c.tip === undefined || (Array.isArray(c.tip) && c.tip.length === 2 && c.tip.every(num))))))
+    && (d.exploded === undefined || (typeof d.exploded?.assembly === 'string' && num(d.exploded.x) && num(d.exploded.y)
+      && record(d.exploded.offsets, point) && record(d.exploded.balloons, p => Array.isArray(p) && p.length === 2 && p.every(num))))
     && (d.material === undefined || (typeof d.material?.id === 'string' && num(d.material.density) && d.material.density > 0))
     && [d.sections, d.details].every(list => list === undefined || Array.isArray(list))
     && (d.sections ?? []).every((s: Loose) => typeof s?.letter === 'string' && VIEWS.slice(0, 3).includes(s.parent)

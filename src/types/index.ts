@@ -318,6 +318,19 @@ export interface PageDrawing {
   callouts?: Callout[];
   /** For the mass printed on the sheet. */
   material?: { id: string; density: number };
+  /** Set on an assembly sheet: `modelId` is the whole assembly, `views` holds its isometric view. */
+  exploded?: ExplodedLayout;
+}
+
+export interface ExplodedLayout {
+  assembly: string;
+  /** Paper position of the assembly centre in the exploded view. */
+  x: number;
+  y: number;
+  /** How far each part was moved (model mm), by model id. A part without one gets an automatic offset. */
+  offsets: Record<string, [number, number, number]>;
+  /** Balloons the user placed, by part name. */
+  balloons: Record<string, [number, number]>;
 }
 
 export interface Callout {

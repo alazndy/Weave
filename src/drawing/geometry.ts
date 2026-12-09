@@ -1,4 +1,4 @@
-import { makeBox, makeProjectedEdges, measureVolume, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
+import { makeBox, makeCompound, makeProjectedEdges, measureVolume, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
 import { removeCovered } from './cleanup';
 import { sectionView, type Axis } from './extraViews';
 import { CAMERAS, cross, dot, project, type P2, type P3, type ViewKind } from './views';
@@ -117,6 +117,12 @@ export function sectionGeometry(shape: AnyShape, axis: Axis, at: number, half = 
     }
     return out;
   }
+}
+
+/** Visible lines of the isometric view of parts moved to their places; parts hide each other. */
+export function explodedLines(parts: { shape: AnyShape; offset: P3 }[]): P2[][] {
+  const moved = parts.map(p => (p.shape as Shape3D).clone().translate(p.offset));
+  return viewLines(makeCompound(moved), 'iso', false).visible;
 }
 
 export function drawingGeometry(shape: AnyShape): DrawingGeometry {

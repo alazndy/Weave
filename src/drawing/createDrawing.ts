@@ -4,6 +4,7 @@ import type { DrawingGeometry } from './geometry';
 import { chooseLayout, type Area } from './layout';
 import { placeView, sectionView, type Detail, type Section } from './extraViews';
 import type { ViewKind } from './views';
+import { layoutAssembly } from './exploded';
 
 const PAPER: Record<PaperSize, [number, number]> = { A3: [420, 297], A4: [297, 210], A6: [148, 105] };
 
@@ -36,7 +37,16 @@ export function placeExtra(drawing: PageDrawing, g: DrawingGeometry, paper: [num
 export const layoutKey = ([w, h]: [number, number], projection: 'first' | 'third') => `${w}x${h} ${projection}`;
 
 /** New scale and view positions for this paper and projection; per-view settings are kept. */
-export function relayout(drawing: PageDrawing, g: DrawingGeometry, paper: [number, number], projection: 'first' | 'third'): PageDrawing {
+export function relayout(
+  drawing: PageDrawing, g: DrawingGeometry, paper: [number, number], projection: 'first' | 'third', parts: DrawingGeometry[] = [],
+): PageDrawing {
+  if (drawing.exploded) {
+    const { scale, view, x, y } = layoutAssembly(g, parts, drawingArea(paper));
+    return {
+      ...drawing, scale, views: [{ ...view, hidden: drawing.views[0]?.hidden ?? false }],
+      exploded: { ...drawing.exploded, x, y, balloons: {} }, laidOutFor: layoutKey(paper, projection),
+    };
+  }
   const { scale, views } = chooseLayout(g, drawingArea(paper), projection);
   let next: PageDrawing = {
     ...drawing,

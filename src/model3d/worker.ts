@@ -3,14 +3,20 @@ import wasmUrl from 'replicad-opencascadejs/wasm?url';
 import { setOC } from 'replicad';
 import { meshStep } from './occ';
 import { importSTEP } from 'replicad';
-import { drawingGeometry, sectionGeometry } from '../drawing/geometry';
+import { drawingGeometry, explodedLines, sectionGeometry } from '../drawing/geometry';
 import type { Axis } from '../drawing/extraViews';
 import { StepError } from './stepData';
 
-self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section'; cut?: { axis: Axis; at: number; half?: boolean } }>) => {
-  const { bytes, want, cut } = event.data;
+self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section' | 'exploded'; cut?: { axis: Axis; at: number; half?: boolean }; parts?: { bytes: Uint8Array; offset: [number, number, number] }[] }>) => {
+  const { bytes, want, cut, parts } = event.data;
   try {
     setOC(await opencascade({ locateFile: () => wasmUrl }));
+    if (want === 'exploded' && parts) {
+      const shapes = [];
+      for (const p of parts) shapes.push({ shape: await importSTEP(new Blob([p.bytes as Uint8Array<ArrayBuffer>])), offset: p.offset });
+      self.postMessage({ result: explodedLines(shapes) });
+      return;
+    }
     const step = new Blob([bytes as Uint8Array<ArrayBuffer>]);
     if (want === 'drawing') {
       const shape = await importSTEP(step);

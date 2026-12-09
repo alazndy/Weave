@@ -6,9 +6,14 @@ import { StepError, type StepErrorCode } from './stepData';
 /** One worker per load, so cancelling really stops the computation and frees its memory. */
 export const loadMesh = (bytes: Uint8Array) => run<ModelMesh>(bytes, 'mesh');
 export const loadDrawing = (bytes: Uint8Array) => run<DrawingGeometry>(bytes, 'drawing');
+export const loadExploded = (parts: { bytes: Uint8Array; offset: [number, number, number] }[]) =>
+  run<[number, number][][]>(new Uint8Array(), 'exploded', undefined, parts);
 export const loadSection = (bytes: Uint8Array, axis: Axis, at: number, half?: boolean) => run<SectionGeometry>(bytes, 'section', { axis, at, half });
 
-function run<T>(bytes: Uint8Array, want: 'mesh' | 'drawing' | 'section', cut?: { axis: Axis; at: number; half?: boolean }): { result: Promise<T>; cancel(): void } {
+function run<T>(
+  bytes: Uint8Array, want: 'mesh' | 'drawing' | 'section' | 'exploded', cut?: { axis: Axis; at: number; half?: boolean },
+  parts?: { bytes: Uint8Array; offset: [number, number, number] }[],
+): { result: Promise<T>; cancel(): void } {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   let reject: (reason: unknown) => void = () => {};
   const result = new Promise<T>((resolve, fail) => {
@@ -22,7 +27,7 @@ function run<T>(bytes: Uint8Array, want: 'mesh' | 'drawing' | 'section', cut?: {
       worker.terminate();
       fail(new StepError('format'));
     };
-    worker.postMessage({ bytes, want, cut });
+    worker.postMessage({ bytes, want, cut, parts });
   });
   return {
     result,
