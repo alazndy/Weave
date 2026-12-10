@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<title>Weave — 3 arayüz önerisi</title>
+<style>
+  :root { --bg:#0f1115; --canvas:#14171d; --panel:#1a1e26; --line:#2a2f3a; --text:#e8eaf0; --dim:#8b93a5; --accent:#f59e0b; --on:#14171d; --dot:#232834; --shadow:0 12px 32px rgba(0,0,0,.45); }
+  body.light { --bg:#e9ebef; --canvas:#fbfbfc; --panel:#ffffff; --line:#e3e5ea; --text:#171a21; --dim:#6b7280; --accent:#d97706; --on:#ffffff; --dot:#dfe2e8; --shadow:0 12px 32px rgba(20,30,50,.14); }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:14px/1.45 Inter, "Geist Sans", system-ui, sans-serif; padding:16px; }
+  header { display:flex; gap:8px; align-items:center; flex-wrap:wrap; max-width:1440px; margin:0 auto 12px; }
+  header button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px 14px; font:inherit; cursor:pointer; }
+  header button[aria-pressed=true] { background:var(--accent); color:var(--on); border-color:var(--accent); font-weight:600; }
+  header .sp { flex:1; }
+  p.about { max-width:1440px; margin:0 auto 12px; color:var(--dim); }
+  p.about b { color:var(--text); }
+  .fit { max-width:1440px; margin:0 auto; overflow:hidden; border-radius:14px; border:1px solid var(--line); }
+  .screen { width:1440px; height:820px; position:relative; background:var(--canvas) radial-gradient(var(--dot) 1.2px, transparent 1.2px) 0 0/24px 24px; transform-origin:0 0; display:none; }
+  .screen.on { display:block; }
+  .box { position:absolute; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
+  .flat { position:absolute; background:var(--panel); }
+  .row { display:flex; align-items:center; gap:6px; }
+  .col { display:flex; flex-direction:column; gap:4px; }
+  .btn { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:9px; color:var(--text); white-space:nowrap; cursor:pointer; user-select:none; }
+  .btn:hover { background:color-mix(in srgb, var(--text) 8%, transparent); }
+  .btn.act { background:var(--accent); color:var(--on); font-weight:600; }
+  .btn.pri { border:1px solid var(--line); }
+  .tool { flex-direction:column; gap:4px; font-size:11px; padding:9px 4px; width:68px; }
+  .sep { width:1px; height:22px; background:var(--line); margin:0 4px; }
+  .hr { height:1px; background:var(--line); margin:6px 0; }
+  .k { font-size:11px; color:var(--dim); border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-left:auto; }
+  .dim { color:var(--dim); }
+  .h { font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--dim); padding:4px 4px 6px; }
+  .search { border:1px solid var(--line); border-radius:9px; padding:9px 12px; color:var(--dim); }
+  .field { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); }
+  svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .dev { position:absolute; width:190px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center; }
+  .dev.sel { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .dev i { display:block; height:62px; border-radius:8px; background:color-mix(in srgb, var(--text) 6%, transparent); margin-bottom:9px; }
+  .dev u { position:absolute; top:44px; width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid var(--panel); }
+  .dev u.l { left:-6px; } .dev u.r { right:-6px; }
+  svg.wires { position:absolute; inset:0; width:1440px; height:820px; pointer-events:none; }
+  [hidden] { display:none !important; }
+</style>
+
+<header>
+  <button data-go="a" aria-pressed="true">1 · Sade Tuval</button>
+  <button data-go="b" aria-pressed="false">2 · Çalışma Modları</button>
+  <button data-go="c" aria-pressed="false">3 · Komut Merkezi</button>
+  <span class="sp"></span>
+  <button id="theme">Açık / koyu</button>
+</header>
+<p class="about" data-about="a"><b>Sade Tuval.</b> Ekranın tamamı çizim. Altta tek bir araç çubuğu, her aracın adı yazılı. Kütüphane yalnızca <b>Parça ekle</b> deyince açılır (dene). Özellikler bir şey seçince yanında belirir. Katman paneli yok.</p>
+<p class="about" data-about="b" hidden><b>Çalışma Modları.</b> Üstten <b>Şema · 3D Parça · Çizim</b> seçilir; her modda yalnızca o işin araçları solda, adlarıyla durur. Sağda tek bir panel var: seçim yoksa kütüphane, seçim varsa özellikler. (Modlara tıkla.)</p>
+<p class="about" data-about="c" hidden><b>Komut Merkezi.</b> Ekranda neredeyse hiçbir şey yok. Parça eklemek de komut çalıştırmak da tek arama kutusundan (<b>Ctrl+K</b>, dene veya tıkla). Seçtiğin şeyin üstünde küçük bir çubuk çıkar. En hızlısı, ama alışmak ister.</p>
+
+<div class="fit">
+  <!-- 1 -->
+  <section class="screen on" id="a">
+    <div class="scene" data-dx="0"></div>
+    <div class="box row" style="left:16px;top:16px;padding:6px 8px"><div class="btn"><b>Weave</b></div><div class="sep"></div><div class="btn" data-ic="menu">Kamera Sistemi</div></div>
+    <div class="box row" style="right:16px;top:16px;padding:6px"><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div><div class="sep"></div><div class="btn" data-ic="cube">3D & Çizim</div><div class="btn act" data-ic="out">Dışa aktar</div></div>
+    <div class="box row" style="left:50%;bottom:18px;transform:translateX(-50%);padding:7px">
+      <div class="btn act" data-ic="plus" data-toggle="lib">Parça ekle <span class="k" style="border-color:currentColor;color:inherit">A</span></div><div class="sep"></div>
+      <div class="btn tool" data-ic="cursor">Seç</div><div class="btn tool" data-ic="cable">Kablo</div><div class="btn tool" data-ic="rect">Bölge</div><div class="btn tool" data-ic="text">Metin</div><div class="btn tool" data-ic="note">Yorum</div><div class="sep"></div>
+      <div class="btn tool" data-ic="route">Düzenle</div><div class="btn tool" data-ic="spark">AI kontrol</div>
+    </div>
+    <div class="box" id="lib" hidden style="left:50%;bottom:104px;transform:translateX(-50%);width:560px;padding:12px">
+      <div class="search">Parça ara… (kamera, switch, adaptör)</div>
+      <div class="h" style="margin-top:10px">Son kullanılan</div>
+      <div class="row" style="gap:10px" data-cards></div>
+    </div>
+    <div class="box" style="left:790px;top:150px;width:250px;padding:12px 14px">
+      <b>IP Kamera</b><div class="field"><span class="dim">Etiket</span><span>KAM-01</span></div><div class="field"><span class="dim">Port</span><span>2</span></div>
+      <div class="row" style="margin-top:8px"><div class="btn pri">Döndür</div><div class="btn pri">Kopyala</div><div class="btn pri" data-ic="trash"></div></div>
+    </div>
+    <div class="box row" style="left:16px;bottom:18px;padding:5px"><div class="btn">Sayfa 1 / 2</div><div class="btn" data-ic="plus"></div></div>
+    <div class="box row" style="right:16px;bottom:18px;padding:5px"><div class="btn">−</div><span>%100</span><div class="btn">+</div></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="screen" id="b">
+    <div class="scene" data-dx="-40"></div>
+    <div class="flat row" style="left:0;right:0;top:0;height:56px;padding:0 14px;border-bottom:1px solid var(--line)">
+      <b>Weave</b><span class="dim" style="margin-left:10px">Kamera Sistemi</span>
+      <div class="row" style="position:absolute;left:50%;transform:translateX(-50%);gap:2px;border:1px solid var(--line);border-radius:12px;padding:3px">
+        <div class="btn act" data-mode="sema">Şema</div><div class="btn" data-mode="parca">3D Parça</div><div class="btn" data-mode="cizim">Çizim</div>
+      </div>
+      <span style="flex:1"></span><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div><div class="btn act" data-ic="out">Dışa aktar</div>
+    </div>
+    <div class="flat col" style="left:0;top:56px;bottom:0;width:92px;align-items:center;padding:10px 0;border-right:1px solid var(--line)" id="rail"></div>
+    <div class="flat" style="right:0;top:56px;bottom:0;width:272px;border-left:1px solid var(--line);padding:14px" id="side"></div>
+    <div class="box row" style="left:108px;bottom:14px;padding:5px"><div class="btn act">Sayfa 1</div><div class="btn">Sayfa 2</div><div class="btn" data-ic="plus"></div></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="screen" id="c">
+    <div class="scene" data-dx="0"></div>
+    <div class="row" style="position:absolute;left:18px;top:16px;gap:4px"><b style="margin-right:12px">Weave</b><div class="btn pri">Sayfa 1</div><div class="btn dim">Sayfa 2</div><div class="btn dim" data-ic="plus"></div></div>
+    <div class="box row" data-toggle="cmd" style="left:50%;top:14px;transform:translateX(-50%);width:440px;padding:11px 14px;cursor:pointer"><span class="dim" data-ic="search">Parça ekle veya komut yaz…</span><span class="k">Ctrl K</span></div>
+    <div class="row" style="position:absolute;right:18px;top:16px"><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div><div class="btn pri" data-ic="out">Dışa aktar</div></div>
+    <div class="box row" style="left:497px;top:158px;padding:5px"><div class="btn" data-ic="cable">Bağla</div><div class="btn">Döndür</div><div class="btn">Kopyala</div><div class="btn">Özellikler</div><div class="btn" data-ic="trash"></div></div>
+    <div class="box" id="cmd" hidden style="left:50%;top:74px;transform:translateX(-50%);width:560px;padding:10px;z-index:5">
+      <div class="search" style="color:var(--text)">kam|</div>
+      <div class="h" style="margin-top:8px">Parçalar</div><div class="btn act">IP Kamera <span class="k" style="color:inherit;border-color:currentColor">Enter</span></div><div class="btn">Kamera beslemesi</div>
+      <div class="h">Komutlar</div><div class="btn" data-ic="spark">AI ile bağlantıları kontrol et</div><div class="btn" data-ic="route">Kabloları düzenle <span class="k">R</span></div><div class="btn" data-ic="cube">3D modelden çizim oluştur</div>
+    </div>
+    <div class="box row" style="left:50%;bottom:18px;transform:translateX(-50%);padding:6px"><div class="btn act" data-ic="cursor"></div><div class="btn" data-ic="cable"></div><div class="btn" data-ic="rect"></div><div class="btn" data-ic="text"></div></div>
+    <div class="row dim" style="position:absolute;right:18px;bottom:24px">%100</div>
+  </section>
+</div>
+
+<script>
+const P = {
+  menu:'M4 7h16M4 12h16M4 17h16', undo:'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', redo:'m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  cube:'m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', out:'M12 15V3m-4 4 4-4 4 4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4',
+  plus:'M12 5v14M5 12h14', cursor:'m5 3 14 8-6 1.5-3 6z', cable:'M4 6h6a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h12', rect:'M4 5h16v14H4z',
+  text:'M5 6V4h14v2M12 4v16M9 20h6', note:'M4 5h16v11H9l-5 4z', route:'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5',
+  spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4',
+  ruler:'m4 16 12-12 4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2', cut:'M6 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 8l12 9M8 16 20 7',
+  zoom:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4M8 11h6M11 8v6', pin:'M12 21v-6M8 4h8l-1 7 3 4H6l3-4z', turn:'M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4'
+};
+const icon = n => `<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+
+const scene = dx => `<svg class="wires"><g transform="translate(${dx} 0)" fill="none" stroke="var(--accent)" stroke-width="2">
+  <path d="M600 258H680V430H760"/><path d="M360 430H300V258H410"/><path d="M950 430H1010"/></g></svg>
+  <div class="dev sel" style="left:${410+dx}px;top:206px"><u class="l"></u><u class="r"></u><i></i>IP Kamera</div>
+  <div class="dev" style="left:${760+dx}px;top:378px"><u class="l"></u><u class="r"></u><i></i>PoE Switch</div>
+  <div class="dev" style="left:${360+dx}px;top:378px"><u class="l"></u><i></i>Adaptör 12V</div>
+  <div class="dev" style="left:${1010+dx}px;top:378px"><u class="l"></u><i></i>Kayıt cihazı</div>`;
+document.querySelectorAll('.scene').forEach(el => el.innerHTML = scene(+el.dataset.dx));
+
+document.querySelectorAll('[data-cards]').forEach(el => el.innerHTML = ['IP Kamera','PoE Switch','Adaptör 12V','Monitör']
+  .map(n => `<div class="btn pri" style="flex-direction:column;width:126px;gap:6px"><i style="display:block;width:100%;height:56px;border-radius:7px;background:color-mix(in srgb,var(--text) 6%,transparent)"></i>${n}</div>`).join(''));
+
+const MODES = {
+  sema: { tools:[['cursor','Seç'],['cable','Kablo'],['rect','Bölge'],['text','Metin'],['note','Yorum'],['route','Düzenle'],['spark','AI kontrol']],
+    side:`<div class="h">Seçili</div><b>IP Kamera</b><div class="field"><span class="dim">Etiket</span><span>KAM-01</span></div><div class="field"><span class="dim">Port</span><span>2</span></div><div class="field"><span class="dim">Kablo</span><span>1</span></div><div class="h" style="margin-top:18px">Parça ekle</div><div class="search">Ara…</div><div class="col" style="margin-top:8px"><div class="btn">PoE Switch</div><div class="btn">Adaptör 12V</div><div class="btn">Monitör</div></div>` },
+  parca: { tools:[['cursor','Döndür bak'],['pin','Port ekle'],['plus','Model al'],['ruler','Çizim oluştur']],
+    side:`<div class="h">Modeller</div><div class="col"><div class="btn act">Kamera gövdesi</div><div class="btn">Braket</div></div><div class="h" style="margin-top:18px">Montaj: Pano</div><div class="col"><div class="btn">Taban</div><div class="btn">Pim × 2</div><div class="btn pri">Montaj çizimi oluştur</div></div>` },
+  cizim: { tools:[['cursor','Seç'],['ruler','Ölçü'],['cut','Kesit'],['zoom','Detay'],['note','Not']],
+    side:`<div class="h">Sayfa</div><div class="field"><span class="dim">Ölçek</span><span>1:2</span></div><div class="field"><span class="dim">Kâğıt</span><span>A3</span></div><div class="field"><span class="dim">İzdüşüm</span><span>1. açı</span></div><div class="field"><span class="dim">Malzeme</span><span>Alüminyum</span></div>` }
+};
+function mode(name) {
+  document.getElementById('rail').innerHTML = MODES[name].tools.map(([i,l],n) => `<div class="btn tool${n?'':' act'}" style="width:78px;text-align:center;white-space:normal;line-height:1.2">${icon(i)}${l}</div>`).join('');
+  document.getElementById('side').innerHTML = MODES[name].side;
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('act', b.dataset.mode === name));
+  const area = document.querySelector('#b .scene');
+  const sheet = inner => `<div style="position:absolute;left:230px;top:130px;width:780px;height:540px;background:#fff;border:1px solid #bbb;box-shadow:var(--shadow)">${inner}</div>`;
+  area.innerHTML = name === 'sema' ? scene(-40)
+    : name === 'parca' ? `<svg class="wires" fill="none" stroke="var(--text)" stroke-width="2"><path d="m620 250 170 90v130l-170 90-170-90V340zM450 340l170 90 170-90M620 430v130"/><circle cx="540" cy="430" r="26" stroke="var(--accent)"/></svg>`
+    : sheet(`<svg viewBox="0 0 780 540" fill="none" stroke="#111" stroke-width="1.5"><path d="M110 120h200v90H110zM110 300h200v110H110zM450 120h110v90H450z"/><circle cx="170" cy="355" r="18"/><circle cx="250" cy="355" r="18"/><path d="M110 90h200M110 80v20M310 80v20" stroke-width=".8"/><path d="M510 430h240v90H510zM510 460h240M630 430v90" stroke-width=".8"/><rect x="12" y="12" width="756" height="516" stroke-width=".8"/></svg>`);
+}
+document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)));
+mode('sema');
+
+const fit = () => { const f = document.querySelector('.fit'), s = Math.min(1, f.clientWidth / 1440);
+  document.querySelectorAll('.screen').forEach(x => x.style.transform = `scale(${s})`); f.style.height = 820 * s + 2 + 'px'; };
+addEventListener('resize', fit); fit();
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
+  document.querySelectorAll('[data-about]').forEach(p => p.hidden = p.dataset.about !== id);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-toggle],[data-mode],#theme');
+  if (!t) return;
+  if (t.dataset.go) go(t.dataset.go);
+  else if (t.dataset.mode) mode(t.dataset.mode);
+  else if (t.dataset.toggle) { const el = document.getElementById(t.dataset.toggle); el.hidden = !el.hidden; }
+  else document.body.classList.toggle('light');
+});
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); go('c'); const c = document.getElementById('cmd'); c.hidden = !c.hidden; }
+  if (e.key === 'Escape') document.querySelectorAll('#cmd,#lib').forEach(x => x.hidden = true);
+});
+</script>
+</html>
