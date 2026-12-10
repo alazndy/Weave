@@ -37,7 +37,7 @@ export const ConnectionToolbar: React.FC<Props> = ({ conn, theme, onChange, onRe
   return (
     <div role="toolbar" aria-label={t('cableBar.toolbar')} data-testid="connection-toolbar"
       onMouseDown={(e) => e.stopPropagation()}
-      className={`absolute top-[92px] left-1/2 -translate-x-1/2 z-[60] flex max-w-[96%] flex-wrap items-center gap-0.5 rounded-xl border p-1.5 shadow-2xl backdrop-blur-md ${box}`}>
+      className={`absolute top-3 left-1/2 -translate-x-1/2 z-[60] flex max-w-[96%] flex-wrap items-center gap-0.5 rounded-xl border p-1.5 shadow-2xl backdrop-blur-md ${box}`}>
       {SHAPES.map(({ v, label, Icon }) => (
         <button key={v} type="button" title={t(label)} aria-label={t(label)} aria-pressed={shape === v} disabled={locked}
           onClick={() => onChange({ shape: v, controlPoints: undefined })} className={btn(shape === v)}><Icon size={16} /></button>

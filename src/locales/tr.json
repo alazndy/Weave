@@ -897,5 +897,38 @@
       "part": "Parça",
       "qty": "Adet"
     }
+  },
+  "ribbon": {
+    "workspace": "Çalışma alanı",
+    "schematic": "Şema",
+    "parts": "3D Parça",
+    "drawing": "Çizim",
+    "create": "Oluştur",
+    "select": "Seçim",
+    "modify": "Düzenle",
+    "check": "Denetle",
+    "output": "Çıktı",
+    "sheet": "Sayfa",
+    "dimension": "Ölçülendir",
+    "view": "Görünüş",
+    "cable": "Kablo",
+    "zone": "Bölge",
+    "text": "Metin",
+    "comment": "Yorum",
+    "cursor": "Seç",
+    "move": "Taşı",
+    "scale": "Ölçekle",
+    "boxSelect": "Kutu seç",
+    "snap": "Izgara",
+    "autoRoute": "Oto rota",
+    "group": "Grupla",
+    "ungroup": "Çöz",
+    "saveBlock": "Blok yap",
+    "clear": "Temizle",
+    "ai": "AI kontrol",
+    "pinMap": "Pin tablosu",
+    "models": "3D",
+    "image": "Görsel",
+    "cad": "CAD"
   }
 }

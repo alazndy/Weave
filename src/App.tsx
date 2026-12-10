@@ -28,6 +28,7 @@ import { analyzeSchematic } from './services/geminiService';
 import { LeftSidebar } from './components/layout/LeftSidebar';
 import { RightSidebar } from './components/layout/RightSidebar';
 import { Toolbar } from './components/layout/Toolbar';
+import { RibbonSlot } from './components/layout/Ribbon';
 import { PageBar } from './components/layout/PageBar';
 import { PageGrid } from './components/canvas/PageGrid';
 import { PALETTES } from './components/modals/AppSettingsModal';
@@ -128,6 +129,7 @@ export default function App() {
   const [activePageId, setActivePageId] = useState<string>(() => pages[0].id);
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID());
   const [isGridView, setIsGridView] = useState(false); 
+  const [ribbonSlot, setRibbonSlot] = useState<HTMLElement | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [activeTool, setActiveTool] = useState<ActiveTool>('cursor'); 
 
@@ -732,6 +734,14 @@ export default function App() {
       });
   };
 
+  /** The workspace follows the open page; picking one opens a page of that kind. */
+  const showWorkspace = (workspace: 'schematic' | 'parts' | 'drawing') => {
+      const page = pages.find(p => !!p.drawing === (workspace === 'drawing'));
+      if (workspace === 'parts' || !page) { setIsModelsOpen(true); return; }
+      setActivePageId(page.id);
+      setSelectedIds(new Set());
+  };
+
   /** Exports every page, in page order, to one PDF (page size = paper size, one sheet per page). */
   const handleCreateDrawing = async (model: ProjectModel) => {
       const g = await getGeometry(model.step);
@@ -1096,8 +1106,9 @@ export default function App() {
   return (
     <DocumentLanguageProvider value={docLanguageOf(projectMetadata)}>
     <TooltipProvider>
+    <RibbonSlot.Provider value={ribbonSlot}>
     <UpdateBanner />
-    <div className="flex h-screen w-full bg-ink text-alabaster overflow-hidden font-sans select-none transition-colors duration-300 relative">
+    <div className="flex flex-col h-screen w-full bg-ink text-alabaster overflow-hidden font-sans select-none transition-colors duration-300 relative">
          {showWelcome && (
              <WelcomeScreen
                 onNewProject={handleCreateNewProject}
@@ -1117,7 +1128,29 @@ export default function App() {
                  {i18n.t('alerts.librarySaveFailed')}
              </div>
          )}
-         <div className="flex-1 flex overflow-hidden relative">
+         <Toolbar 
+                         handleUndo={handleUndo} handleRedo={handleRedo}
+                         canUndo={canUndo} canRedo={canRedo}
+                         isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
+                         handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
+                         requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={handleExportPdf} pdfBusy={pdfBusy}
+                         theme={appSettings.theme} setTheme={(t) => setAppSettings({...appSettings, theme: t})}
+                         openShortcuts={() => setIsShortcutsOpen(true)}
+                         openPinout={() => setIsPinoutOpen(true)}
+                         openHistory={() => setIsHistoryOpen(true)}
+                         openModels={Capacitor.isNativePlatform() ? undefined : () => setIsModelsOpen(true)}
+         
+                         selectedCount={selectedIds.size}
+                         handleGroup={handleGroupSelected}
+                         handleUngroup={handleUngroupSelected}
+                         handleSaveBlock={handleSaveBlockAsTemplate}
+                         projectName={projectMetadata.projectName}
+                         drawing={!!drawing}
+                         showTools={!isGridView}
+                         setSlot={setRibbonSlot}
+                         onWorkspace={showWorkspace}
+                     />
+         <div className="flex-1 flex min-h-0 overflow-hidden relative">
             <LeftSidebar
                 projectMetadata={projectMetadata}
                 setProjectMetadata={(m) => { performCheckpoint(); applyProjectSettings(m); }}
@@ -1236,28 +1269,6 @@ export default function App() {
                )}
           </div>
           
-          {!isGridView && (
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[100] w-max max-w-[calc(100%-1.5rem)] overflow-x-auto rounded-2xl">
-                <Toolbar 
-                    handleUndo={handleUndo} handleRedo={handleRedo}
-                    canUndo={canUndo} canRedo={canRedo}
-                    isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
-                    handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
-                    requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={handleExportPdf} pdfBusy={pdfBusy}
-                    theme={appSettings.theme} setTheme={(t) => setAppSettings({...appSettings, theme: t})}
-                    openShortcuts={() => setIsShortcutsOpen(true)}
-                    openPinout={() => setIsPinoutOpen(true)}
-                    openHistory={() => setIsHistoryOpen(true)}
-                    openModels={Capacitor.isNativePlatform() ? undefined : () => setIsModelsOpen(true)}
-
-                    selectedCount={selectedIds.size}
-                    handleGroup={handleGroupSelected}
-                    handleUngroup={handleUngroupSelected}
-                    handleSaveBlock={handleSaveBlockAsTemplate}
-                />
-              </div>
-          )}
-
           <PageBar 
               pages={pages}
               activePageId={activePageId}
@@ -1346,6 +1357,7 @@ export default function App() {
       />
       </div>
     </div>
+    </RibbonSlot.Provider>
     </TooltipProvider>
     </DocumentLanguageProvider>
   );

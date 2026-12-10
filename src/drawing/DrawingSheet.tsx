@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Eye, FileDown, Ruler, Scissors, StickyNote, ZoomIn } from 'lucide-react';
+import { GROUP, InRibbon, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
+import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn } from 'lucide-react';
 import type { Callout } from '../types';
 import { MATERIALS, massKg } from './materials';
 import { svgToEntities, writeDxf } from './dxf';
@@ -590,9 +590,13 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     );
   };
 
+  const toolButton = (kind: Exclude<Mode, null>, Icon: typeof Ruler) => (
+    <RibbonButton icon={Icon} text={t(`drawing.tool.${kind}`)} active={mode === kind}
+      title={kind === 'dimension' ? `${t('drawing.tool.dimension')} (D)` : t(`drawing.tool.${kind}`)}
+      label={t(`drawing.tool.${kind}`)}
+      onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); setNoteTip(null); }} />
+  );
   const message = !model ? t('drawing.missing') : failed ? t('drawing.failed') : !g ? t('models3d.loading') : null;
-  const button = (active: boolean) =>
-    `flex items-center gap-1 rounded border px-2 py-1 text-xs ${active ? 'border-blue-500 bg-blue-500/20' : 'border-border hover:bg-accent'}`;
   const selectedNote = drawing.callouts?.find(c => c.id === selected.note);
   const edited = drawing.dimensions.find(d => d.id === selected.dimension);
   const labelOf = (d: Dimension) => {
@@ -653,9 +657,74 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         </text>
         {message && <text x={paper[0] / 2} y={paper[1] / 3} textAnchor="middle" fontSize={6} fill="#dc2626">{message}</text>}
       </svg>
-      {createPortal(
-        <div data-testid="drawing-tools"
-          className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
+      <InRibbon>
+        <div data-testid="drawing-tools" className="contents">
+          {!drawing.exploded && (
+            <RibbonGroup name={t('ribbon.dimension')} order={GROUP.dimension}>
+              {toolButton('dimension', Ruler)}
+              {toolButton('note', StickyNote)}
+            </RibbonGroup>
+          )}
+          <RibbonGroup name={t('ribbon.view')} order={GROUP.view}>
+            {drawing.exploded ? toolButton('note', StickyNote) : (
+              <>
+                {toolButton('section', Scissors)}
+                <RibbonButton icon={SquareSplitHorizontal} text={t('drawing.halfSection')} active={half} disabled={mode !== 'section'} onClick={() => setHalf(h => !h)} />
+                {toolButton('detail', ZoomIn)}
+              </>
+            )}
+            <RibbonButton icon={Eye} text={t('drawing.hiddenLines')} active={!!view?.hidden} disabled={!view}
+              onClick={() => {
+                onCheckpoint();
+                onChange({ ...drawing, views: drawing.views.map(v => v.kind === view!.kind ? { ...v, hidden: !v.hidden } : v) });
+              }} />
+          </RibbonGroup>
+          <RibbonGroup name={t('ribbon.sheet')} order={GROUP.sheet}>
+            <div className="flex h-full items-center gap-1">
+              <select aria-label={t('drawing.scale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
+                value={drawing.scale} onChange={e => { onCheckpoint(); onChange({ ...drawing, scale: Number(e.target.value) }); }}>
+                {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
+              </select>
+              <select aria-label={t('drawing.projection')} className="rounded border border-border bg-background px-1 py-1 text-xs"
+                value={projection}
+                onChange={e => { onCheckpoint(); onProjectionChange(e.target.value as 'first' | 'third'); }}>
+                <option value="first">{t('drawing.firstAngle')}</option>
+                <option value="third">{t('drawing.thirdAngle')}</option>
+              </select>
+              {detail && (
+                <select aria-label={t('drawing.detailScale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
+                  value={detail.scale}
+                  onChange={e => {
+                    onCheckpoint();
+                    onChange({ ...drawing, details: drawing.details!.map(d => d.letter === detail.letter ? { ...d, scale: Number(e.target.value) } : d) });
+                  }}>
+                  {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
+                </select>
+              )}
+              <select aria-label={t('drawing.material.label')} className="rounded border border-border bg-background px-1 py-1 text-xs"
+                value={drawing.material?.id ?? ''}
+                onChange={e => {
+                  const found = MATERIALS.find(m => m.id === e.target.value);
+                  onCheckpoint();
+                  onChange({ ...drawing, material: found ? { id: found.id, density: found.density } : undefined });
+                }}>
+                <option value="">{t('drawing.material.none')}</option>
+                {MATERIALS.map(m => <option key={m.id} value={m.id}>{t(`drawing.material.${m.id}`)}</option>)}
+              </select>
+            </div>
+          </RibbonGroup>
+          <RibbonGroup name={t('ribbon.cad')} order={GROUP.output}>
+            <RibbonButton icon={FileDown} text={t('drawing.dxf')} label={t('drawing.dxf')} title={t('drawing.dxfHint')}
+            onClick={() => {
+              const dxf = writeDxf(svgToEntities(svg.current!, drawing.scale, paper[1]));
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
+              link.download = `${model?.name ?? 'drawing'}.dxf`;
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            }} />
+          </RibbonGroup>
+          <div className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
           {selectedNote && (
             <div role="group" aria-label={t('drawing.note.title')} className="flex items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
               <label className="flex items-center gap-1">
@@ -700,70 +769,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               {t(`drawing.hint.${mode === 'note' ? (noteTip ? 'noteText' : 'noteTip') : mode !== 'dimension' ? mode : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
             </span>
           )}
-          <div className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-border bg-background p-1.5 shadow-lg">
-          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn], ['note', StickyNote]] as const).filter(([kind]) => !drawing.exploded || kind === 'note').map(([kind, Icon]) => (
-            <button key={kind} type="button" aria-pressed={mode === kind} className={button(mode === kind)}
-              title={kind === 'dimension' ? `${t('drawing.tool.dimension')} (D)` : t(`drawing.tool.${kind}`)}
-              onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); setNoteTip(null); }}>
-              <Icon size={14} aria-hidden /> {t(`drawing.tool.${kind}`)}
-            </button>
-          ))}
-          {mode === 'section' && (
-            <button type="button" aria-pressed={half} className={button(half)} onClick={() => setHalf(h => !h)}>{t('drawing.halfSection')}</button>
-          )}
-          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-          <select aria-label={t('drawing.scale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
-            value={drawing.scale} onChange={e => { onCheckpoint(); onChange({ ...drawing, scale: Number(e.target.value) }); }}>
-            {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
-          </select>
-          <select aria-label={t('drawing.projection')} className="rounded border border-border bg-background px-1 py-1 text-xs"
-            value={projection}
-            onChange={e => { onCheckpoint(); onProjectionChange(e.target.value as 'first' | 'third'); }}>
-            <option value="first">{t('drawing.firstAngle')}</option>
-            <option value="third">{t('drawing.thirdAngle')}</option>
-          </select>
-          {detail && (
-            <select aria-label={t('drawing.detailScale')} className="rounded border border-border bg-background px-1 py-1 text-xs"
-              value={detail.scale}
-              onChange={e => {
-                onCheckpoint();
-                onChange({ ...drawing, details: drawing.details!.map(d => d.letter === detail.letter ? { ...d, scale: Number(e.target.value) } : d) });
-              }}>
-              {SCALES.map(s => <option key={s} value={s}>{scaleLabel(s)}</option>)}
-            </select>
-          )}
-          <select aria-label={t('drawing.material.label')} className="rounded border border-border bg-background px-1 py-1 text-xs"
-            value={drawing.material?.id ?? ''}
-            onChange={e => {
-              const found = MATERIALS.find(m => m.id === e.target.value);
-              onCheckpoint();
-              onChange({ ...drawing, material: found ? { id: found.id, density: found.density } : undefined });
-            }}>
-            <option value="">{t('drawing.material.none')}</option>
-            {MATERIALS.map(m => <option key={m.id} value={m.id}>{t(`drawing.material.${m.id}`)}</option>)}
-          </select>
-          <button type="button" className={button(false)} title={t('drawing.dxfHint')}
-            onClick={() => {
-              const dxf = writeDxf(svgToEntities(svg.current!, drawing.scale, paper[1]));
-              const link = document.createElement('a');
-              link.href = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
-              link.download = `${model?.name ?? 'drawing'}.dxf`;
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-            }}>
-            <FileDown size={14} aria-hidden /> {t('drawing.dxf')}
-          </button>
-          <button type="button" className={button(!!view?.hidden)} disabled={!view} aria-pressed={!!view?.hidden}
-            onClick={() => {
-              onCheckpoint();
-              onChange({ ...drawing, views: drawing.views.map(v => v.kind === view!.kind ? { ...v, hidden: !v.hidden } : v) });
-            }}>
-            <Eye size={14} aria-hidden /> {t('drawing.hiddenLines')}
-          </button>
           </div>
-        </div>,
-        document.body,
-      )}
+        </div>
+      </InRibbon>
     </>
   );
 };

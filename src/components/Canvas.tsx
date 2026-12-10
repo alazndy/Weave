@@ -904,7 +904,6 @@ export const Canvas: React.FC<CanvasProps> = ({
           setActiveTool={onSetActiveTool} 
           isGridSnapEnabled={isGridSnapEnabled} 
           setIsGridSnapEnabled={setIsGridSnapEnabled} 
-          theme={theme}
       />}
       
       {selectedConnection && (

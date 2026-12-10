@@ -897,5 +897,38 @@
       "part": "Part",
       "qty": "Qty"
     }
+  },
+  "ribbon": {
+    "workspace": "Workspace",
+    "schematic": "Schematic",
+    "parts": "3D Part",
+    "drawing": "Drawing",
+    "create": "Create",
+    "select": "Select",
+    "modify": "Modify",
+    "check": "Check",
+    "output": "Output",
+    "sheet": "Sheet",
+    "dimension": "Dimension",
+    "view": "View",
+    "cable": "Cable",
+    "zone": "Zone",
+    "text": "Text",
+    "comment": "Comment",
+    "cursor": "Select",
+    "move": "Move",
+    "scale": "Scale",
+    "boxSelect": "Box",
+    "snap": "Grid",
+    "autoRoute": "Route",
+    "group": "Group",
+    "ungroup": "Ungroup",
+    "saveBlock": "Block",
+    "clear": "Clear",
+    "ai": "AI check",
+    "pinMap": "Pin map",
+    "models": "3D",
+    "image": "Image",
+    "cad": "CAD"
   }
 }

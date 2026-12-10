@@ -105,10 +105,10 @@ test.describe('PDF yükleme (çözünürlükten bağımsız)', () => {
     await page.getByRole('button', { name: /Kırp/ }).click();
     await expect.poll(async () => Math.abs((await size(page)).w - 1800)).toBeLessThan(25);
 
-    await page.locator('button[title*="Geri"]').first().click();      // undo crop
+    await page.locator('button[title*="Geri Al (Ctrl"]').first().click();      // undo crop
     await expect.poll(async () => (await size(page)).w).toBe(2400);
     expect(await luma(page, 800, 800)).toBeGreaterThan(240);          // erasure still there
-    await page.locator('button[title*="Geri"]').first().click();      // undo erase
+    await page.locator('button[title*="Geri Al (Ctrl"]').first().click();      // undo erase
     await expect.poll(async () => luma(page, 800, 800)).toBeLessThan(40);
     await page.locator('button[title*="İleri"]').first().click();     // redo erase
     await expect.poll(async () => luma(page, 800, 800)).toBeGreaterThan(240);

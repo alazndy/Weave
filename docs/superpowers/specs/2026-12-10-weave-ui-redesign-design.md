@@ -43,7 +43,10 @@ Reference mockup: docs/superpowers/mockups/2026-12-10-ui-3-options.html, option 
 - Bottom: navigation bar (pan, zoom, fit, minimap off by default), then the page strip.
 
 ## Title block and page layout
-- Title block panel: show or hide, fields (the same data as project settings), logo, size.
+- The user decided: the title block and the parts table keep their current design and functions
+  (TitleBlock, BOMTable, adding rows to the table, resize handle). The mockup's boxes are placeholders.
+  Only the controls around them are new.
+- Title block panel: show or hide, size, and a button that opens today's project settings for the fields and logo.
 - Layout panel: paper, orientation, frame on/off, title block on/off, parts list on/off, auto arrange.
 - The title block and the parts list can be dragged on the sheet. "Snap to corner" puts them back.
   Position and visibility are saved in the project and used by PDF and image export.

@@ -62,7 +62,7 @@ test.describe('Ürün editörü', () => {
   test('döndür, geri al ve yinele çalışır', async ({ page }) => {
     await openApp(page);
     await upload(page);
-    const undo = page.locator('button[title*="Geri"]').first();
+    const undo = page.locator('button[title*="Geri Al (Ctrl"]').first();
     const redo = page.locator('button[title*="İleri Al"]').first();
     await expect(undo).toBeDisabled();
     await page.getByRole('button', { name: 'Sağa Çevir' }).click();

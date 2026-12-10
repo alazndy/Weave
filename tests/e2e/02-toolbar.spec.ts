@@ -5,24 +5,11 @@ import {
 } from './helpers';
 
 test.describe('Üst araç çubuğu', () => {
-  test('pasif düğmenin açıklaması da görünür', async ({ page }) => {
+  test('araç şeridinde her düğmenin adı yazılı ve şerit taşmıyor', async ({ page }) => {
     await openApp(page);
-    await expect(undoBtn(page)).toBeDisabled();
-    const box = (await undoBtn(page).boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.locator('[data-radix-popper-content-wrapper]')).toBeVisible();
-  });
-
-  test('düğme açıklaması araç çubuğu kutusunda kesilmez', async ({ page }) => {
-    await openApp(page);
-    await page.getByRole('button', { name: 'Kısayollar', exact: false }).first().hover();
-    const tip = page.locator('[data-radix-popper-content-wrapper]');
-    await expect(tip).toBeVisible();
-    // visible to Playwright is not enough: a clipped box is still "visible"
-    await expect.poll(() => tip.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-    })).toBe(true);
+    const ribbon = page.getByTestId('ribbon');
+    for (const button of await ribbon.getByRole('button').all()) await expect(button).not.toHaveText('');
+    expect(await ribbon.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   });
 
   test('geri al / yinele düğmeleri durumu doğru yönetir', async ({ page }) => {

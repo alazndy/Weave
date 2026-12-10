@@ -37,7 +37,7 @@ export const ToolSettingsBar: React.FC<ToolSettingsBarProps> = ({ activeTool, se
     // Only show for tools that have settings
     if (!['manual-route', 'text', 'zone', 'scale'].includes(activeTool)) return null;
 
-    const panelClass = `absolute top-20 left-20 z-40 flex flex-col gap-3 border p-4 rounded-xl shadow-2xl backdrop-blur-md min-w-[200px] animate-in slide-in-from-left-2 duration-200 no-print ${theme === 'light' ? 'bg-white/95 border-zinc-300' : 'bg-ink/95 border-zinc-700'}`;
+    const panelClass = `absolute top-3 left-3 z-40 flex flex-col gap-3 border p-4 rounded-xl shadow-2xl backdrop-blur-md min-w-[200px] animate-in slide-in-from-left-2 duration-200 no-print ${theme === 'light' ? 'bg-white/95 border-zinc-300' : 'bg-ink/95 border-zinc-700'}`;
     const labelClass = "text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1 block";
     const inputClass = `w-full text-xs rounded px-2 py-1.5 border outline-none ${theme === 'light' ? 'bg-zinc-100 border-zinc-300 text-zinc-800 focus:border-paprika' : 'bg-black/40 border-zinc-700 text-zinc-200 focus:border-paprika'}`;
 
