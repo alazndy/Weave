@@ -39,7 +39,9 @@ An assembly sent from SolidCraft arrives as one model per part plus the whole as
 in 3D models with a parts list (`Plate × 2`). Open any part and press **Create drawing** for its own drawing.
 **Create assembly drawing** on that group makes one sheet: the assembled view, an exploded view, balloons and a
 parts list. Drag a part to move it in the view plane; hidden lines are recomputed when you let go. Drag a balloon
-to place it. The sheet follows the models: a part sent again keeps its place, a new part appears, a deleted one goes.
+to place it. The sheet follows the models: a part sent again keeps its place and a new part appears. A part that is no longer
+in the sent assembly is removed. If it has ports or its own drawing, it stays as a separate model instead.
+Two designs sent under one name are taken as one assembly: the later one replaces the earlier one.
 
 Parts are in assembly coordinates, so a part placed turned in the assembly is also turned in its own drawing.
 

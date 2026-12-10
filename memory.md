@@ -69,3 +69,4 @@
   Weave groups them (src/model3d/assemblies.ts, ProjectModel.assembly). Next: assembly drawing (assembled + exploded view, balloons, parts table).
 - [2026-12-10] [Claude Kaira]: Assembly drawing done (src/drawing/exploded.ts, ExplodedView.tsx, PageDrawing.exploded).
   Parts move in the view plane; worker removes hidden lines from the moved set. No dimensions or explode lines on this sheet.
+- [2026-12-10] [Claude Kaira]: Fixed: a re-sent assembly now drops parts that are gone (assemblies.ts dropGone); parts with ports or a drawing stay as loose models.

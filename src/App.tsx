@@ -330,7 +330,7 @@ export default function App() {
       createSnapshot(name, currentState);
   };
 
-  const inbox = useInbox(showWelcome ? null : projectId, setModels);
+  const inbox = useInbox(showWelcome ? null : projectId, setModels, id => pages.some(p => p.drawing?.modelId === id));
 
   // --- AUTOSAVE (IndexedDB) ---
   // Skipped until the user leaves the welcome screen so an untouched blank

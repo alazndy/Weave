@@ -8,6 +8,13 @@ export interface AssemblyGroup {
   whole?: ProjectModel;
 }
 
+/**
+ * After an assembly is sent again: its models that were not in it any more are removed.
+ * One the user has worked on (`keep`) stays, outside the assembly, so it is not counted.
+ */
+export const dropGone = (models: ProjectModel[], assembly: string, sent: Set<string>, keep: (m: ProjectModel) => boolean) =>
+  models.flatMap(m => m.assembly?.name !== assembly || sent.has(m.source!) ? [m] : keep(m) ? [{ ...m, assembly: undefined }] : []);
+
 /** Splits the project's models into loose ones and assemblies with a parts list. */
 export function groupModels(models: ProjectModel[]): { loose: ProjectModel[]; assemblies: AssemblyGroup[] } {
   const loose: ProjectModel[] = [];
