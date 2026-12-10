@@ -46,6 +46,16 @@
   .tree .btn { padding:4px 8px; font-size:13px; gap:6px; }
   .tab { padding:7px 16px; font-size:12.5px; border-right:1px solid var(--line); color:var(--dim); }
   .tab.on { background:var(--panel); color:var(--text); }
+  .paper { position:absolute; inset:0; pointer-events:none; }
+  .frame { position:absolute; left:258px; top:134px; width:920px; height:600px; border:1.5px solid var(--dim); }
+  .antet, .plist { position:absolute; pointer-events:auto; cursor:move; background:#fff; color:#111; border:1px solid #111; font-size:11px; transform-origin:100% 100%; user-select:none; }
+  .antet { right:268px; bottom:92px; width:330px; display:grid; grid-template-columns:90px 1fr 1fr; }
+  .antet div, .plist div { border:.5px solid #111; padding:3px 6px; white-space:nowrap; overflow:hidden; }
+  .antet .logo { grid-row:span 3; display:flex; align-items:center; justify-content:center; color:#888; }
+  .plist { right:268px; bottom:190px; width:330px; display:grid; grid-template-columns:36px 1fr 48px; }
+  .chk { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .chk input, .field input, .field select { accent-color:var(--accent); background:transparent; color:var(--text); border:1px solid var(--line); border-radius:6px; font:inherit; max-width:112px; padding:1px 6px; }
+  .field select option { background:var(--panel); }
   [hidden] { display:none !important; }
 </style>
 
@@ -57,7 +67,7 @@
   <span class="sp"></span>
   <button id="theme">Açık / koyu</button>
 </header>
-<p class="about" data-about="f"><b>Fusion Tarzı.</b> Üstte <b>çalışma alanı seçici</b> (Şema · 3D Parça · Çizim) ve gruplu, adlı araç şeridi. Solda daraltılabilen <b>Tarayıcı</b> ağacı. Kütüphane, sol üstteki <b>kare düğmeyle</b> açılan veri panelinde. Hepsini dene.</p>
+<p class="about" data-about="f"><b>Fusion Tarzı.</b> Üstte <b>çalışma alanı seçici</b> (Şema · 3D Parça · Çizim) ve gruplu, adlı araç şeridi. Solda daraltılabilen <b>Tarayıcı</b> ağacı. Kütüphane, sol üstteki <b>kare düğmeyle</b> açılan veri panelinde. <b>Antet</b> ve <b>Yerleşim</b> düğmeleri sayfa ayarlarını açar; antet ve parça listesi fareyle sürüklenir. Hepsini dene.</p>
 <p class="about" data-about="a" hidden><b>Sade Tuval.</b> Ekranın tamamı çizim. Altta tek bir araç çubuğu, her aracın adı yazılı. Kütüphane yalnızca <b>Parça ekle</b> deyince açılır (dene). Özellikler bir şey seçince yanında belirir. Katman paneli yok.</p>
 <p class="about" data-about="b" hidden><b>Çalışma Modları.</b> Üstten <b>Şema · 3D Parça · Çizim</b> seçilir; her modda yalnızca o işin araçları solda, adlarıyla durur. Sağda tek bir panel var: seçim yoksa kütüphane, seçim varsa özellikler. (Modlara tıkla.)</p>
 <p class="about" data-about="c" hidden><b>Komut Merkezi.</b> Ekranda neredeyse hiçbir şey yok. Parça eklemek de komut çalıştırmak da tek arama kutusundan (<b>Ctrl+K</b>, dene veya tıkla). Seçtiğin şeyin üstünde küçük bir çubuk çıkar. En hızlısı, ama alışmak ister.</p>
@@ -66,9 +76,13 @@
   <!-- 4 -->
   <section class="screen on" id="f">
     <div class="scene" data-dx="40"></div>
+    <div class="paper"><div class="frame"></div>
+      <div class="plist"><div><b>No</b></div><div><b>Parça</b></div><div><b>Adet</b></div><div>1</div><div>IP Kamera</div><div>1</div><div>2</div><div>PoE Switch</div><div>1</div><div>3</div><div>Adaptör 12V</div><div>1</div></div>
+      <div class="antet"><div class="logo">LOGO</div><div>Proje</div><div data-f="proje"><b>Kamera Sistemi</b></div><div>Çizen</div><div data-f="cizen">—</div><div>Onay</div><div data-f="onay">—</div><div>Ölçek 1:2</div><div data-f="paper">A3 yatay</div><div>Rev. <span data-f="rev">01</span></div></div>
+    </div>
     <div class="flat row" style="left:0;right:0;top:0;height:36px;border-bottom:1px solid var(--line);gap:0;background:var(--bg)">
       <div class="btn" data-ic="grid" data-toggle="data" title="Veri paneli"></div><div class="btn" data-ic="save"></div><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div>
-      <div class="sep"></div><div class="tab on">Kamera Sistemi ×</div><div class="tab">Pano Montajı ×</div><div class="btn" data-ic="plus"></div>
+      <div class="sep"></div><div class="tab on">Kamera Sistemi</div>
       <span style="flex:1"></span><div class="btn" data-ic="help"></div><div class="btn" data-ic="gear"></div>
     </div>
     <div class="flat row" style="left:0;right:0;top:36px;height:86px;border-bottom:1px solid var(--line);gap:0;align-items:stretch">
@@ -165,6 +179,7 @@ const P = {
   grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', save:'M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6', help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01',
   gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2', hand:'M8 12V5a1.5 1.5 0 0 1 3 0v6V4a1.5 1.5 0 0 1 3 0v7V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-5-2-6-5l-1-3c1-1 2.500-.5 3 1z',
   fit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', gridl:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16', eye:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zm10 2.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  antet:'M4 4h16v16H4zM11 14h9M11 14v6M15 17h5', layout:'M4 4h16v16H4zM4 10h16M11 10v10',
   ruler:'m4 16 12-12 4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2', cut:'M6 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 8l12 9M8 16 20 7',
   zoom:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4M8 11h6M11 8v6', pin:'M12 21v-6M8 4h8l-1 7 3 4H6l3-4z', turn:'M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4'
 };
@@ -204,24 +219,64 @@ mode('sema');
 
 const field = (a, b) => `<div class="field"><span class="dim">${a}</span><span>${b}</span></div>`;
 const FUSION = {
-  sema: { name:'ŞEMA', groups:[['Oluştur',[['plus','Parça'],['cable','Kablo'],['rect','Bölge'],['text','Metin']]],['Değiştir',[['cursor','Seç'],['turn','Döndür'],['route','Düzenle']]],['Denetle',[['spark','AI kontrol'],['gridl','Pin haritası']]],['Çıktı',[['out','PDF'],['save','Görsel']]]],
+  sema: { name:'ŞEMA', groups:[['Oluştur',[['plus','Parça'],['cable','Kablo'],['rect','Bölge'],['text','Metin']]],['Değiştir',[['cursor','Seç'],['turn','Döndür'],['route','Düzenle']]],['Denetle',[['spark','AI kontrol'],['gridl','Pin haritası']]],['Sayfa',[['antet','Antet'],['layout','Yerleşim']]],['Çıktı',[['out','PDF'],['save','Görsel']]]],
     tree:['Sayfalar','  Sayfa 1','  Sayfa 2','Katmanlar','  Cihazlar','  Kablolar','  Bölgeler'], dlg:'ÖZELLİKLER', body: field('Etiket','KAM-01') + field('Port','2') + field('Kablo','1') + field('Döndürme','0°') },
   parca: { name:'3D PARÇA', groups:[['Al',[['out','Model aç']]],['Hazırla',[['pin','Port ekle'],['plus','Şema parçası']]],['Çizim',[['ruler','Parça çizimi'],['cube','Montaj çizimi']]]],
     tree:['Modeller','  Kamera gövdesi','  Braket','Montaj: Pano','  Taban','  Pim × 2'], dlg:'MODEL', body: field('Ölçü','60 × 40 × 10') + field('Port','0') },
-  cizim: { name:'ÇİZİM', groups:[['Ölçülendir',[['ruler','Ölçü'],['note','Not']]],['Görünüş',[['cut','Kesit'],['zoom','Detay'],['eye','Gizli çizgi']]],['Çıktı',[['out','PDF'],['save','DXF']]]],
+  cizim: { name:'ÇİZİM', groups:[['Ölçülendir',[['ruler','Ölçü'],['note','Not']]],['Görünüş',[['cut','Kesit'],['zoom','Detay'],['eye','Gizli çizgi']]],['Sayfa',[['antet','Antet'],['layout','Yerleşim']]],['Çıktı',[['out','PDF'],['save','DXF']]]],
     tree:['Sayfa ayarı','Görünüşler','  Ön','  Üst','  Sol','  İzometrik'], dlg:'SAYFA', body: field('Ölçek','1:2') + field('Kâğıt','A3') + field('İzdüşüm','1. açı') + field('Malzeme','Alüminyum') }
 };
 function workspace(name) {
   const w = FUSION[name];
   document.getElementById('wsname').textContent = w.name;
-  document.getElementById('ribbon').innerHTML = w.groups.map(([g, tools], k) => `<div class="grp"><div class="row" style="gap:2px">${tools.map(([i,l],n) => `<div class="btn${k||n?'':' act'}">${icon(i)}${l}</div>`).join('')}</div><span>${g} ▾</span></div>`).join('');
+  document.getElementById('ribbon').innerHTML = w.groups.map(([g, tools], k) => `<div class="grp"><div class="row" style="gap:2px">${tools.map(([i,l],n) => `<div class="btn${k||n?'':' act'}"${PANELS[i]?` data-panel="${i}"`:''}>${icon(i)}${l}</div>`).join('')}</div><span>${g} ▾</span></div>`).join('');
   document.getElementById('treebody').innerHTML = w.tree.map(t => t.startsWith('  ') ? `<div class="btn" style="padding-left:28px">${icon('eye')}${t.trim()}</div>` : `<div class="btn"><b>▾ ${t}</b></div>`).join('');
   document.getElementById('dlgname').textContent = w.dlg;
   document.getElementById('dlg').innerHTML = w.body;
+  panel = null;
+  document.querySelector('#f .paper').hidden = name === 'parca';
   const area = document.querySelector('#f .scene');
   if (name === 'sema') area.innerHTML = scene(40);
-  else { mode(name); area.innerHTML = document.querySelector('#b .scene').innerHTML; mode('sema'); }
+  else if (name === 'parca') { mode(name); area.innerHTML = document.querySelector('#b .scene').innerHTML; mode('sema'); }
+  else area.innerHTML = `<div style="position:absolute;left:250px;top:126px;width:936px;height:616px;background:#fff;box-shadow:var(--shadow)"><svg width="936" height="616" fill="none" stroke="#111" stroke-width="1.5"><path d="M90 110h210v95H90zM90 300h210v115H90zM430 110h115v95H430zM90 76h210M90 66v20M300 66v20"/><circle cx="153" cy="357" r="19"/><circle cx="237" cy="357" r="19"/></svg></div>`;
+  paint();
 }
+
+const page = { cerceve:true, antet:true, liste:true, proje:'Kamera Sistemi', cizen:'', onay:'', rev:'01', paper:'A3', yon:'yatay', size:100 };
+let panel = null; // 'antet' | 'layout' | null: what the floating dialog shows
+const chk = (k, l) => `<label class="chk">${l}<input type="checkbox" data-p="${k}" ${page[k]?'checked':''}></label>`;
+const inp = (k, l) => `<div class="field"><span class="dim">${l}</span><input data-p="${k}" value="${page[k]}"></div>`;
+const sel = (k, l, o) => `<div class="field"><span class="dim">${l}</span><select data-p="${k}">${o.map(v => `<option ${page[k]===v?'selected':''}>${v}</option>`).join('')}</select></div>`;
+const PANELS = {
+  antet: ['ANTET', () => chk('antet','Anteti göster') + inp('proje','Proje') + inp('cizen','Çizen') + inp('onay','Onay') + inp('rev','Revizyon')
+    + `<div class="field"><span class="dim">Boyut</span><input type="range" min="70" max="130" data-p="size" value="${page.size}"></div><div class="btn pri" style="margin-top:8px;justify-content:center">Logo ekle</div><div class="btn pri" data-home style="margin-top:6px;justify-content:center">Köşesine oturt</div>`],
+  layout: ['SAYFA YERLEŞİMİ', () => sel('paper','Kâğıt',['A4','A3','A6']) + sel('yon','Yön',['yatay','dikey']) + chk('cerceve','Çerçeve') + chk('antet','Antet') + chk('liste','Parça listesi')
+    + `<div class="btn pri" data-home style="margin-top:8px;justify-content:center">Otomatik yerleştir</div>`]
+};
+function paint() {
+  const q = c => document.querySelector('#f ' + c);
+  q('.frame').hidden = !page.cerceve; q('.antet').hidden = !page.antet; q('.plist').hidden = !page.liste;
+  for (const k of ['proje','cizen','onay','rev']) q(`[data-f=${k}]`).textContent = page[k] || '—';
+  q('[data-f=paper]').textContent = `${page.paper} ${page.yon}`;
+  q('.antet').style.scale = page.size / 100;
+}
+function showPanel(name) {
+  panel = name;
+  document.getElementById('dlgname').textContent = PANELS[name][0];
+  document.getElementById('dlg').innerHTML = PANELS[name][1]();
+}
+let grab = null;
+document.querySelectorAll('.antet,.plist').forEach(el => el.addEventListener('pointerdown', e => {
+  const s = document.querySelector('.screen.on').getBoundingClientRect().width / 1440;
+  grab = { el, s, x: e.clientX - (el.dataset.x||0) * s, y: e.clientY - (el.dataset.y||0) * s }; el.setPointerCapture(e.pointerId);
+}));
+addEventListener('pointermove', e => { if (!grab) return; const { el, s } = grab; el.dataset.x = (e.clientX - grab.x) / s; el.dataset.y = (e.clientY - grab.y) / s; el.style.translate = `${el.dataset.x}px ${el.dataset.y}px`; });
+addEventListener('pointerup', () => grab = null);
+addEventListener('input', e => { const k = e.target.dataset.p; if (!k) return; page[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; paint(); });
+addEventListener('click', e => {
+  if (e.target.closest('[data-panel]')) showPanel(e.target.closest('[data-panel]').dataset.panel);
+  if (e.target.closest('[data-home]')) document.querySelectorAll('.antet,.plist').forEach(el => { el.style.translate = ''; delete el.dataset.x; delete el.dataset.y; });
+});
 
 const fit = () => { const f = document.querySelector('.fit'), s = Math.min(1, f.clientWidth / 1440);
   document.querySelectorAll('.screen').forEach(x => x.style.transform = `scale(${s})`); f.style.height = 820 * s + 2 + 'px'; };
