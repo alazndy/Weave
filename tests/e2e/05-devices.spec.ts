@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
-  openApp, trackErrors, autoDialogs, nodes, undoBtn, placePair, dropTemplate, CAMERA, tool, portOf,
+  openApp, trackErrors, autoDialogs, nodes, undoBtn, placePair, dropTemplate, CAMERA, MONITOR, tool, portOf,
   flushAutosave,
 } from './helpers';
 
@@ -16,16 +16,15 @@ const moveBy = async (page: Page, node: ReturnType<Page['locator']>, dx: number,
   await page.mouse.move(c.x + dx, c.y + dy, { steps: 3 });
   await page.mouse.up();
 };
-const rightTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
+const properties = (page: Page) => page.getByTestId('properties');
 
 test.describe('Cihazlar', () => {
   test('tıklama cihazı seçer, Properties paneli seçili cihazı gösterir', async ({ page }) => {
     await openApp(page);
     await dropTemplate(page, CAMERA.id, 450, 300);
-    await expect(page.getByText('Seçim yok')).toBeVisible();
+    await expect(properties(page)).toHaveCount(0);
     await nodes(page).first().click();
-    await expect(page.getByText('Seçim yok')).toBeHidden();
-    await expect(page.getByText(CAMERA.name).last()).toBeVisible();
+    await expect(properties(page)).toContainText(CAMERA.name);
   });
 
   test('boş alana tıklamak seçimi kaldırır', async ({ page }) => {
@@ -33,7 +32,7 @@ test.describe('Cihazlar', () => {
     await dropTemplate(page, CAMERA.id, 450, 300);
     await nodes(page).first().click();
     await page.mouse.click(600, 550);
-    await expect(page.getByText('Seçim yok')).toBeVisible();
+    await expect(properties(page)).toHaveCount(0);
   });
 
   test('Shift ile çoklu seçim yapılır', async ({ page }) => {
@@ -96,7 +95,7 @@ test.describe('Cihazlar', () => {
     const { camera, monitor } = await placePair(page);
     await camera.click();
     await page.getByRole('button', { name: 'Seçimi temizle' }).click();
-    await expect(page.getByText('Seçim yok')).toBeVisible();
+    await expect(properties(page)).toHaveCount(0);
 
     await camera.click();
     await monitor.click({ modifiers: ['Shift'] });
@@ -185,36 +184,50 @@ test.describe('Cihazlar', () => {
   test('sağ panel katmanlar: gizle tuvalden kaldırır, kilitle sürüklemeyi engeller', async ({ page }) => {
     await openApp(page);
     await dropTemplate(page, CAMERA.id, 450, 300);
-    await rightTab(page, 'Katmanlar').click();
+    const browser = page.getByRole('button', { name: 'Tarayıcı' });
+    await browser.click();
     const row = page.locator('div.cursor-pointer', { hasText: CAMERA.name });
     const [hide, lock] = [row.locator('button').nth(0), row.locator('button').nth(1)];
 
     await lock.click();
+    await browser.click();
     const node = nodes(page).first();
     const before = (await node.boundingBox())!;
     await moveBy(page, node, 100, 60);
     const after = (await node.boundingBox())!;
     expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+    await browser.click();
     await lock.click();
+    await browser.click();
     await moveBy(page, node, 100, 60);
     expect((await node.boundingBox())!.x).toBeGreaterThan(before.x + 50);
 
+    await browser.click();
     await hide.click();
     await expect(nodes(page)).toHaveCount(0);
     await hide.click();
     await expect(nodes(page)).toHaveCount(1);
   });
 
-  test('sağ panel daraltılır ve ayarlar düğmesiyle yeniden açılır', async ({ page }) => {
+  test('özellik kartı kapatılır ve yeni seçimde yeniden açılır', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
-    const props = page.getByRole('tab', { name: 'Özellikler', exact: true });
-    await expect(props).toBeInViewport();
-    await page.getByRole('button', { name: 'Sağ paneli daralt' }).click();
-    await expect(props).not.toBeInViewport();
-    await page.locator('button:has(svg.lucide-settings-2)').last().click();
-    await expect(props).toBeInViewport();
+    const { camera, monitor } = await placePair(page);
+    await camera.click();
+    await properties(page).getByRole('button', { name: 'Paneli gizle' }).click();
+    await expect(properties(page)).toHaveCount(0);
+    await monitor.click();
+    await expect(properties(page)).toContainText(MONITOR.name);
     errors.expectNone();
+  });
+
+  test('kütüphane paneli kapalı başlar, düğmeyle açılır', async ({ page }) => {
+    await openApp(page);
+    const button = page.getByRole('button', { name: 'Kütüphane', exact: true });
+    await button.click(); // the helper left it open
+    await expect(page.getByTitle(CAMERA.name)).toBeHidden();
+    await button.click();
+    await expect(page.getByTitle(CAMERA.name)).toBeVisible();
   });
 
   test('cihaz sayfa yenilenince otomatik kayıttan geri gelir ve bağlantılar korunur', async ({ page }) => {

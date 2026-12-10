@@ -28,7 +28,8 @@ import { analyzeSchematic } from './services/geminiService';
 import { LeftSidebar } from './components/layout/LeftSidebar';
 import { RightSidebar } from './components/layout/RightSidebar';
 import { Toolbar } from './components/layout/Toolbar';
-import { RibbonSlot } from './components/layout/Ribbon';
+import { PropertiesSlot, RibbonSlot } from './components/layout/Ribbon';
+import { BrowserCard, PropertiesCard } from './components/layout/FloatingCards';
 import { PageBar } from './components/layout/PageBar';
 import { PageGrid } from './components/canvas/PageGrid';
 import { PALETTES } from './components/modals/AppSettingsModal';
@@ -130,6 +131,15 @@ export default function App() {
   const [projectId, setProjectId] = useState<string>(() => crypto.randomUUID());
   const [isGridView, setIsGridView] = useState(false); 
   const [ribbonSlot, setRibbonSlot] = useState<HTMLElement | null>(null);
+  // the library and project panel stays as the user left it
+  const [panel, setPanel] = useState<'library' | 'project' | null>(() => {
+      const saved = localStorage.getItem('weave.panel');
+      return saved === 'library' || saved === 'project' ? saved : null;
+  });
+  useEffect(() => { localStorage.setItem('weave.panel', panel ?? ''); }, [panel]);
+  const [propertiesSlot, setPropertiesSlot] = useState<HTMLElement | null>(null);
+  /** The selection whose properties card the user closed. */
+  const [dismissed, setDismissed] = useState<Set<string> | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [activeTool, setActiveTool] = useState<ActiveTool>('cursor'); 
 
@@ -1107,6 +1117,7 @@ export default function App() {
     <DocumentLanguageProvider value={docLanguageOf(projectMetadata)}>
     <TooltipProvider>
     <RibbonSlot.Provider value={ribbonSlot}>
+    <PropertiesSlot.Provider value={propertiesSlot}>
     <UpdateBanner />
     <div className="flex flex-col h-screen w-full bg-ink text-alabaster overflow-hidden font-sans select-none transition-colors duration-300 relative">
          {showWelcome && (
@@ -1145,6 +1156,9 @@ export default function App() {
                          handleUngroup={handleUngroupSelected}
                          handleSaveBlock={handleSaveBlockAsTemplate}
                          projectName={projectMetadata.projectName}
+             panel={panel}
+             onPanel={setPanel}
+             openSettings={() => setIsAppSettingsOpen(true)}
                          drawing={!!drawing}
                          showTools={!isGridView}
                          setSlot={setRibbonSlot}
@@ -1152,6 +1166,8 @@ export default function App() {
                      />
          <div className="flex-1 flex min-h-0 overflow-hidden relative">
             <LeftSidebar
+                panel={panel}
+                onPanel={setPanel}
                 projectMetadata={projectMetadata}
                 setProjectMetadata={(m) => { performCheckpoint(); applyProjectSettings(m); }}
                 templates={templates}
@@ -1171,7 +1187,6 @@ export default function App() {
                 onCreateLibrary={handleCreateLibrary}
                 onDeleteLibrary={handleDeleteLibrary}
                 onRenameLibrary={handleRenameLibrary}
-                onOpenSettings={() => setIsAppSettingsOpen(true)}
                 onNumberBySpace={() => { performCheckpoint(); const m = numberBySpace(instances); setInstances(prev => prev.map(i => m.has(i.id) ? { ...i, number: m.get(i.id) } : i)); }}
                 onResetNumbers={() => { performCheckpoint(); setInstances(prev => prev.map(i => i.number ? { ...i, number: undefined } : i)); }}
                 onExportBOM={() => exportBOM(activePage.instances, templates, projectMetadata.projectName, projectMetadata.externalParts, docLanguageOf(projectMetadata))}
@@ -1269,6 +1284,47 @@ export default function App() {
                )}
           </div>
           
+          {!isGridView && (
+              <BrowserCard pages={pages} activePageId={activePageId} onSelectPage={id => { setActivePageId(id); setSelectedIds(new Set()); }}>
+                  {!drawing && <RightSidebar part="layers"
+                      selectedIds={selectedIds}
+                      instances={instances}
+                      templates={templates}
+                      handleDeleteSelected={handleDeleteSelected}
+                      setSelectedIds={setSelectedIds}
+                      handleCopyInstance={handleCopyInstance}
+                      handleDuplicateInstance={handleDuplicateInstance}
+                      updateInstanceLabelConfig={updateInstanceLabelConfig}
+                      handleRemovePortFromInstance={handleRemovePortFromInstance}
+                      connections={connections}
+                      zones={zones}
+                      textNodes={textNodes}
+                      comments={comments}
+                      handleUpdateItem={handleUpdateItem} />}
+              </BrowserCard>
+          )}
+          {!isGridView && !drawing && selectedIds !== dismissed && (selectedIds.size > 1 || instances.some(i => selectedIds.has(i.id))) && (
+              <PropertiesCard onClose={() => setDismissed(selectedIds)}>
+                  <RightSidebar part="properties"
+                      selectedIds={selectedIds}
+                      instances={instances}
+                      templates={templates}
+                      handleDeleteSelected={handleDeleteSelected}
+                      setSelectedIds={setSelectedIds}
+                      handleCopyInstance={handleCopyInstance}
+                      handleDuplicateInstance={handleDuplicateInstance}
+                      updateInstanceLabelConfig={updateInstanceLabelConfig}
+                      handleRemovePortFromInstance={handleRemovePortFromInstance}
+                      connections={connections}
+                      zones={zones}
+                      textNodes={textNodes}
+                      comments={comments}
+                      handleUpdateItem={handleUpdateItem} />
+              </PropertiesCard>
+          )}
+
+          <div ref={setPropertiesSlot} className="contents" />
+
           <PageBar 
               pages={pages}
               activePageId={activePageId}
@@ -1284,22 +1340,6 @@ export default function App() {
           />
       </div>
 
-      <RightSidebar 
-          selectedIds={selectedIds}
-          instances={instances}
-          templates={templates}
-          handleDeleteSelected={handleDeleteSelected}
-          setSelectedIds={setSelectedIds}
-          handleCopyInstance={handleCopyInstance}
-          handleDuplicateInstance={handleDuplicateInstance}
-          updateInstanceLabelConfig={updateInstanceLabelConfig}
-          handleRemovePortFromInstance={handleRemovePortFromInstance}
-          connections={connections}
-          zones={zones}
-          textNodes={textNodes}
-          comments={comments}
-          handleUpdateItem={handleUpdateItem}
-      />
 
       {inbox.notice && (
         <div role="status" className="fixed bottom-16 left-1/2 z-[200] -translate-x-1/2 rounded-lg border border-border bg-background px-4 py-2 text-sm shadow-lg">
@@ -1357,6 +1397,7 @@ export default function App() {
       />
       </div>
     </div>
+    </PropertiesSlot.Provider>
     </RibbonSlot.Provider>
     </TooltipProvider>
     </DocumentLanguageProvider>

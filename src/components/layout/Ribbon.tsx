@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 
 /** Where the canvas and the drawing sheet put their own tool groups: they keep their state, the ribbon shows them. */
 export const RibbonSlot = createContext<HTMLElement | null>(null);
+/** Where a drawing sheet puts the settings of what is selected on it. */
+export const PropertiesSlot = createContext<HTMLElement | null>(null);
 
 export function InRibbon({ children }: { children: React.ReactNode }) {
   const slot = useContext(RibbonSlot);

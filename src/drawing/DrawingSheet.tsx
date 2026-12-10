@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { GROUP, InRibbon, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { PropertiesCard } from '../components/layout/FloatingCards';
+import { GROUP, InRibbon, PropertiesSlot, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
 import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn } from 'lucide-react';
 import type { Callout } from '../types';
 import { MATERIALS, massKg } from './materials';
@@ -91,6 +93,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const [half, setHalf] = useState(false);
   const [noteTip, setNoteTip] = useState<P2 | null>(null);
   const [picked, setPicked] = useState<Pick | null>(null);
+  const propertiesSlot = useContext(PropertiesSlot);
   const [selected, setSelected] = useState<Target>({});
   /** Preview while a detail circle or a cutting line is being dragged. */
   const [stroke, setStroke] = useState<{ frame: Frame; from: P2; to: P2 } | null>(null);
@@ -725,45 +728,6 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             }} />
           </RibbonGroup>
           <div className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
-          {selectedNote && (
-            <div role="group" aria-label={t('drawing.note.title')} className="flex items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
-              <label className="flex items-center gap-1">
-                {t('drawing.note.text')}
-                <input autoFocus value={selectedNote.text} onFocus={onCheckpoint}
-                  onChange={e => onChange({ ...drawing, callouts: drawing.callouts!.map(c => c.id === selectedNote.id ? { ...c, text: e.target.value } : c) })}
-                  className="w-64 rounded border border-input bg-background px-1 py-0.5" />
-              </label>
-            </div>
-          )}
-          {edited && (
-            <div role="group" aria-label={t('drawing.edit.title')} className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-background p-1.5 text-xs shadow-lg">
-              {([
-                ['text', 'text', edited.text ?? ''],
-                ['prefix', 'text', edited.prefix ?? ''],
-                ['suffix', 'text', edited.suffix ?? ''],
-                ...(edited.kind === 'diameter' ? [['thread', 'text', edited.thread ?? ''], ['depth', 'number', edited.depth ?? '']] as const : []),
-              ] as const).map(([field, type, value]) => (
-                <label key={field} className="flex items-center gap-1">
-                  {t(`drawing.edit.${field}`)}
-                  <input type={type} value={value} step="any" onFocus={onCheckpoint} placeholder={field === 'text' ? labelOf(edited) ?? '' : ''}
-                    onChange={e => editDimension({ [field]: type === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value || undefined })}
-                    className="w-20 rounded border border-input bg-background px-1 py-0.5" />
-                </label>
-              ))}
-              {(['upper', 'lower'] as const).map(side => (
-                <label key={side} className="flex items-center gap-1">
-                  {t(`drawing.edit.${side}`)}
-                  <input type="number" step="any" value={edited.tol?.[side] ?? ''} onFocus={onCheckpoint}
-                    onChange={e => {
-                      const next = { upper: edited.tol?.upper ?? 0, lower: edited.tol?.lower ?? 0, [side]: Number(e.target.value) };
-                      editDimension({ tol: e.target.value === '' && (side === 'upper' ? edited.tol?.lower : edited.tol?.upper) === undefined ? undefined : next });
-                    }}
-                    className="w-16 rounded border border-input bg-background px-1 py-0.5" />
-                </label>
-              ))}
-              {edited.tol && <button type="button" className="rounded border border-border px-2 py-0.5 hover:bg-accent" onClick={() => editDimension({ tol: undefined })}>×</button>}
-            </div>
-          )}
           {mode && (
             <span className="rounded-md bg-foreground px-2 py-1 text-xs text-background" role="status">
               {t(`drawing.hint.${mode === 'note' ? (noteTip ? 'noteText' : 'noteTip') : mode !== 'dimension' ? mode : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
@@ -772,6 +736,48 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           </div>
         </div>
       </InRibbon>
+      {propertiesSlot && (selectedNote || edited) && createPortal(
+        <PropertiesCard onClose={() => setSelected({})}>
+          {selectedNote && (
+            <div role="group" aria-label={t('drawing.note.title')} className="flex flex-col gap-2 p-3 text-xs">
+              <label className="flex items-center justify-between gap-2">
+                {t('drawing.note.text')}
+                <input autoFocus value={selectedNote.text} onFocus={onCheckpoint}
+                  onChange={e => onChange({ ...drawing, callouts: drawing.callouts!.map(c => c.id === selectedNote.id ? { ...c, text: e.target.value } : c) })}
+                  className="min-w-0 flex-1 rounded border border-input bg-background px-1 py-0.5" />
+              </label>
+            </div>
+          )}
+          {edited && (
+            <div role="group" aria-label={t('drawing.edit.title')} className="flex flex-col gap-2 overflow-y-auto p-3 text-xs">
+              {([
+                ['text', 'text', edited.text ?? ''],
+                ['prefix', 'text', edited.prefix ?? ''],
+                ['suffix', 'text', edited.suffix ?? ''],
+                ...(edited.kind === 'diameter' ? [['thread', 'text', edited.thread ?? ''], ['depth', 'number', edited.depth ?? '']] as const : []),
+              ] as const).map(([field, type, value]) => (
+                <label key={field} className="flex items-center justify-between gap-2">
+                  {t(`drawing.edit.${field}`)}
+                  <input type={type} value={value} step="any" onFocus={onCheckpoint} placeholder={field === 'text' ? labelOf(edited) ?? '' : ''}
+                    onChange={e => editDimension({ [field]: type === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value || undefined })}
+                    className="w-40 rounded border border-input bg-background px-1 py-0.5" />
+                </label>
+              ))}
+              {(['upper', 'lower'] as const).map(side => (
+                <label key={side} className="flex items-center justify-between gap-2">
+                  {t(`drawing.edit.${side}`)}
+                  <input type="number" step="any" value={edited.tol?.[side] ?? ''} onFocus={onCheckpoint}
+                    onChange={e => {
+                      const next = { upper: edited.tol?.upper ?? 0, lower: edited.tol?.lower ?? 0, [side]: Number(e.target.value) };
+                      editDimension({ tol: e.target.value === '' && (side === 'upper' ? edited.tol?.lower : edited.tol?.upper) === undefined ? undefined : next });
+                    }}
+                    className="w-40 rounded border border-input bg-background px-1 py-0.5" />
+                </label>
+              ))}
+              {edited.tol && <button type="button" className="rounded border border-border px-2 py-0.5 hover:bg-accent" onClick={() => editDimension({ tol: undefined })}>×</button>}
+            </div>
+          )}
+        </PropertiesCard>, propertiesSlot)}
     </>
   );
 };

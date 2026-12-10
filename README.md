@@ -136,7 +136,7 @@ src/
 │   ├── Canvas.tsx          # Drawing surface
 │   ├── canvas/             # Nodes, wires, zones, toolbars, minimap
 │   ├── ProductEditor.tsx   # Image → product template with ports
-│   ├── layout/             # Sidebars, toolbar, page bar
+│   ├── layout/             # App bar and ribbon, library panel, floating cards, page bar
 │   └── modals/             # Settings, pin map, history, ...
 ├── hooks/
 │   ├── useHistory.ts       # Checkpoint undo/redo + snapshots

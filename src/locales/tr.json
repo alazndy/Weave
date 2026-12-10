@@ -671,7 +671,6 @@
     "confirmDelete": "Silmek istediğinize emin misiniz?"
   },
   "right": {
-    "collapse": "Sağ paneli daralt",
     "layers": "Katmanlar",
     "useActions": "Aşağıdaki işlemleri kullanın",
     "clearSelection": "Seçimi temizle",
@@ -930,5 +929,10 @@
     "models": "3D",
     "image": "Görsel",
     "cad": "CAD"
+  },
+  "panels": {
+    "browser": "Tarayıcı",
+    "pages": "Sayfalar",
+    "close": "Paneli gizle"
   }
 }

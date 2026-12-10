@@ -118,7 +118,7 @@ export const Canvas: React.FC<CanvasProps> = ({
   // parts plus junctions-as-parts: use these wherever a cable end has to be resolved
   const wiring = React.useMemo(() => withJunctions(instances, templates, junctions), [instances, templates, junctions]);
   const canvasState = useCanvasState();
-  const { scale, pan, setPan, handleWheel, handleFitScreen, zoomAt, panBy, fitSheet } = useCanvasView(window.innerWidth, window.innerHeight);
+  const { scale, pan, setPan, handleWheel, zoomAt, panBy, fitSheet } = useCanvasView();
 
   const {
       handleMouseDown,
@@ -586,7 +586,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     <div 
       data-testid="canvas-viewport"
       ref={viewportRef}
-      className={`relative w-full h-full overflow-hidden bg-zinc-950 select-none print:overflow-visible print:bg-white ${cursorClass}`}
+      className={`relative w-full h-full overflow-clip bg-zinc-950 select-none print:overflow-visible print:bg-white ${cursorClass}`}
       onWheel={(e) => handleWheel(e, viewportRef.current!.getBoundingClientRect())}
       onMouseDown={handleViewportMouseDown}
       onMouseMove={handleMouseMoveWrapper}
@@ -932,7 +932,7 @@ export const Canvas: React.FC<CanvasProps> = ({
           isMinimapVisible={isMinimapVisible} 
           setIsMinimapVisible={setIsMinimapVisible} 
           handleZoomOut={() => zoomAtCenter(scale / 1.2)} 
-          handleFitScreen={() => handleFitScreen(finalW, finalH)} 
+          handleFitScreen={() => { const r = containerRef.current?.getBoundingClientRect(); if (r) fitSheet(r.width, r.height, finalW, finalH); }}
           handleZoomIn={() => zoomAtCenter(scale * 1.2)} 
           scale={scale} 
           onZoomTo={zoomAtCenter}

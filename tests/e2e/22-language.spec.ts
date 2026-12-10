@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, seed, trackErrors, placePair, wirePair, leftTab, CAMERA, MONITOR } from './helpers';
+import { openApp, fitPage, seed, trackErrors, placePair, wirePair, leftTab, CAMERA, MONITOR } from './helpers';
 
 const useEnglishApp = (page: Page) => page.addInitScript(() => {
   if (!localStorage.getItem('weave_app_settings')) localStorage.setItem('weave_app_settings', JSON.stringify({ language: 'en', theme: 'dark', palette: 'weave' }));
@@ -49,6 +49,7 @@ test.describe('Dil seçimi', () => {
       await page.keyboard.press(key);
       await expectNoTurkish(page, `tool ${key}`);
     }
+    await fitPage(page);
     await page.getByTestId('title-block').getByTitle('Edit Title Block').click({ force: true });
     await expectNoTurkish(page, 'project settings');
     errors.expectNone();
@@ -66,6 +67,7 @@ test.describe('Dil seçimi', () => {
   test('belge dili arayüzden bağımsızdır: antet, parça tablosu ve varsayılan yazılar değişir', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
+    await fitPage(page);
     const pair = await placePair(page, 260, 430, 760);
     await wirePair(page, pair.camera, pair.monitor);
     const block = page.getByTestId('title-block');
@@ -110,6 +112,7 @@ test.describe('Dil seçimi', () => {
   test('elle değiştirilen antet başlığı yalnızca yazıldığı belge dilinde görünür; tüm başlıklar dili izler', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
+    await fitPage(page);
     const block = page.getByTestId('title-block');
     const headings = () => block.locator('[data-testid^="lbl-"]').allInnerTexts();
     const setDocumentLanguage = async (value: 'tr' | 'en') => {

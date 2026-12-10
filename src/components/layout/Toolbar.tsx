@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Undo2, Redo2, Sparkles, Route, Trash2, Printer,
   Moon, Sun, HelpCircle, TableProperties, History,
-  Group, Ungroup, PackagePlus, FileText, Box, ChevronDown,
+  Group, Ungroup, PackagePlus, FileText, Box, ChevronDown, LayoutGrid, FolderOpen, Settings,
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LanguageSwitcher } from '../LanguageSwitcher';
@@ -29,6 +29,9 @@ interface ToolbarProps {
   openHistory?: () => void;
   openModels?: () => void;
   projectName: string;
+  panel: 'library' | 'project' | null;
+  onPanel: (panel: 'library' | 'project' | null) => void;
+  openSettings: () => void;
   /** A drawing page is open: the wiring tools are not offered. */
   drawing: boolean;
   onWorkspace: (workspace: 'schematic' | 'parts' | 'drawing') => void;
@@ -49,7 +52,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   requestClear, handleExportImage, handleExportPdf, pdfBusy,
   theme, setTheme,
   openShortcuts, openPinout, openHistory, openModels,
-  projectName, drawing, onWorkspace, showTools, setSlot,
+  projectName, panel, onPanel, openSettings, drawing, onWorkspace, showTools, setSlot,
   selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock,
 }) => {
   const { t } = useTranslation();
@@ -58,6 +61,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return (
     <header className="no-print relative z-30 shrink-0 border-b border-border bg-background text-foreground">
       <div className="flex items-center gap-1 border-b border-border px-2 py-1">
+        {([['library', LayoutGrid, t('left.library')], ['project', FolderOpen, t('left.project')]] as const).map(([id, Icon, label]) => (
+          <button key={id} type="button" aria-pressed={panel === id} onClick={() => onPanel(panel === id ? null : id)}
+            className={`${bar} flex items-center gap-1.5 px-2 text-xs font-medium aria-pressed:bg-accent`}>
+            <Icon size={16} aria-hidden /> {label}
+          </button>
+        ))}
+        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <button type="button" className={bar} onClick={handleUndo} disabled={!canUndo} aria-label={t('undo')} title={t('undo')}><Undo2 size={16} /></button>
         <button type="button" className={bar} onClick={handleRedo} disabled={!canRedo} aria-label={t('redo')} title={t('redo')}><Redo2 size={16} /></button>
         <span className="mx-2 truncate text-sm font-medium">{projectName}</span>
@@ -69,6 +79,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
         </button>
         <LanguageSwitcher />
+        <button type="button" className={bar} onClick={openSettings} aria-label={t('left.appSettings')} title={t('left.appSettings')}><Settings size={16} /></button>
       </div>
       {showTools && (
         <div data-testid="ribbon" className="flex flex-wrap items-stretch px-1 max-md:flex-nowrap max-md:overflow-x-auto">

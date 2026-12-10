@@ -59,7 +59,7 @@ export interface CanvasState {
 
 export function useCanvasState(): CanvasState {
   const [isGridSnapEnabled, setIsGridSnapEnabled] = useState(true);
-  const [isMinimapVisible, setIsMinimapVisible] = useState(true);
+  const [isMinimapVisible, setIsMinimapVisible] = useState(false);
   
   const [toolSettings, setToolSettings] = useState<ToolSettings>({
       route: { color: '#6366f1', lineStyle: 'solid', strokeWidth: 'normal', cornerRadius: 10 },

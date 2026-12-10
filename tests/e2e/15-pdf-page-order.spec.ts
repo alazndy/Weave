@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, trackErrors, placePair, undoBtn, redoBtn } from './helpers';
+import { openApp, fitPage, trackErrors, placePair, undoBtn, redoBtn } from './helpers';
 
 test.describe.configure({ timeout: 120000 });
 
@@ -39,6 +39,7 @@ test.describe('Sayfa sıralama', () => {
   test('sıra değişince sayfa numaraları (Sheet) ve döküman numarası izler', async ({ page }) => {
     await threePages(page);
     // protokolü aç
+    await fitPage(page);
     await page.locator('#legend-export-area').hover();
     await page.getByTitle('Anteti Düzenle').click();
     const modal = page.locator('div.fixed', { hasText: 'Proje Detayları' });

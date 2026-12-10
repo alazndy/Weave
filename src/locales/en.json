@@ -671,7 +671,6 @@
     "confirmDelete": "Delete this item?"
   },
   "right": {
-    "collapse": "Collapse right panel",
     "layers": "Layers",
     "useActions": "Use actions below",
     "clearSelection": "Clear selection",
@@ -930,5 +929,10 @@
     "models": "3D",
     "image": "Image",
     "cad": "CAD"
+  },
+  "panels": {
+    "browser": "Browser",
+    "pages": "Pages",
+    "close": "Hide panel"
   }
 }

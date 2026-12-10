@@ -8,7 +8,7 @@ import {
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Cpu, Settings, MoreVertical, FileText, Monitor
+  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +25,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface LeftSidebarProps {
+  /** The open tab, or null when the panel is closed. */
+  panel: 'library' | 'project' | null;
+  onPanel: (panel: 'library' | 'project' | null) => void;
   projectMetadata: ProjectMetadata;
   setProjectMetadata: (m: ProjectMetadata) => void;
   templates: ProductTemplate[];
@@ -48,7 +51,6 @@ interface LeftSidebarProps {
   onRenameLibrary?: (id: string, name: string) => void;
 
   // New
-  onOpenSettings?: () => void;
   onExportBOM?: () => void;
   onNumberBySpace?: () => void;
   onResetNumbers?: () => void;
@@ -56,6 +58,8 @@ interface LeftSidebarProps {
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
+  panel,
+  onPanel,
   projectMetadata,
   setProjectMetadata,
   templates,
@@ -75,12 +79,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onCreateLibrary,
   onDeleteLibrary,
   onRenameLibrary,
-  onOpenSettings,
   onExportBOM, onNumberBySpace, onResetNumbers,
   onSingleExport,
 }) => {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(true);
+  const isOpen = panel !== null;
   const [isRenamingLib, setIsRenamingLib] = useState(false);
   const [tempLibName, setTempLibName] = useState("");
 
@@ -186,24 +189,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   return (
     <>
-      {/* Toggle Button (Outside when closed) */}
-      {!isOpen && (
-         <div className="absolute top-4 left-4 z-50">
-             <Button 
-                variant="outline" 
-                size="icon" 
-                onClick={() => setIsOpen(true)}
-                className="h-10 w-10 rounded-full shadow-lg bg-background/50 backdrop-blur-sm hover:bg-background"
-             >
-                 <Cable className="h-5 w-5 text-primary" />
-             </Button>
-         </div>
-      )}
-
     <div
       className={cn(
         "relative h-full transition-all duration-300 ease-in-out flex flex-col z-30 no-print bg-background/95 backdrop-blur-xl border-r border-border shadow-2xl",
-        isOpen ? "w-80 translate-x-0" : "w-0 -translate-x-full overflow-hidden opacity-0"
+        isOpen ? "w-80 translate-x-0" : "w-0 -translate-x-full overflow-hidden opacity-0 invisible"
       )}
     >
         {/* Header Section */}
@@ -216,12 +205,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 {t('sidebar.appName')}
             </h1>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="h-8 w-8">
+          <Button variant="ghost" size="icon" onClick={() => onPanel(null)} className="h-8 w-8" aria-label={t('panels.close')}>
               <ChevronDown className="h-4 w-4 rotate-90" />
           </Button>
         </div>
 
-        <Tabs defaultValue="library" className="flex-1 flex flex-col overflow-hidden">
+        <Tabs value={panel ?? 'library'} onValueChange={v => onPanel(v as 'library' | 'project')} className="flex-1 flex flex-col overflow-hidden">
             <div className="px-4 pt-2">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="library">{t('left.library')}</TabsTrigger>
@@ -490,12 +479,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             </TabsContent>
         </Tabs>
 
-        {/* Global Footer */}
-        <div className="p-3 border-t border-border bg-background">
-             <Button onClick={onOpenSettings} variant="secondary" className="w-full h-9">
-                 <Settings className="mr-2 h-4 w-4" /> {t('left.appSettings')}
-             </Button>
-        </div>
     </div>
     </>
   );

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, trackErrors, undoBtn, redoBtn, placePair } from './helpers';
+import { openApp, fitPage, trackErrors, undoBtn, redoBtn, placePair } from './helpers';
 
 test.describe.configure({ timeout: 90000 });
 
@@ -7,6 +7,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
   test('başlık tıklanınca düzenlenir; boşaltınca varsayılana döner; geri alınır', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
+    await fitPage(page);
     const lbl = page.getByTestId('lbl-drawingName');
     await lbl.click();
     await page.getByLabel('Başlık: Çizim Adı:', { exact: true }).fill('Resim Adı:');
@@ -28,6 +29,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('değerler (proje adı, not, sayfa adı) tıklayarak düzenlenir; Escape iptal eder', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await page.getByTestId('legend-project').getByTitle('Düzenlemek için tıkla').nth(1).click();
     await page.getByLabel('Proje adı').fill('Çanakkale AI');
     await page.keyboard.press('Enter');
@@ -45,6 +47,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('bölümler ok düğmeleriyle yer değiştirir; sıra kalıcı', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const order = async () => page.evaluate(() => [...document.querySelectorAll('#legend-export-area > div:first-of-type > div')].filter(d => !(d.getAttribute('data-testid') || '').startsWith('resize')).map(d => d.getAttribute('data-testid') || 'drawing'));
     expect(await order()).toEqual(['legend-revisions', 'drawing', 'legend-project']);
     await page.getByTestId('legend-project').hover();
@@ -58,12 +61,14 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('PNG/PDF çıktısında düzenleme araçları görünmez (no-print)', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const n = await page.locator('[data-testid^="mover-"]:not(.no-print)').count();
     expect(n).toBe(0);
   });
 
   test('başlık silinir, geri getirilir; geri al çalışır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await page.getByTestId('lbl-scale').click();
     await page.getByRole('button', { name: /başlığını sil/ }).click();
     await expect(page.getByTestId('lbl-scale')).toHaveCount(0);
@@ -76,7 +81,9 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
   });
 
   test('hücre genişliği ve satır yüksekliği sürüklenerek ayarlanır; çift tık sıfırlar; tek geri alma', async ({ page }) => {
+    await page.setViewportSize({ width: 2400, height: 1600 }); // drag distances need a sheet near full size
     await openApp(page);
+    await fitPage(page);
     const proj = page.getByTestId('legend-project');
     const w0 = (await proj.boundingBox())!.width;
     await proj.hover();
@@ -96,9 +103,9 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
     const eh0 = await oh();
     await strip.hover();
     const hh = (await page.getByTestId('resize-mainH').boundingBox())!;
-    await page.mouse.move(hh.x + 700, hh.y + 3);
+    await page.mouse.move(hh.x + hh.width / 2, hh.y + 3);
     await page.mouse.down();
-    await page.mouse.move(hh.x + 700, hh.y + 43, { steps: 6 });
+    await page.mouse.move(hh.x + hh.width / 2, hh.y + 43, { steps: 6 });
     await page.mouse.up();
     expect(await oh()).toBeGreaterThan(eh0 + 20);
     await strip.hover();
@@ -108,6 +115,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('her sayfaya ayrı Drawing No verilir; boşaltınca protokol numarasına döner; geri alınır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await page.getByTitle('Yeni Sayfa Ekle').click();
     const doc = page.getByTestId('legend-docno');
     const setNo = async (v: string) => {
@@ -136,6 +144,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('parça/numara tablosu silinir, geri getirilir; geri al çalışır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await placePair(page);
     const bom = page.getByTestId('bom-table');
     await expect(bom).toBeVisible();
@@ -154,6 +163,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('parça tablosu her sayfada ayrı ayrı gösterilir/gizlenir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await placePair(page);                                        // sayfa 1: dolu
     await page.getByTitle('Yeni Sayfa Ekle').click();
     await placePair(page);                                        // sayfa 2: dolu
@@ -173,6 +183,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('lejantın boyutu köşe tutamacıyla ayarlanır; çift tık sıfırlar; tek geri alma', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const stack = page.getByTestId('legend-stack');
     const sc = async () => Number(await stack.getAttribute('data-scale'));
     const s0 = await sc();
@@ -196,6 +207,7 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
 
   test('Müşteri No alanı müşterinin yanında; lejanttan ve ayarlardan düzenlenir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const extra = page.getByTestId('legend-extra');
     const cells = extra.locator('> div');
     await expect(cells.nth(2)).toContainText('Müşteri');          // logo, firma, müşteri
@@ -217,10 +229,10 @@ test.describe('Lejant: tıklayarak düzenleme ve yer değiştirme', () => {
   test('lejant hücre değerleri hücrenin her yerinden gerçek fare tıklamasıyla açılır', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openApp(page);
+    await fitPage(page);
     const cell = page.getByTestId('legend-customer-no');
-    await cell.scrollIntoViewIfNeeded();
     const sp = (await cell.getByTitle('Düzenlemek için tıkla').nth(1).boundingBox())!;
-    expect(sp.width).toBeGreaterThan(150);                         // tüm satır tıklanabilir, sadece "-" işareti değil
+    expect(sp.width).toBeGreaterThan((await cell.boundingBox())!.width * 0.6);                         // tüm satır tıklanabilir, sadece "-" işareti değil
     await page.mouse.click(sp.x + sp.width * 0.8, sp.y + sp.height / 2);
     await page.keyboard.type('VCA-7');
     await page.keyboard.press('Enter');

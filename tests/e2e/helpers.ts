@@ -30,6 +30,7 @@ export const MONITOR: SeedTemplate = {
 export async function seed(page: Page, templates: SeedTemplate[] = [CAMERA, MONITOR]) {
   await page.addInitScript((tpls) => {
     if (localStorage.getItem('techschematic_libraries_meta')) return;
+    localStorage.setItem('weave.panel', 'library'); // the library panel is closed until asked for
     localStorage.setItem('techschematic_libraries_meta', JSON.stringify([{ id: 'lib1', name: 'Test', createdAt: new Date().toISOString() }]));
     localStorage.setItem('techschematic_library_lib1', JSON.stringify(tpls));
   }, templates);
@@ -97,7 +98,10 @@ export async function wirePair(page: Page, camera: Locator, monitor: Locator) {
   await expect(connections(page)).toHaveCount(1);
 }
 
-/** Opens a tab of the left sidebar. */
+/** Zooms out until the whole sheet, with its title block, is on screen. */
+export const fitPage = (page: Page) => page.getByTitle(/Ekrana Sığdır|Fit to screen/).click();
+
+/** Opens a tab of the library panel. */
 export const leftTab = (page: Page, name: 'Kütüphane' | 'Proje') => page.getByRole('tab', { name }).first().click();
 
 /** Waits for the autosave debounce to flush. */

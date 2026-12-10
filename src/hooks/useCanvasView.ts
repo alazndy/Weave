@@ -2,7 +2,7 @@
 import React, { useState, useCallback } from 'react';
 import { Point } from '../types';
 
-export const useCanvasView = (canvasWidth: number, canvasHeight: number) => {
+export const useCanvasView = () => {
     const [scale, setScale] = useState(1);
     const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
 
@@ -29,19 +29,6 @@ export const useCanvasView = (canvasWidth: number, canvasHeight: number) => {
         setPan({ x: newPanX, y: newPanY });
     }, [scale, pan]);
 
-    const handleFitScreen = useCallback((containerWidth: number, containerHeight: number) => {
-        const padding = 50;
-        const scaleX = (containerWidth - padding * 2) / canvasWidth;
-        const scaleY = (containerHeight - padding * 2) / canvasHeight;
-        const newScale = Math.min(scaleX, scaleY, 1); 
-        
-        const newPanX = (containerWidth - canvasWidth * newScale) / 2;
-        const newPanY = (containerHeight - canvasHeight * newScale) / 2;
-        
-        setScale(newScale);
-        setPan({ x: newPanX, y: newPanY });
-    }, [canvasWidth, canvasHeight]);
-
     /** Shows a whole sheet of w×h inside the viewport, leaving room for the bars above and below. */
     const fitSheet = useCallback((viewW: number, viewH: number, w: number, h: number) => {
         const next = Math.max(0.1, Math.min((viewW - 40) / w, (viewH - 230) / h));
@@ -65,7 +52,6 @@ export const useCanvasView = (canvasWidth: number, canvasHeight: number) => {
         pan,
         setPan,
         handleWheel,
-        handleFitScreen,
         handleZoomIn,
         handleZoomOut,
         zoomAt,

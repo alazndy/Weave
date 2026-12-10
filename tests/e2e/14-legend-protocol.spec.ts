@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, trackErrors, placePair } from './helpers';
+import { openApp, fitPage, trackErrors, placePair } from './helpers';
 
 const open = async (page: Page) => {
   await page.locator('#legend-export-area').hover();
@@ -10,6 +10,7 @@ const open = async (page: Page) => {
 test.describe('Antet (örnek lejanta göre) ve döküman protokolü', () => {
   test('antet örnek lejantın bölümlerini gösterir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const block = page.getByTestId('title-block');
     for (const t of ['REVİZYONLAR', 'AÇIKLAMA', 'KONT.', 'Çizim Adı:', 'Sayfa Adı:', 'ONAY', 'KONTROL', 'ÇİZEN', 'ADI', 'İMZA', 'Proje Adı:', 'Çizim No:', 'Ölçek', 'Sayfa', 'T. Sayfa', 'Norm', 'Revizyon'])
       await expect(block).toContainText(new RegExp(t, 'i'));
@@ -20,6 +21,7 @@ test.describe('Antet (örnek lejanta göre) ve döküman protokolü', () => {
   test('çizim adı, imza bilgileri ve revizyon geçmişi antete yansır (yeni revizyon üstte)', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
+    await fitPage(page);
     const modal = await open(page);
     await modal.getByLabel('Çizim Adı', { exact: true }).fill('CAS General Configuration');
     await modal.getByPlaceholder('Proje Adı').fill('Collision Avoidance System');
@@ -47,6 +49,7 @@ test.describe('Antet (örnek lejanta göre) ve döküman protokolü', () => {
 
   test('protokol açılınca numara AAA-BBB-CCC-DDD-XXX-YY Rev-PP-R biçiminde üretilir, her sayfa kendi sheet no\'sunu alır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await placePair(page);
     const modal = await open(page);
     const section = modal.getByTestId('doc-numbering-section');
@@ -67,6 +70,7 @@ test.describe('Antet (örnek lejanta göre) ve döküman protokolü', () => {
 
   test('protokol kapalıyken elle yazılan döküman no kullanılır; eksik parça uyarısı görünür', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await open(page);
     const section = modal.getByTestId('doc-numbering-section');
     await expect(page.getByTestId('legend-docno')).not.toHaveText(/Rev-P/);

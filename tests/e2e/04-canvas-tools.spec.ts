@@ -101,7 +101,7 @@ test.describe('Tuval araçları', () => {
   test('yorum aracı not ekler, içerik kaydedilir ve silinir', async ({ page }) => {
     await openApp(page);
     await tool(page, /Not \/ Yorum/).click();
-    const p = await freePoint(page);
+    const p = await freePoint(page, 0.7, 0.2); // the note opens below its marker
     await page.mouse.click(p.x, p.y);
     await expect(comments(page)).toHaveCount(1);
 

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
-  openApp, trackErrors, autoDialogs, nodes, leftTab, dropTemplate, placePair, CAMERA, canvas, undoBtn, redoBtn,
+  openApp, fitPage, trackErrors, autoDialogs, nodes, leftTab, dropTemplate, placePair, CAMERA, canvas, undoBtn, redoBtn,
 } from './helpers';
 
 const readDownload = async (file: import('@playwright/test').Download) =>
@@ -20,6 +20,7 @@ const openTitleBlockEditor = async (page: Page) => {
 test.describe('Proje sekmesi', () => {
   test('kağıt boyutu A3/A4/A6 tuval boyutunu değiştirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await leftTab(page, 'Proje');
     const a4 = await paperSize(page);
     await page.getByRole('combobox').click();
@@ -32,6 +33,7 @@ test.describe('Proje sekmesi', () => {
 
   test('dikey/yatay yön tuval boyutlarını çevirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await leftTab(page, 'Proje');
     const land = await paperSize(page);
     expect(land.w).toBeGreaterThan(land.h);
@@ -43,6 +45,7 @@ test.describe('Proje sekmesi', () => {
 
   test('Save .weave dosyası indirir; içerik proje verisini taşır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await placePair(page);
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
@@ -57,6 +60,7 @@ test.describe('Proje sekmesi', () => {
 
   test('Ctrl+S kısayolu proje dosyası indirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const download = page.waitForEvent('download');
     await page.keyboard.press('Control+s');
     expect((await download).suggestedFilename()).toMatch(/\.weave$/);
@@ -65,6 +69,7 @@ test.describe('Proje sekmesi', () => {
   test('kaydedilen .weave dosyası geri yüklenince aynı proje gelir', async ({ page }) => {
     autoDialogs(page);
     await openApp(page);
+    await fitPage(page);
     await placePair(page);
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
@@ -83,6 +88,7 @@ test.describe('Proje sekmesi', () => {
 
   test('Export BOM adetleri doğru CSV olarak indirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await dropTemplate(page, CAMERA.id, 430, 300);
     await dropTemplate(page, CAMERA.id, 700, 300);
     await leftTab(page, 'Proje');
@@ -95,6 +101,7 @@ test.describe('Proje sekmesi', () => {
   test('boş sayfada Export BOM uyarı verir', async ({ page }) => {
     const dialogs = autoDialogs(page);
     await openApp(page);
+    await fitPage(page);
     await leftTab(page, 'Proje');
     await page.getByRole('button', { name: 'Malzeme Listesi (BOM)' }).click();
     await expect.poll(() => dialogs.map(d => d.message)).toContain('Bu sayfada malzeme listesine girecek ürün yok.');
@@ -105,6 +112,7 @@ test.describe('Antet / proje detayları', () => {
   test('antet düzenleme modalı açılır, alanlar kaydedilir ve antete yansır', async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     await expect(modal).toBeVisible();
     await modal.getByPlaceholder('Firma Adı').fill('Brigade Türkiye');
@@ -121,6 +129,7 @@ test.describe('Antet / proje detayları', () => {
 
   test('İptal değişiklikleri atar', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     await modal.getByPlaceholder('Firma Adı').fill('Atılacak');
     await modal.getByRole('button', { name: 'İptal' }).click();
@@ -129,6 +138,7 @@ test.describe('Antet / proje detayları', () => {
 
   test('döküman no otomatik üret düğmesi numarayı günceller', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     await modal.getByPlaceholder('Proje Adı').fill('Otobüs Kamera Sistemi');
     await modal.getByTitle('Oto. Oluştur').click();
@@ -137,6 +147,7 @@ test.describe('Antet / proje detayları', () => {
 
   test('özel alan eklenir, düzenlenir ve silinir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     await modal.getByRole('button', { name: 'Alan Ekle' }).click();
     const label = modal.getByPlaceholder('Başlık (Türkçe çizim)');
@@ -154,6 +165,7 @@ test.describe('Antet / proje detayları', () => {
 
   test('firma logosu yüklenir ve antette görünür', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await modal.locator('input[type=file]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
@@ -163,6 +175,7 @@ test.describe('Antet / proje detayları', () => {
 
   test('teknik notlar düzenlenir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     await modal.locator('textarea').fill('1. Tüm kablolar etiketlenecek.');
     await modal.getByRole('button', { name: 'Kaydet' }).click();
@@ -182,6 +195,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('tema kartları temayı değiştirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     await dlg.getByText('Aydınlık Mod').click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
@@ -191,6 +205,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('renk paleti CSS değişkenlerini değiştirir ve kalıcıdır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     const before = await page.evaluate(() => document.documentElement.style.getPropertyValue('--color-paprika'));
     await dlg.getByRole('button', { name: /Derin Okyanus/ }).click();
@@ -203,6 +218,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('koyu temada metin ve ikonlar açık renkli kalır (her palette)', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     const lightText = () => page.evaluate(() => {
       const probes = [document.body, ...document.querySelectorAll('[role=tab]')];
@@ -220,6 +236,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('dil seçimi arayüz dilini değiştirir', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     await dlg.getByRole('combobox').click();
     await page.getByRole('option', { name: /English/ }).click();
@@ -229,6 +246,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('Gemini anahtarı AI sekmesinde saklanır, göster/gizle çalışır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     await dlg.getByRole('tab', { name: /AI/ }).click();
     const key = dlg.getByLabel('Gemini API Anahtarı');
@@ -245,6 +263,7 @@ test.describe('Uygulama ayarları', () => {
 
   test('Close düğmesi ayarları kapatır', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     const dlg = await open(page);
     await dlg.getByRole('button', { name: 'Kapat' }).first().click();
     await expect(dlg).toBeHidden();
@@ -255,6 +274,7 @@ test.describe('Uygulama ayarları', () => {
 test.describe('Lejant: hiçbir alan kesilmez', () => {
   test('uzun notlar ve çok sayıda özel alan tam görünür, BOM antetle çakışmaz', async ({ page }) => {
     await openApp(page);
+    await fitPage(page);
     await placePair(page);
     const modal = await openTitleBlockEditor(page);
     const notes = Array.from({ length: 9 }, (_, i) => `${i + 1}. Bu bir uzun teknik not satırıdır ve kesilmemelidir.`).join('\n');

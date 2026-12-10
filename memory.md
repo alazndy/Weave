@@ -78,5 +78,6 @@
   Platform: no 3D models on Android/iOS; .sc/.f3d tool is found automatically only in ~/Applications (set SOLIDCRAFT_CLI elsewhere).
   Unchecked: .f3d with a real file; wiring arrow markers in PDF; large real assembly.
 - [2026-12-10] [Claude Kaira]: UI redesign step 1 done: app bar + tool ribbon (components/layout/Ribbon.tsx, Toolbar.tsx).
+- [2026-12-10] [Claude Kaira]: UI redesign step 2 done: library/project panel opened from the app bar, browser card, properties card (layout/FloatingCards.tsx). Canvas uses overflow-clip: it scrolled itself and caused the "flaky" e2e tests (232/232 now). Fit-to-screen fixed (arguments were swapped). Next: step 3 (3D Part workspace).
   Canvas and drawing tools portal into the ribbon (InRibbon). Next: step 2 (library panel, browser tree, properties card).
   Spec: docs/superpowers/specs/2026-12-10-weave-ui-redesign-design.md. Title block and parts table keep their design.
