@@ -51,6 +51,8 @@ export const Toolbar: React.FC<ToolbarProps> = (props) => {
   const ToolbarBtn = ({ onClick, disabled, icon: Icon, label, className, variant = "ghost", size="icon" }: any) => (
     <Tooltip>
         <TooltipTrigger asChild>
+            {/* a disabled button gets no pointer events, so the span carries the tooltip */}
+            <span className="inline-flex">
             <Button
                 variant={variant}
                 size={size}
@@ -66,6 +68,7 @@ export const Toolbar: React.FC<ToolbarProps> = (props) => {
                 {Icon && <Icon className="w-4 h-4" />}
                 {/* Support for children/text inside button if needed, but simplified here for icons */}
             </Button>
+            </span>
         </TooltipTrigger>
         <TooltipContent>
             <p>{label}</p>
