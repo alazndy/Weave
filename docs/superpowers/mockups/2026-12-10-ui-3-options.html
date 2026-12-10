@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <meta charset="utf-8">
-<title>Weave — 3 arayüz önerisi</title>
+<title>Weave — arayüz önerileri</title>
 <style>
   :root { --bg:#0f1115; --canvas:#14171d; --panel:#1a1e26; --line:#2a2f3a; --text:#e8eaf0; --dim:#8b93a5; --accent:#f59e0b; --on:#14171d; --dot:#232834; --shadow:0 12px 32px rgba(0,0,0,.45); }
   body.light { --bg:#e9ebef; --canvas:#fbfbfc; --panel:#ffffff; --line:#e3e5ea; --text:#171a21; --dim:#6b7280; --accent:#d97706; --on:#ffffff; --dot:#dfe2e8; --shadow:0 12px 32px rgba(20,30,50,.14); }
@@ -39,23 +39,69 @@
   .dev u { position:absolute; top:44px; width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid var(--panel); }
   .dev u.l { left:-6px; } .dev u.r { right:-6px; }
   svg.wires { position:absolute; inset:0; width:1440px; height:820px; pointer-events:none; }
+  .grp { display:flex; flex-direction:column; align-items:center; padding:0 8px; border-right:1px solid var(--line); height:100%; justify-content:center; }
+  .grp .btn { flex-direction:column; gap:3px; font-size:11px; padding:5px 8px; min-width:52px; }
+  .grp .btn svg.i { width:24px; height:24px; }
+  .grp > span { font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); margin-top:2px; }
+  .tree .btn { padding:4px 8px; font-size:13px; gap:6px; }
+  .tab { padding:7px 16px; font-size:12.5px; border-right:1px solid var(--line); color:var(--dim); }
+  .tab.on { background:var(--panel); color:var(--text); }
   [hidden] { display:none !important; }
 </style>
 
 <header>
-  <button data-go="a" aria-pressed="true">1 · Sade Tuval</button>
+  <button data-go="f" aria-pressed="true">4 · Fusion Tarzı</button>
+  <button data-go="a" aria-pressed="false">1 · Sade Tuval</button>
   <button data-go="b" aria-pressed="false">2 · Çalışma Modları</button>
   <button data-go="c" aria-pressed="false">3 · Komut Merkezi</button>
   <span class="sp"></span>
   <button id="theme">Açık / koyu</button>
 </header>
-<p class="about" data-about="a"><b>Sade Tuval.</b> Ekranın tamamı çizim. Altta tek bir araç çubuğu, her aracın adı yazılı. Kütüphane yalnızca <b>Parça ekle</b> deyince açılır (dene). Özellikler bir şey seçince yanında belirir. Katman paneli yok.</p>
+<p class="about" data-about="f"><b>Fusion Tarzı.</b> Üstte <b>çalışma alanı seçici</b> (Şema · 3D Parça · Çizim) ve gruplu, adlı araç şeridi. Solda daraltılabilen <b>Tarayıcı</b> ağacı. Kütüphane, sol üstteki <b>kare düğmeyle</b> açılan veri panelinde. Hepsini dene.</p>
+<p class="about" data-about="a" hidden><b>Sade Tuval.</b> Ekranın tamamı çizim. Altta tek bir araç çubuğu, her aracın adı yazılı. Kütüphane yalnızca <b>Parça ekle</b> deyince açılır (dene). Özellikler bir şey seçince yanında belirir. Katman paneli yok.</p>
 <p class="about" data-about="b" hidden><b>Çalışma Modları.</b> Üstten <b>Şema · 3D Parça · Çizim</b> seçilir; her modda yalnızca o işin araçları solda, adlarıyla durur. Sağda tek bir panel var: seçim yoksa kütüphane, seçim varsa özellikler. (Modlara tıkla.)</p>
 <p class="about" data-about="c" hidden><b>Komut Merkezi.</b> Ekranda neredeyse hiçbir şey yok. Parça eklemek de komut çalıştırmak da tek arama kutusundan (<b>Ctrl+K</b>, dene veya tıkla). Seçtiğin şeyin üstünde küçük bir çubuk çıkar. En hızlısı, ama alışmak ister.</p>
 
 <div class="fit">
+  <!-- 4 -->
+  <section class="screen on" id="f">
+    <div class="scene" data-dx="40"></div>
+    <div class="flat row" style="left:0;right:0;top:0;height:36px;border-bottom:1px solid var(--line);gap:0;background:var(--bg)">
+      <div class="btn" data-ic="grid" data-toggle="data" title="Veri paneli"></div><div class="btn" data-ic="save"></div><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div>
+      <div class="sep"></div><div class="tab on">Kamera Sistemi ×</div><div class="tab">Pano Montajı ×</div><div class="btn" data-ic="plus"></div>
+      <span style="flex:1"></span><div class="btn" data-ic="help"></div><div class="btn" data-ic="gear"></div>
+    </div>
+    <div class="flat row" style="left:0;right:0;top:36px;height:86px;border-bottom:1px solid var(--line);gap:0;align-items:stretch">
+      <div class="row" style="padding:0 12px;border-right:1px solid var(--line)"><div class="btn pri" id="ws" data-toggle="wsmenu" style="width:128px;justify-content:space-between;font-weight:700"><span id="wsname">ŞEMA</span> ▾</div></div>
+      <div class="row" id="ribbon" style="gap:0;height:100%"></div>
+    </div>
+    <div class="box col" id="wsmenu" hidden style="left:12px;top:106px;width:170px;padding:6px;z-index:6"><div class="btn" data-ws="sema">Şema</div><div class="btn" data-ws="parca">3D Parça</div><div class="btn" data-ws="cizim">Çizim</div></div>
+
+    <div class="box tree" style="left:10px;top:132px;width:216px;padding:6px">
+      <div class="row" data-toggle="treebody" style="cursor:pointer;padding:2px 6px"><b style="font-size:12px;letter-spacing:.06em">TARAYICI</b><span class="dim" style="margin-left:auto">▾</span></div>
+      <div id="treebody" class="col" style="gap:0;margin-top:4px"></div>
+    </div>
+
+    <div class="box" id="data" hidden style="left:0;top:36px;bottom:0;width:300px;border-radius:0 14px 14px 0;padding:14px;z-index:7">
+      <div class="row"><b>Kütüphane</b><div class="btn" data-toggle="data" style="margin-left:auto">×</div></div>
+      <div class="search" style="margin:8px 0">Parça ara…</div>
+      <div class="h">Varsayılan kütüphane</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px" data-cards></div>
+    </div>
+
+    <div class="box" style="right:10px;top:132px;width:240px;padding:0">
+      <div class="row" style="padding:9px 12px;border-bottom:1px solid var(--line)"><b style="font-size:12px;letter-spacing:.06em" id="dlgname">ÖZELLİKLER</b><span class="dim" style="margin-left:auto">×</span></div>
+      <div style="padding:6px 12px 12px" id="dlg"></div>
+    </div>
+
+    <div class="box row" style="left:50%;bottom:42px;transform:translateX(-50%);padding:3px"><div class="btn" data-ic="turn"></div><div class="btn" data-ic="hand"></div><div class="btn" data-ic="zoom"></div><div class="btn" data-ic="fit"></div><div class="sep"></div><div class="btn" data-ic="rect"></div><div class="btn" data-ic="gridl"></div></div>
+    <div class="flat row" style="left:0;right:0;bottom:0;height:34px;border-top:1px solid var(--line);padding:0 8px">
+      <div class="btn" data-ic="note" style="padding:4px 10px">Yorumlar</div><div class="sep"></div><div class="btn act" style="padding:3px 12px">Sayfa 1</div><div class="btn" style="padding:3px 12px">Sayfa 2</div><div class="btn" data-ic="plus" style="padding:3px 8px"></div><span class="dim" style="margin-left:auto">%100</span>
+    </div>
+  </section>
+
   <!-- 1 -->
-  <section class="screen on" id="a">
+  <section class="screen" id="a">
     <div class="scene" data-dx="0"></div>
     <div class="box row" style="left:16px;top:16px;padding:6px 8px"><div class="btn"><b>Weave</b></div><div class="sep"></div><div class="btn" data-ic="menu">Kamera Sistemi</div></div>
     <div class="box row" style="right:16px;top:16px;padding:6px"><div class="btn" data-ic="undo"></div><div class="btn" data-ic="redo"></div><div class="sep"></div><div class="btn" data-ic="cube">3D & Çizim</div><div class="btn act" data-ic="out">Dışa aktar</div></div>
@@ -116,6 +162,9 @@ const P = {
   plus:'M12 5v14M5 12h14', cursor:'m5 3 14 8-6 1.5-3 6z', cable:'M4 6h6a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h12', rect:'M4 5h16v14H4z',
   text:'M5 6V4h14v2M12 4v16M9 20h6', note:'M4 5h16v11H9l-5 4z', route:'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5',
   spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4',
+  grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', save:'M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6', help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01',
+  gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2', hand:'M8 12V5a1.5 1.5 0 0 1 3 0v6V4a1.5 1.5 0 0 1 3 0v7V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-5-2-6-5l-1-3c1-1 2.500-.5 3 1z',
+  fit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', gridl:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16', eye:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zm10 2.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
   ruler:'m4 16 12-12 4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2', cut:'M6 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 8l12 9M8 16 20 7',
   zoom:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4M8 11h6M11 8v6', pin:'M12 21v-6M8 4h8l-1 7 3 4H6l3-4z', turn:'M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4'
 };
@@ -153,19 +202,41 @@ function mode(name) {
 document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)));
 mode('sema');
 
+const field = (a, b) => `<div class="field"><span class="dim">${a}</span><span>${b}</span></div>`;
+const FUSION = {
+  sema: { name:'ŞEMA', groups:[['Oluştur',[['plus','Parça'],['cable','Kablo'],['rect','Bölge'],['text','Metin']]],['Değiştir',[['cursor','Seç'],['turn','Döndür'],['route','Düzenle']]],['Denetle',[['spark','AI kontrol'],['gridl','Pin haritası']]],['Çıktı',[['out','PDF'],['save','Görsel']]]],
+    tree:['Sayfalar','  Sayfa 1','  Sayfa 2','Katmanlar','  Cihazlar','  Kablolar','  Bölgeler'], dlg:'ÖZELLİKLER', body: field('Etiket','KAM-01') + field('Port','2') + field('Kablo','1') + field('Döndürme','0°') },
+  parca: { name:'3D PARÇA', groups:[['Al',[['out','Model aç']]],['Hazırla',[['pin','Port ekle'],['plus','Şema parçası']]],['Çizim',[['ruler','Parça çizimi'],['cube','Montaj çizimi']]]],
+    tree:['Modeller','  Kamera gövdesi','  Braket','Montaj: Pano','  Taban','  Pim × 2'], dlg:'MODEL', body: field('Ölçü','60 × 40 × 10') + field('Port','0') },
+  cizim: { name:'ÇİZİM', groups:[['Ölçülendir',[['ruler','Ölçü'],['note','Not']]],['Görünüş',[['cut','Kesit'],['zoom','Detay'],['eye','Gizli çizgi']]],['Çıktı',[['out','PDF'],['save','DXF']]]],
+    tree:['Sayfa ayarı','Görünüşler','  Ön','  Üst','  Sol','  İzometrik'], dlg:'SAYFA', body: field('Ölçek','1:2') + field('Kâğıt','A3') + field('İzdüşüm','1. açı') + field('Malzeme','Alüminyum') }
+};
+function workspace(name) {
+  const w = FUSION[name];
+  document.getElementById('wsname').textContent = w.name;
+  document.getElementById('ribbon').innerHTML = w.groups.map(([g, tools], k) => `<div class="grp"><div class="row" style="gap:2px">${tools.map(([i,l],n) => `<div class="btn${k||n?'':' act'}">${icon(i)}${l}</div>`).join('')}</div><span>${g} ▾</span></div>`).join('');
+  document.getElementById('treebody').innerHTML = w.tree.map(t => t.startsWith('  ') ? `<div class="btn" style="padding-left:28px">${icon('eye')}${t.trim()}</div>` : `<div class="btn"><b>▾ ${t}</b></div>`).join('');
+  document.getElementById('dlgname').textContent = w.dlg;
+  document.getElementById('dlg').innerHTML = w.body;
+  const area = document.querySelector('#f .scene');
+  if (name === 'sema') area.innerHTML = scene(40);
+  else { mode(name); area.innerHTML = document.querySelector('#b .scene').innerHTML; mode('sema'); }
+}
+
 const fit = () => { const f = document.querySelector('.fit'), s = Math.min(1, f.clientWidth / 1440);
   document.querySelectorAll('.screen').forEach(x => x.style.transform = `scale(${s})`); f.style.height = 820 * s + 2 + 'px'; };
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit); fit(); workspace('sema');
 function go(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
   document.querySelectorAll('[data-about]').forEach(p => p.hidden = p.dataset.about !== id);
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-go],[data-toggle],[data-mode],#theme');
+  const t = e.target.closest('[data-go],[data-toggle],[data-mode],[data-ws],#theme');
   if (!t) return;
   if (t.dataset.go) go(t.dataset.go);
   else if (t.dataset.mode) mode(t.dataset.mode);
+  else if (t.dataset.ws) { workspace(t.dataset.ws); document.getElementById('wsmenu').hidden = true; }
   else if (t.dataset.toggle) { const el = document.getElementById(t.dataset.toggle); el.hidden = !el.hidden; }
   else document.body.classList.toggle('light');
 });
