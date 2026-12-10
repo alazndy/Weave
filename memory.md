@@ -70,3 +70,10 @@
 - [2026-12-10] [Claude Kaira]: Assembly drawing done (src/drawing/exploded.ts, ExplodedView.tsx, PageDrawing.exploded).
   Parts move in the view plane; worker removes hidden lines from the moved set. No dimensions or explode lines on this sheet.
 - [2026-12-10] [Claude Kaira]: Fixed: a re-sent assembly now drops parts that are gone (assemblies.ts dropGone); parts with ports or a drawing stay as loose models.
+- [2026-12-10] [Claude Kaira]: Backlog (user: not much needed now, keep as note).
+  Drawing: A2/A1/A0 paper; ISO fits (H7/g6); surface roughness; GD&T and datums; stepped section; chamfer,
+  chain and baseline dimensions; sheet-metal flat pattern; custom material density; large parts can leave the paper.
+  Assembly: shared part library across projects; make all part drawings at once; explode lines; move the whole
+  exploded view; dimensions on the assembly sheet; part material and number from SolidCraft.
+  Platform: no 3D models on Android/iOS; .sc/.f3d tool is found automatically only in ~/Applications (set SOLIDCRAFT_CLI elsewhere).
+  Unchecked: .f3d with a real file; wiring arrow markers in PDF; large real assembly.
