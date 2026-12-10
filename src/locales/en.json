@@ -825,7 +825,8 @@
     },
     "wholeAssembly": "{{name}} (assembly)",
     "receivedAssembly": "Assembly {{name}} received from SolidCraft.",
-    "wholeShort": "Whole assembly"
+    "wholeShort": "Whole assembly",
+    "createAssemblyDrawing": "Create assembly drawing"
   },
   "drawing": {
     "create": "Create drawing",
@@ -887,6 +888,14 @@
     },
     "mass": "Mass",
     "kg": "kg",
-    "halfSection": "Half section"
+    "halfSection": "Half section",
+    "assemblyPageName": "{{name}} assembly drawing",
+    "noParts": "The assembly has no parts left.",
+    "explodeFailed": "The exploded view could not be computed.",
+    "list": {
+      "no": "No",
+      "part": "Part",
+      "qty": "Qty"
+    }
   }
 }

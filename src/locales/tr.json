@@ -825,7 +825,8 @@
     },
     "wholeAssembly": "{{name}} (montaj)",
     "receivedAssembly": "{{name}} montajı SolidCraft'tan alındı.",
-    "wholeShort": "Montaj (bütün)"
+    "wholeShort": "Montaj (bütün)",
+    "createAssemblyDrawing": "Montaj çizimi oluştur"
   },
   "drawing": {
     "create": "Çizim oluştur",
@@ -887,6 +888,14 @@
     },
     "mass": "Kütle",
     "kg": "kg",
-    "halfSection": "Yarım kesit"
+    "halfSection": "Yarım kesit",
+    "assemblyPageName": "{{name}} montaj çizimi",
+    "noParts": "Montajda parça kalmamış.",
+    "explodeFailed": "Patlatılmış görünüş hesaplanamadı.",
+    "list": {
+      "no": "No",
+      "part": "Parça",
+      "qty": "Adet"
+    }
   }
 }

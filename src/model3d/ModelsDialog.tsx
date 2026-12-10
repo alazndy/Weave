@@ -19,6 +19,7 @@ interface Props {
   /** How many drawing pages use each model id. */
   usage: Record<string, number>;
   onCreateDrawing: (model: ProjectModel) => Promise<void>;
+  onCreateAssemblyDrawing: (assembly: string) => Promise<void>;
   /** A file dropped on the app window while this dialog was closed. */
   incoming?: File | null;
   /** Pixels per mm of the project, to size a part made from a view. */
@@ -29,7 +30,7 @@ interface Props {
 
 type Source = { bytes: () => Promise<Uint8Array>; add?: (bytes: Uint8Array) => Promise<void> };
 
-const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing, incoming, pixelScale, onCreateTemplate }) => {
+const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing, onCreateAssemblyDrawing, incoming, pixelScale, onCreateTemplate }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -141,6 +142,12 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
                         {group.whole && row(group.whole.id, t('models3d.wholeShort'), [group.whole.id], group.whole)}
                         {group.rows.map(r => row(`${group.name}/${r.part}`, `${r.part}${r.count > 1 ? ` × ${r.count}` : ''}`, r.models.map(m => m.id), r.models[0]))}
                       </ul>
+                      {group.whole && (
+                        <button type="button" className="w-full rounded border border-border px-2 py-1 text-left text-xs hover:bg-accent"
+                          onClick={() => onCreateAssemblyDrawing(group.name).catch(err => { console.error(err); setError(t('drawing.failed')); })}>
+                          {t('models3d.createAssemblyDrawing')}
+                        </button>
+                      )}
                     </section>
                   ))}
                 </>

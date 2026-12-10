@@ -30,6 +30,13 @@ export function partBounds(part: DrawingGeometry, offset: P3): ViewLines['bounds
   return [a + u, b + v, c + u, d + v];
 }
 
+/** Where every part goes: the user's offset, or the automatic one. */
+export const movedParts = (layout: ExplodedLayout, whole: DrawingGeometry, parts: AssemblyPart[], geometries: DrawingGeometry[]) =>
+  parts.map((p, i) => ({
+    step: p.model.step,
+    offset: Object.hasOwn(layout.offsets, p.model.id) ? layout.offsets[p.model.id] : autoOffset(geometries[i], whole),
+  }));
+
 export const balloonAt = (balloons: ExplodedLayout['balloons'], part: string, fallback: [number, number]) =>
   Object.hasOwn(balloons, part) ? balloons[part] : fallback;
 

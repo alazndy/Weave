@@ -37,6 +37,10 @@ Everything runs locally. There is no account, no backend and no telemetry.
 
 An assembly sent from SolidCraft arrives as one model per part plus the whole assembly, grouped under its name
 in 3D models with a parts list (`Plate × 2`). Open any part and press **Create drawing** for its own drawing.
+**Create assembly drawing** on that group makes one sheet: the assembled view, an exploded view, balloons and a
+parts list. Drag a part to move it in the view plane; hidden lines are recomputed when you let go. Drag a balloon
+to place it. The sheet follows the models: a part sent again keeps its place, a new part appears, a deleted one goes.
+
 Parts are in assembly coordinates, so a part placed turned in the assembly is also turned in its own drawing.
 
 Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window, or use **3D models > Add model**.

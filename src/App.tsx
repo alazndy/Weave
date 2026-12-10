@@ -52,7 +52,9 @@ import { useInbox } from './model3d/useInbox';
 import { MODEL_FILE } from './model3d/stepData';
 import { DrawingSheet } from './drawing/DrawingSheet';
 import { createDrawing, paperMm } from './drawing/createDrawing';
-import { getGeometry, getSection } from './drawing/useGeometry';
+import { assemblyParts, createAssemblyDrawing, movedParts } from './drawing/exploded';
+import { groupModels } from './model3d/assemblies';
+import { getGeometry, getSection, getExploded } from './drawing/useGeometry';
 import type { SectionGeometry } from './drawing/geometry';
 import { dimensionGeometry, dimensionLabel } from './drawing/dimensions';
 import { scaleLabel } from './drawing/layout';
@@ -747,6 +749,26 @@ export default function App() {
       setIsModelsOpen(false);
   };
 
+  const handleCreateAssemblyDrawing = async (assembly: string) => {
+      const whole = groupModels(models).assemblies.find(a => a.name === assembly)?.whole;
+      if (!whole) return;
+      const g = await getGeometry(whole.step);
+      const geometries = [];
+      for (const p of assemblyParts(models, assembly)) geometries.push(await getGeometry(p.model.step));
+      const lang = docLanguageOf(projectMetadata);
+      const page: Page = {
+          ...createNewPage(pages.length + 1, lang),
+          name: documentT(lang)('drawing.assemblyPageName', { name: assembly }),
+          hideBom: true,
+          drawing: createAssemblyDrawing(whole.id, assembly, g, geometries, paperMm(projectMetadata.paperSize, projectMetadata.orientation), projectMetadata.projection ?? 'first'),
+      };
+      performCheckpoint();
+      setPages(prev => [...prev, page]);
+      setActivePageId(page.id);
+      setSelectedIds(new Set());
+      setIsModelsOpen(false);
+  };
+
   /** Computes every drawing before an export; false when the user cancels because something is wrong on a sheet. */
   const prepareDrawings = async (list: Page[]) => {
       let sound = true;
@@ -762,6 +784,19 @@ export default function App() {
               cuts.set(s.letter, cut);
           }
           if (d.dimensions.some(dim => dimensionLabel(dim, dimensionGeometry(g, dim.on ? cuts.get(dim.on) : undefined)) === null)) sound = false;
+          if (d.exploded) {
+              // computed here so every sheet is complete when the export shows it
+              try {
+                  const parts = assemblyParts(models, d.exploded.assembly);
+                  const geometries = [];
+                  for (const p of parts) geometries.push(await getGeometry(p.model.step));
+                  if (parts.length) await getExploded(movedParts(d.exploded, g, parts, geometries));
+                  else sound = false;
+              } catch (error) {
+                  console.error('Exploded view failed', error);
+                  sound = false;
+              }
+          }
       }
       return sound || confirm(i18n.t('drawing.exportWarn'));
   };
@@ -1188,6 +1223,7 @@ export default function App() {
                                 key={activePageId}
                                 drawing={drawing}
                                 model={models.find(m => m.id === drawing.modelId)}
+                                parts={drawing.exploded ? assemblyParts(models, drawing.exploded.assembly) : undefined}
                                 paper={paperMm(projectMetadata.paperSize, projectMetadata.orientation)}
                                 width={width} height={height}
                                 projection={projectMetadata.projection ?? 'first'}
@@ -1264,7 +1300,7 @@ export default function App() {
         <React.Suspense fallback={null}>
           <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme}
             usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
-            onCreateDrawing={handleCreateDrawing} incoming={droppedModel} pixelScale={projectMetadata.pixelScale}
+            onCreateDrawing={handleCreateDrawing} onCreateAssemblyDrawing={handleCreateAssemblyDrawing} incoming={droppedModel} pixelScale={projectMetadata.pixelScale}
             onCreateTemplate={template => { setIsModelsOpen(false); setEditingTemplate(template); setIsEditorOpen(true); }} />
         </React.Suspense>
       )}

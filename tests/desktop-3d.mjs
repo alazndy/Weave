@@ -84,6 +84,36 @@ try {
   await group.getByRole('button', { name: 'Montaj (bütün)' }).waitFor();
   if (await page.getByRole('button', { name: 'Frame~3~Plate', exact: true }).count()) throw new Error('an assembly part was taken as a loose model');
   console.log('assembly ok');
+
+  // The assembly sheet: assembled view, exploded view with a draggable part, balloons and parts list.
+  await group.getByRole('button', { name: 'Montaj çizimi oluştur' }).click();
+  await page.locator('[data-exploded-lines]').waitFor({ timeout: 60_000 });
+  const before = await page.locator('[data-exploded-lines]').getAttribute('d');
+  const hit = await page.locator('[data-part="Plate"]').last().boundingBox();
+  await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2 - 120, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(d => document.querySelector('[data-exploded-lines]')?.getAttribute('d') !== d, before, { timeout: 60_000 });
+  if (await page.locator('[data-balloon]').count() !== 1) throw new Error('equal parts must share one balloon');
+  const sheetPdf = path.join(userData, 'asm.pdf');
+  await app.evaluate(({ session }, target) => session.defaultSession.removeAllListeners('will-download').on('will-download', (_e, item) => item.setSavePath(target)), sheetPdf);
+  await page.getByRole('button', { name: 'PDF' }).click();
+  for (let i = 0; i < 60 && !existsSync(sheetPdf); i++) await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
+  const sheets = await (await import('pdfjs-dist/legacy/build/pdf.mjs')).getDocument({ data: new Uint8Array(readFileSync(sheetPdf)) }).promise;
+  const words = (await (await sheets.getPage(sheets.numPages)).getTextContent()).items.map(i => i.str);
+  // the PDF splits words into runs, so the table is checked as one string
+  if (!words.join('').replace(/\s/g, '').includes('NoParçaAdet1Plate2')) throw new Error('parts list missing: ' + words.join('|'));
+  await page.screenshot({ path: process.env.SHOT_OUT || path.join(userData, 'asm.png') });
+  const sheetDxf = path.join(userData, 'asm.dxf');
+  await app.evaluate(({ session }, target) => session.defaultSession.removeAllListeners('will-download').on('will-download', (_e, item) => item.setSavePath(target)), sheetDxf);
+  await page.getByRole('button', { name: 'DXF' }).click();
+  for (let i = 0; i < 60 && !existsSync(sheetDxf); i++) await page.waitForTimeout(500);
+  await page.waitForTimeout(500);
+  const dxf = readFileSync(sheetDxf, 'utf8');
+  if (!dxf.includes('Plate') || dxf.split('\nLINE\n').length < 20) throw new Error('assembly DXF incomplete');
+  console.log('assembly drawing ok');
   await app.close();
   ok = true;
 } finally {

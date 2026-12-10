@@ -8,7 +8,9 @@ import { angleAt, angleSide, foot, kindFor, offsetFor, towardsArc } from './smar
 import { useTranslation } from 'react-i18next';
 import type { PageDrawing, ProjectModel } from '../types';
 import { useDocumentT } from '../i18nDocument';
-import { useGeometry, useSections } from './useGeometry';
+import { useGeometries, useGeometry, useSections } from './useGeometry';
+import { ExplodedView } from './ExplodedView';
+import type { AssemblyPart } from './exploded';
 import type { DrawingGeometry, SectionGeometry, ViewLines } from './geometry';
 import { arrowDirection, cutAxis, modelPoint, nextLetter, sectionView, type Detail, type FlatView, type Section } from './extraViews';
 import { anchors, axisLines, dimensionGeometry, dimensionLabel, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
@@ -19,6 +21,8 @@ import { project, type P2, type P3, type ViewKind } from './views';
 export interface DrawingSheetProps {
   drawing: PageDrawing;
   model: ProjectModel | undefined;
+  /** The parts of the assembly on an assembly sheet. */
+  parts?: AssemblyPart[];
   paper: [number, number];
   /** Sheet size in canvas pixels. */
   width: number;
@@ -74,11 +78,12 @@ const arrow = ([x, y]: P2, [dx, dy]: P2) =>
   `M${x} ${y}L${x - dx * 2.8 - dy * 0.5} ${y - dy * 2.8 + dx * 0.5}L${x - dx * 2.8 + dy * 0.5} ${y - dy * 2.8 - dx * 0.5}Z`;
 
 export const DrawingSheet: React.FC<DrawingSheetProps> = ({
-  drawing, model, paper, width, height, projection, onChange, onCheckpoint, onProjectionChange,
+  drawing, model, parts, paper, width, height, projection, onChange, onCheckpoint, onProjectionChange,
 }) => {
   const { t } = useTranslation();
   const dt = useDocumentT();
   const { geometry: g, failed } = useGeometry(model);
+  const { geometries, failed: partsFailed } = useGeometries(parts?.map(p => p.model.step) ?? []);
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [mode, setMode] = useState<Mode>(null);
@@ -120,7 +125,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         else if (picked) setPicked(null);
         else { setMode(null); setSelected({}); }
       }
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'd') { setMode('dimension'); setPicked(null); }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !drawing.exploded && e.key.toLowerCase() === 'd') { setMode('dimension'); setPicked(null); }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'n') { setMode('note'); setNoteTip(null); setPicked(null); }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const letter = selected.view && letters.includes(selected.view) ? selected.view : undefined;
@@ -148,8 +153,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   // Runs on whichever drawing page is shown (also during PDF export), so every sheet follows the project settings.
   const key = layoutKey(paper, projection);
   useEffect(() => {
-    if (g && drawing.laidOutFor !== key) onChange(relayout(drawing, g, paper, projection));
-  }, [g, key, drawing.laidOutFor]);
+    if (g && drawing.laidOutFor !== key && (!drawing.exploded || geometries)) onChange(relayout(drawing, g, paper, projection, geometries));
+  }, [g, key, drawing.laidOutFor, !!geometries]);
 
   const toMm = (e: React.PointerEvent): P2 => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
@@ -609,6 +614,10 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         {g && model && (
           <>
             {frames.map(renderFrame)}
+            {drawing.exploded && (
+              <ExplodedView drawing={drawing} parts={parts ?? []} whole={g} geometries={geometries} failed={partsFailed}
+                paper={paper} onChange={onChange} onCheckpoint={onCheckpoint} enabled={!mode} />
+            )}
             {/* with a tool on, clicks go through to the view underneath */}
             <g pointerEvents={mode ? 'none' : undefined}>
               {cuts.map(renderCut)}
@@ -692,7 +701,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             </span>
           )}
           <div className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-border bg-background p-1.5 shadow-lg">
-          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn], ['note', StickyNote]] as const).map(([kind, Icon]) => (
+          {([['dimension', Ruler], ['section', Scissors], ['detail', ZoomIn], ['note', StickyNote]] as const).filter(([kind]) => !drawing.exploded || kind === 'note').map(([kind, Icon]) => (
             <button key={kind} type="button" aria-pressed={mode === kind} className={button(mode === kind)}
               title={kind === 'dimension' ? `${t('drawing.tool.dimension')} (D)` : t(`drawing.tool.${kind}`)}
               onClick={() => { setMode(mode === kind ? null : kind); setPicked(null); setNoteTip(null); }}>
