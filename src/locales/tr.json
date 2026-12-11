@@ -934,5 +934,10 @@
     "browser": "Tarayıcı",
     "pages": "Sayfalar",
     "close": "Paneli gizle"
+  },
+  "crash": {
+    "title": "Bir hata oluştu",
+    "hint": "Çalışmanız otomatik kayıtta duruyor. Yeniden başlatıp Son Projeler listesinden açabilirsiniz.",
+    "reload": "Yeniden başlat"
   }
 }

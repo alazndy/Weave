@@ -11,7 +11,6 @@ import type { ProjectData } from '../types';
 const DB_NAME = 'weave';
 const DB_VERSION = 1;
 const STORE = 'projects';
-const RECENT_LIMIT = 20;
 
 export interface StoredProject {
   id: string;
@@ -58,7 +57,6 @@ export async function saveProject(id: string, data: StoredProject['data']): Prom
     data,
   };
   await run('readwrite', store => store.put(record));
-  await pruneOld();
 }
 
 export function loadProject(id: string): Promise<StoredProject | undefined> {
@@ -74,9 +72,4 @@ export async function listRecentProjects(): Promise<RecentProject[]> {
   return all
     .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-}
-
-async function pruneOld(): Promise<void> {
-  const recent = await listRecentProjects();
-  await Promise.all(recent.slice(RECENT_LIMIT).map(p => deleteProject(p.id)));
 }

@@ -42,6 +42,7 @@ import { useHistory } from './hooks/useHistory';
 import { useAppShortcuts } from './hooks/useAppShortcuts';
 import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
+import { areTemplates, readPages } from './utils/projectFile';
 import { saveProject, loadProject, type RecentProject } from './services/projectStore';
 import i18n, { appLanguage, documentT, type Language } from './i18n';
 import { useTranslation } from 'react-i18next';
@@ -982,20 +983,18 @@ export default function App() {
 
   /** Replaces the open document. Returns false if `data` is not a Weave project. */
   const applyProjectData = (data: any, id: string = crypto.randomUUID()): boolean => {
-      if (!data || !Array.isArray(data.templates)) return false;
-      let nextPages: Page[];
+      if (!data || !Array.isArray(data.templates) || !areTemplates(data.templates)) return false;
+      let rawPages: unknown[];
       if (Array.isArray(data.pages) && data.pages.length > 0) {
-          nextPages = data.pages;
+          rawPages = data.pages;
       } else {
           // Legacy single-page format (or empty project)
           const legacyPage = createNewPage(1, docLanguageOf(data.metadata || {}));
-          legacyPage.instances = data.instances || [];
-          legacyPage.connections = data.connections || [];
-          legacyPage.zones = data.zones || [];
-          legacyPage.textNodes = data.textNodes || [];
-          legacyPage.comments = data.comments || [];
-          nextPages = [legacyPage];
+          const { instances, connections, zones, textNodes, comments } = data;
+          rawPages = [{ ...legacyPage, ...JSON.parse(JSON.stringify({ instances, connections, zones, textNodes, comments })) }];
       }
+      let nextPages = readPages(rawPages);
+      if (!nextPages) return false;
       const nextActive = nextPages.some(p => p.id === data.activePageId) ? data.activePageId : nextPages[0].id;
       nextPages = nextPages.map(p => p.drawing && !isPageDrawing(p.drawing) ? { ...p, drawing: undefined } : p);
       setPages(nextPages);

@@ -934,5 +934,10 @@
     "browser": "Browser",
     "pages": "Pages",
     "close": "Hide panel"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "hint": "Your work is in the autosave. Restart and open it from Recent projects.",
+    "reload": "Restart"
   }
 }

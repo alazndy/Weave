@@ -244,7 +244,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
     if (file.type === 'application/pdf') {
       try {
         const arrayBuffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }) /* CVE-2024-4367: a PDF font can inject code */.promise;
         const page = await pdf.getPage(1);
         const vp = page.getViewport({ scale: 1 });
         const src: PdfSource = { page, w0: vp.width, h0: vp.height };
