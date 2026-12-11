@@ -87,7 +87,7 @@ test.describe('Sol panel – Kütüphane', () => {
     expect(body.id).toBe(CAMERA.id);
   });
 
-  test('kart menüsü: sil onayla şablonu ve cihazlarını kaldırır', async ({ page }) => {
+  test('kart menüsü: sil onayla şablonu kütüphaneden kaldırır, çizimdeki cihaz kalır', async ({ page }) => {
     autoDialogs(page);
     await openApp(page);
     await card(page, CAMERA.name).click();
@@ -96,7 +96,7 @@ test.describe('Sol panel – Kütüphane', () => {
     await card(page, CAMERA.name).getByRole('button').click();
     await page.getByRole('menuitem', { name: 'Sil' }).click();
     await expect(card(page, CAMERA.name)).toBeHidden();
-    await expect(nodes(page)).toHaveCount(0);
+    await expect(nodes(page)).toHaveCount(1);
   });
 
   test('kütüphaneyi indir JSON dosyası verir', async ({ page }) => {

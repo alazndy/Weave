@@ -8,7 +8,7 @@ import {
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor
+  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor, PackagePlus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,7 @@ interface LeftSidebarProps {
   setEditingTemplate: (t: ProductTemplate | null) => void;
   addToCanvas: (id: string) => void;
   handleDeleteTemplate: (id: string) => void;
+  onAddProjectParts: () => void;
   projectInputRef: React.RefObject<HTMLInputElement | null>;
   libraryInputRef: React.RefObject<HTMLInputElement | null>;
 
@@ -71,6 +72,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   setEditingTemplate,
   addToCanvas,
   handleDeleteTemplate,
+  onAddProjectParts,
   projectInputRef,
   libraryInputRef,
   libraries = [],
@@ -467,6 +469,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                         {/* Export & Integrations */}
                         <div className="space-y-2">
                             <Label className="text-xs uppercase text-muted-foreground font-bold">{t('left.exports')}</Label>
+                            <Button onClick={onAddProjectParts} variant="ghost" className="w-full justify-start h-8 text-xs">
+                                <PackagePlus className="mr-2 h-3.5 w-3.5" /> {t('left.addProjectParts')}
+                            </Button>
                             {onExportBOM && (
                                 <Button onClick={onExportBOM} variant="ghost" className="w-full justify-start h-8 text-orange-700 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30">
                                     <FileUp className="mr-2 h-3.5 w-3.5" /> {t('left.exportBom')}

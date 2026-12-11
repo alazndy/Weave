@@ -389,6 +389,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                                     size="icon" 
                                                     className="h-8 w-8 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                                                     onClick={() => handleRemovePortFromInstance(selectedTemplate.id, port.id)}
+                                                    aria-label={t('right.removePort')} title={t('right.removePort')}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>

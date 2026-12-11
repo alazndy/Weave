@@ -668,7 +668,8 @@
     "currentLibrary": "Current Library",
     "noComponents": "No components found",
     "noBlocks": "No saved blocks",
-    "confirmDelete": "Delete this item?"
+    "confirmDelete": "Delete this item?",
+    "addProjectParts": "Add project parts to my library"
   },
   "right": {
     "layers": "Layers",
@@ -705,7 +706,8 @@
     "connections": "Connections ({{total}})",
     "annotations": "Annotations ({{total}})",
     "unknownDevice": "Unknown Device",
-    "empty": "(Empty)"
+    "empty": "(Empty)",
+    "removePort": "Remove port"
   },
   "editor": {
     "productName": "Product Name",

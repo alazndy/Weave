@@ -42,6 +42,7 @@ import { useHistory } from './hooks/useHistory';
 import { useAppShortcuts } from './hooks/useAppShortcuts';
 import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
+import { missingFrom, usedParts } from './utils/projectParts';
 import { areTemplates, readPages } from './utils/projectFile';
 import { saveProject, loadProject, type RecentProject } from './services/projectStore';
 import i18n, { appLanguage, documentT, type Language } from './i18n';
@@ -118,6 +119,14 @@ export default function App() {
     handleSwitchLibrary,
     libraryError
   } = useLibraryManager();
+  // The project keeps its own copy of every part it uses; `templates` is the library.
+  const [projectParts, setProjectParts] = useState<ProductTemplate[]>([]);
+  /** Applies the same change to a part in the project and in the library, wherever it exists. */
+  const updatePart = (id: string, change: (t: ProductTemplate) => ProductTemplate) => {
+      const apply = (list: ProductTemplate[]) => list.some(t => t.id === id) ? list.map(t => t.id === id ? change(t) : t) : list;
+      setProjectParts(apply);
+      setTemplates(apply);
+  };
 
   const {
       saveCheckpoint: saveHistoryCheckpoint,
@@ -304,44 +313,49 @@ export default function App() {
 
   const performCheckpoint = useCallback(() => {
     saveHistoryCheckpoint({
-      pages, activePageId, templates, metadata: projectMetadata
+      pages, activePageId, templates: projectParts, metadata: projectMetadata
     });
-  }, [saveHistoryCheckpoint, pages, activePageId, templates, projectMetadata]);
+  }, [saveHistoryCheckpoint, pages, activePageId, projectParts, projectMetadata]);
 
   const handleUndo = useCallback(() => {
-    const currentState = { pages, activePageId, templates, metadata: projectMetadata };
+    const currentState = { pages, activePageId, templates: projectParts, metadata: projectMetadata };
     const restoredState = undo(currentState);
     if (restoredState) {
         setPages(restoredState.pages);
         setActivePageId(restoredState.activePageId);
-        setTemplates(restoredState.templates);
+        setProjectParts(restoredState.templates);
         if (restoredState.metadata) setProjectMetadata(restoredState.metadata);
     }
-  }, [undo, pages, activePageId, templates, projectMetadata, setTemplates]);
+  }, [undo, pages, activePageId, projectParts, projectMetadata]);
 
   const handleRedo = useCallback(() => {
-    const currentState = { pages, activePageId, templates, metadata: projectMetadata };
+    const currentState = { pages, activePageId, templates: projectParts, metadata: projectMetadata };
     const restoredState = redo(currentState);
     if (restoredState) {
         setPages(restoredState.pages);
         setActivePageId(restoredState.activePageId);
-        setTemplates(restoredState.templates);
+        setProjectParts(restoredState.templates);
         if (restoredState.metadata) setProjectMetadata(restoredState.metadata);
     }
-  }, [redo, pages, activePageId, templates, projectMetadata, setTemplates]);
+  }, [redo, pages, activePageId, projectParts, projectMetadata]);
 
   const handleRestoreHistoryState = (state: HistoryState) => {
       performCheckpoint();
       setPages(state.pages);
       setActivePageId(state.activePageId);
-      setTemplates(state.templates);
+      setProjectParts(state.templates);
       if (state.metadata) setProjectMetadata(state.metadata);
   };
 
   const handleCreateSnapshot = (name: string) => {
-      const currentState = { pages, activePageId, templates, metadata: projectMetadata };
+      const currentState = { pages, activePageId, templates: projectParts, metadata: projectMetadata };
       createSnapshot(name, currentState);
   };
+
+  useEffect(() => {
+      const added = missingFrom(projectParts, usedParts(pages, templates));
+      if (added.length > 0) setProjectParts(prev => [...prev, ...missingFrom(prev, added)]);
+  }, [pages, projectParts, templates]);
 
   const inbox = useInbox(showWelcome ? null : projectId, setModels, id => pages.some(p => p.drawing?.modelId === id));
 
@@ -352,12 +366,12 @@ export default function App() {
   useEffect(() => {
       if (showWelcome) return;
       const timer = setTimeout(() => {
-          saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates, pages, activePageId, models })
+          saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates: usedParts(pages, projectParts), pages, activePageId, models })
               .then(() => { setAutosaveError(false); inbox.saved(projectId, models); })
               .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); });
       }, AUTOSAVE_DELAY_MS);
       return () => clearTimeout(timer);
-  }, [showWelcome, projectId, projectMetadata, templates, pages, activePageId, models]);
+  }, [showWelcome, projectId, projectMetadata, projectParts, pages, activePageId, models]);
 
   const handleSelectIds = (ids: string[], multi: boolean) => {
       if (multi) {
@@ -412,7 +426,7 @@ export default function App() {
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       
       instances.forEach(i => { if(selectedIds.has(i.id)) { 
-          const t = templates.find(temp => temp.id === i.templateId);
+          const t = projectParts.find(temp => temp.id === i.templateId);
           const w = i.width || t?.width || 100;
           const h = i.height || t?.height || 100;
           minX = Math.min(minX, i.x); minY = Math.min(minY, i.y);
@@ -432,7 +446,7 @@ export default function App() {
       }});
 
       // Include connections in bounds
-      const wiring = withJunctions(instances, templates, activePage.junctions);
+      const wiring = withJunctions(instances, projectParts, activePage.junctions);
       connections.forEach(conn => {
           if (selectedIds.has(conn.fromInstanceId) && selectedIds.has(conn.toInstanceId)) {
               const fromInst = wiring.instances.find(i => i.id === conn.fromInstanceId);
@@ -514,8 +528,8 @@ export default function App() {
 
   const handleAutoRoute = () => {
       performCheckpoint();
-      const obstacles = instances.map(inst => getInstanceRect(inst, templates));
-      const wiring = withJunctions(instances, templates, activePage.junctions);
+      const obstacles = instances.map(inst => getInstanceRect(inst, projectParts));
+      const wiring = withJunctions(instances, projectParts, activePage.junctions);
 
       const newConnections = connections.map(conn => {
           const fromInst = wiring.instances.find(i => i.id === conn.fromInstanceId);
@@ -564,26 +578,13 @@ export default function App() {
 
 
   const handleDeleteTemplate = (templateId: string) => {
-      performCheckpoint();
-      setPages(prevPages => prevPages.map(page => {
-           const instancesToRemove = page.instances.filter(i => i.templateId === templateId).map(i => i.id);
-           const instancesToRemoveSet = new Set(instancesToRemove);
-           const connections = page.connections.filter(c => !instancesToRemoveSet.has(c.fromInstanceId) && !instancesToRemoveSet.has(c.toInstanceId));
-           return {
-               ...page,
-               instances: page.instances.filter(i => i.templateId !== templateId),
-               connections,
-               junctions: page.junctions && pruneJunctions(page.junctions, connections)
-           }
-      }));
       setTemplates(prev => prev.filter(t => t.id !== templateId));
-      setSelectedIds(new Set()); 
   };
 
   const handleSaveTemplate = (template: ProductTemplate) => {
     performCheckpoint();
-    if (editingTemplate && templates.some(t => t.id === template.id)) {
-        setTemplates(prev => prev.map(t => t.id === template.id ? template : t));
+    if (editingTemplate && [...templates, ...projectParts].some(t => t.id === template.id)) {
+        updatePart(template.id, () => template);
         setPages(prevPages => prevPages.map(page => ({
             ...page,
             instances: page.instances.map(inst => inst.templateId === template.id ? { ...inst, width: template.width, height: template.height } : inst)
@@ -596,7 +597,7 @@ export default function App() {
   };
   
   const handleEditTemplate = (templateId: string) => {
-      const template = templates.find(t => t.id === templateId);
+      const template = projectParts.find(t => t.id === templateId);
       if (template) { setEditingTemplate(template); setIsEditorOpen(true); }
   };
   
@@ -634,13 +635,17 @@ export default function App() {
       setProjectMetadata(prev => ({ ...prev, externalParts: [...(prev.externalParts || []), ...parts] }));
   };
 
+  /** A port edited on the sheet: only that port changes in the library copy. */
   const handleTemplateUpdate = (updatedTemplate: ProductTemplate) => {
-    setTemplates(prev => prev.map(t => t.id === updatedTemplate.id ? updatedTemplate : t));
+    const before = projectParts.find(t => t.id === updatedTemplate.id)?.ports ?? [];
+    const changed = new Map(updatedTemplate.ports.filter(p => !before.includes(p)).map(p => [p.id, p]));
+    setProjectParts(prev => prev.map(t => t.id === updatedTemplate.id ? updatedTemplate : t));
+    setTemplates(prev => prev.map(t => t.id === updatedTemplate.id ? { ...t, ports: t.ports.map(p => changed.get(p.id) ?? p) } : t));
   };
 
   const addToCanvas = (templateId: string, position?: { x: number, y: number }) => {
     performCheckpoint();
-    const template = templates.find(t => t.id === templateId);
+    const template = projectParts.find(t => t.id === templateId) ?? templates.find(t => t.id === templateId);
     if (template) {
       const newInstance: ProductInstance = {
         id: crypto.randomUUID(),
@@ -657,7 +662,7 @@ export default function App() {
 
   const handleRemovePortFromInstance = (templateId: string, portId: string) => {
       performCheckpoint();
-      setTemplates(prev => prev.map(t => { if (t.id === templateId) return { ...t, ports: t.ports.filter(p => p.id !== portId) }; return t; }));
+      updatePart(templateId, t => ({ ...t, ports: t.ports.filter(p => p.id !== portId) }));
       setConnections(prev => prev.filter(c => c.fromPortId !== portId && c.toPortId !== portId));
   };
   
@@ -680,7 +685,7 @@ export default function App() {
       setPages(prevPages => prevPages.map(page => ({
           ...page,
           instances: page.instances.map(inst => {
-            const temp = templates.find(t => t.id === inst.templateId);
+            const temp = projectParts.find(t => t.id === inst.templateId);
             if (temp && temp.physicalWidth && temp.physicalWidth > 0) {
                 const newWidth = temp.physicalWidth * newPixelScale;
                 const aspectRatio = temp.width / temp.height;
@@ -690,22 +695,23 @@ export default function App() {
           })
       })));
       
-      const updatedTemplates = templates.map(temp => {
+      const rescale = (temp: ProductTemplate) => {
           if (temp.physicalWidth && temp.physicalWidth > 0) {
                const newWidth = temp.physicalWidth * newPixelScale;
                const aspectRatio = temp.width / temp.height;
                const newHeight = newWidth / aspectRatio;
                return { ...temp, width: newWidth, height: newHeight };
           } return temp;
-      });
-      setTemplates(updatedTemplates);
+      };
+      setProjectParts(prev => prev.map(rescale));
+      setTemplates(prev => prev.map(rescale));
   };
 
   const runAnalysis = async () => {
     setIsAnalyzing(true);
     setAnalysisResult(null);
     try {
-      setAnalysisResult(await analyzeSchematic(appSettings.geminiApiKey, instances, connections, templates, activePage.junctions));
+      setAnalysisResult(await analyzeSchematic(appSettings.geminiApiKey, instances, connections, projectParts, activePage.junctions));
     } finally {
       setIsAnalyzing(false);
     }
@@ -952,7 +958,7 @@ export default function App() {
   };
 
   const handleSaveProject = () => {
-      const projectData = { version: '2.0', timestamp: new Date().toISOString(), metadata: projectMetadata, templates, pages, activePageId, models };
+      const projectData = { version: '2.0', timestamp: new Date().toISOString(), metadata: projectMetadata, templates: usedParts(pages, projectParts), pages, activePageId, models };
       // Blob instead of a data: URI — embedded product images easily exceed URL length limits.
       const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
       downloadBlob(blob, `${fileSafeDocNo(projectMetadata, 1) || 'Project'}.weave`);
@@ -1000,16 +1006,7 @@ export default function App() {
       setPages(nextPages);
       setActivePageId(nextActive);
       setModels(Array.isArray(data.models) ? data.models.filter(isProjectModel) : []);
-      // `templates` is also the active library (persisted by useLibraryManager):
-      // merge the project's templates in instead of replacing the library.
-      const incoming: ProductTemplate[] = data.templates;
-      if (incoming.length > 0) {
-          setTemplates(prev => {
-              const byId = new Map(prev.map(t => [t.id, t]));
-              incoming.forEach(t => byId.set(t.id, t));
-              return Array.from(byId.values());
-          });
-      }
+      setProjectParts(data.templates);
       const stored = data.metadata || {};
       setProjectMetadata({ ...createMetadata(docLanguageOf(stored)), ...stored });
       setProjectId(id);
@@ -1186,9 +1183,10 @@ export default function App() {
                 onCreateLibrary={handleCreateLibrary}
                 onDeleteLibrary={handleDeleteLibrary}
                 onRenameLibrary={handleRenameLibrary}
+                onAddProjectParts={() => setTemplates(prev => [...prev, ...missingFrom(prev, usedParts(pages, projectParts))])}
                 onNumberBySpace={() => { performCheckpoint(); const m = numberBySpace(instances); setInstances(prev => prev.map(i => m.has(i.id) ? { ...i, number: m.get(i.id) } : i)); }}
                 onResetNumbers={() => { performCheckpoint(); setInstances(prev => prev.map(i => i.number ? { ...i, number: undefined } : i)); }}
-                onExportBOM={() => exportBOM(activePage.instances, templates, projectMetadata.projectName, projectMetadata.externalParts, docLanguageOf(projectMetadata))}
+                onExportBOM={() => exportBOM(activePage.instances, projectParts, projectMetadata.projectName, projectMetadata.externalParts, docLanguageOf(projectMetadata))}
                 onSingleExport={(template) => {
                     const blob = new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' });
                     downloadBlob(blob, `${template.name.replace(/\s/g, '_')}.json`);
@@ -1201,7 +1199,7 @@ export default function App() {
                {isGridView ? (
                    <PageGrid 
                         pages={pages}
-                        templates={templates}
+                        templates={projectParts}
                         activePageId={activePageId}
                         onSwitchPage={(id) => { setActivePageId(id); setIsGridView(false); }}
                         onRemovePage={handleRemovePage}
@@ -1213,7 +1211,7 @@ export default function App() {
                    <Canvas 
                         instances={instances}
                         connections={connections}
-                        templates={templates}
+                        templates={projectParts}
                         projectMetadata={drawing ? { ...projectMetadata, scale: scaleLabel(drawing.scale), technicalNotes: drawing.notes ?? '', drawingName: projectMetadata.drawingName || models.find(m => m.id === drawing.modelId)?.name || '' } : projectMetadata}
                         zones={zones}
                         textNodes={textNodes}
@@ -1288,7 +1286,7 @@ export default function App() {
                   {!drawing && <RightSidebar part="layers"
                       selectedIds={selectedIds}
                       instances={instances}
-                      templates={templates}
+                      templates={projectParts}
                       handleDeleteSelected={handleDeleteSelected}
                       setSelectedIds={setSelectedIds}
                       handleCopyInstance={handleCopyInstance}
@@ -1307,7 +1305,7 @@ export default function App() {
                   <RightSidebar part="properties"
                       selectedIds={selectedIds}
                       instances={instances}
-                      templates={templates}
+                      templates={projectParts}
                       handleDeleteSelected={handleDeleteSelected}
                       setSelectedIds={setSelectedIds}
                       handleCopyInstance={handleCopyInstance}
@@ -1360,8 +1358,7 @@ export default function App() {
         setProjectMetadata={applyProjectSettings}
         appSettings={appSettings}
         setAppSettings={setAppSettings}
-        templates={templates}
-        setTemplates={setTemplates}
+        templates={projectParts}
         pages={pages}
         activePageId={activePageId}
         pastStates={pastStates}

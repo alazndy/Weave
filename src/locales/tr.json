@@ -668,7 +668,8 @@
     "currentLibrary": "Geçerli Kütüphane",
     "noComponents": "Bileşen yok",
     "noBlocks": "Kayıtlı blok yok",
-    "confirmDelete": "Silmek istediğinize emin misiniz?"
+    "confirmDelete": "Silmek istediğinize emin misiniz?",
+    "addProjectParts": "Projedeki parçaları kütüphaneme ekle"
   },
   "right": {
     "layers": "Katmanlar",
@@ -705,7 +706,8 @@
     "connections": "Bağlantılar ({{total}})",
     "annotations": "Ek Açıklamalar ({{total}})",
     "unknownDevice": "Bilinmeyen Cihaz",
-    "empty": "(Boş)"
+    "empty": "(Boş)",
+    "removePort": "Portu sil"
   },
   "editor": {
     "productName": "Ürün Adı",

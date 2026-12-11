@@ -30,7 +30,6 @@ interface ModalManagerProps {
   appSettings: AppSettings;
   setAppSettings: (settings: AppSettings) => void;
   templates: ProductTemplate[];
-  setTemplates: React.Dispatch<React.SetStateAction<ProductTemplate[]>>;
   pages: Page[];
   activePageId: string;
   
@@ -84,7 +83,6 @@ export const ModalManager: React.FC<ModalManagerProps> = ({
   appSettings,
   setAppSettings,
   templates,
-  setTemplates,
   pages,
   activePageId,
   
