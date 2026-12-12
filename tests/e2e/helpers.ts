@@ -101,8 +101,11 @@ export async function wirePair(page: Page, camera: Locator, monitor: Locator) {
 /** Zooms out until the whole sheet, with its title block, is on screen. */
 export const fitPage = (page: Page) => page.getByTitle(/Ekrana Sığdır|Fit to screen/).click();
 
-/** Opens a tab of the library panel. */
-export const leftTab = (page: Page, name: 'Kütüphane' | 'Proje') => page.getByRole('tab', { name }).first().click();
+/** Shows the library or project panel with its app bar button. */
+export async function leftTab(page: Page, name: 'Kütüphane' | 'Proje') {
+  const button = page.getByRole('banner').getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+}
 
 /** Waits for the autosave debounce to flush. */
 export const flushAutosave = (page: Page) => page.waitForTimeout(2200);

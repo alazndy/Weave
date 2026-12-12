@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Undo2, Redo2, Sparkles, Route, Trash2, Printer,
+  Undo2, Redo2, Sparkles, Route, Trash2, ImageDown,
   Moon, Sun, HelpCircle, TableProperties, History,
   Group, Ungroup, PackagePlus, FileText, Box, ChevronDown, LayoutGrid, FolderOpen, Settings,
 } from 'lucide-react';
@@ -109,13 +109,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             {!drawing && <RibbonButton icon={Sparkles} text={t('ribbon.ai')} label={t('aiAnalysis')} onClick={runAnalysis} disabled={isAnalyzing} />}
             {openPinout && !drawing && <RibbonButton icon={TableProperties} text={t('ribbon.pinMap')} label={t('pinMap')} onClick={openPinout} />}
             {openHistory && <RibbonButton icon={History} text={t('history')} onClick={openHistory} />}
-            {openModels && <RibbonButton icon={Box} text={t('ribbon.models')} label={t('models3d.title')} onClick={openModels} />}
           </RibbonGroup>
+          {openModels && (
+            <RibbonGroup name={t('ribbon.model')} order={GROUP.models}>
+              <RibbonButton icon={Box} text={t('ribbon.models')} label={t('models3d.title')} onClick={openModels} />
+            </RibbonGroup>
+          )}
           <RibbonGroup name={t('ribbon.output')} order={GROUP.output}>
             {handleExportPdf && (
               <RibbonButton icon={FileText} text={pdfBusy ? 'PDF…' : 'PDF'} label={t('toolbar.exportPdf')} onClick={handleExportPdf} disabled={pdfBusy} />
             )}
-            <RibbonButton icon={Printer} text={t('ribbon.image')} label={t('save')} title={t('exportImage')} onClick={handleExportImage} />
+            <RibbonButton icon={ImageDown} text={t('ribbon.image')} label={t('exportImage')} title={t('exportImage')} onClick={handleExportImage} />
           </RibbonGroup>
         </div>
       )}

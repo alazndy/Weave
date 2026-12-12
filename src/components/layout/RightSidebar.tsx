@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, connectorLabel } from '../../types';
-import { X, Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
+import { Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 // shadcn/ui components
@@ -221,9 +221,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                         <p className="font-bold text-primary">{t('right.itemsSelected', { total: selectedIds.size })}</p>
                                         <p className="text-xs text-muted-foreground">{t('right.useActions')}</p>
                                     </div>
-                                    <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())} aria-label={t('right.clearSelection')}>
-                                        <X className="h-4 w-4" />
-                                    </Button>
                                 </CardContent>
                             </Card>
                             <Button 
@@ -241,9 +238,6 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                 <CardHeader className="p-4 pb-2">
                                     <div className="flex justify-between items-start">
                                         <CardTitle className="text-base font-bold">{selectedTemplate.name}</CardTitle>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2" onClick={() => setSelectedIds(new Set())} aria-label={t('right.clearSelection')}>
-                                            <X className="h-3 w-3" />
-                                        </Button>
                                     </div>
                                     <div className="flex gap-2 mt-1">
                                          <Badge variant="outline" className="text-[10px] font-mono">{selectedTemplate.modelNumber || t('right.noModel')}</Badge>

@@ -148,8 +148,6 @@ export default function App() {
   });
   useEffect(() => { localStorage.setItem('weave.panel', panel ?? ''); }, [panel]);
   const [propertiesSlot, setPropertiesSlot] = useState<HTMLElement | null>(null);
-  /** The selection whose properties card the user closed. */
-  const [dismissed, setDismissed] = useState<Set<string> | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [activeTool, setActiveTool] = useState<ActiveTool>('cursor'); 
 
@@ -363,12 +361,15 @@ export default function App() {
   // Skipped until the user leaves the welcome screen so an untouched blank
   // project never shows up in the recent list.
   const [autosaveError, setAutosaveError] = useState(false);
+  const saveNow = () => saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates: usedParts(pages, projectParts), pages, activePageId, models })
+      .then(() => { setAutosaveError(false); inbox.saved(projectId, models); return true; })
+      .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); return false; });
+  // leaving cancels the pending autosave, so save first; stay if that fails
+  const showProjects = async () => { if (await saveNow()) setShowWelcome(true); };
   useEffect(() => {
       if (showWelcome) return;
       const timer = setTimeout(() => {
-          saveProject(projectId, { version: '2.0', metadata: projectMetadata, templates: usedParts(pages, projectParts), pages, activePageId, models })
-              .then(() => { setAutosaveError(false); inbox.saved(projectId, models); })
-              .catch(err => { console.error('Autosave failed', err); setAutosaveError(true); });
+          void saveNow();
       }, AUTOSAVE_DELAY_MS);
       return () => clearTimeout(timer);
   }, [showWelcome, projectId, projectMetadata, projectParts, pages, activePageId, models]);
@@ -1183,6 +1184,7 @@ export default function App() {
                 onCreateLibrary={handleCreateLibrary}
                 onDeleteLibrary={handleDeleteLibrary}
                 onRenameLibrary={handleRenameLibrary}
+                onShowProjects={showProjects}
                 onAddProjectParts={() => setTemplates(prev => [...prev, ...missingFrom(prev, usedParts(pages, projectParts))])}
                 onNumberBySpace={() => { performCheckpoint(); const m = numberBySpace(instances); setInstances(prev => prev.map(i => m.has(i.id) ? { ...i, number: m.get(i.id) } : i)); }}
                 onResetNumbers={() => { performCheckpoint(); setInstances(prev => prev.map(i => i.number ? { ...i, number: undefined } : i)); }}
@@ -1300,8 +1302,8 @@ export default function App() {
                       handleUpdateItem={handleUpdateItem} />}
               </BrowserCard>
           )}
-          {!isGridView && !drawing && selectedIds !== dismissed && (selectedIds.size > 1 || instances.some(i => selectedIds.has(i.id))) && (
-              <PropertiesCard onClose={() => setDismissed(selectedIds)}>
+          {!isGridView && !drawing && (selectedIds.size > 1 || instances.some(i => selectedIds.has(i.id))) && (
+              <PropertiesCard onClose={() => setSelectedIds(new Set())}>
                   <RightSidebar part="properties"
                       selectedIds={selectedIds}
                       instances={instances}

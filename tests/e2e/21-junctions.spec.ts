@@ -128,7 +128,7 @@ test.describe('Birleşme noktası', () => {
     await page.getByRole('button', { name: 'Kapat' }).click();
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     const file = Buffer.concat(await (await (await download).createReadStream()).toArray());
     await page.getByRole('button', { name: 'Sahneyi Temizle' }).click();
     await page.getByRole('button', { name: /Onayla|Sil|Evet|Temizle/ }).last().click();

@@ -12,7 +12,7 @@ const openFile = async (page: Page, project: unknown) => {
 const saved = async (page: Page) => {
   await leftTab(page, 'Proje');
   const download = page.waitForEvent('download');
-  await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+  await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
   return JSON.parse(readFileSync(await (await download).path(), 'utf8')) as { templates: { id: string }[] };
 };
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, trackErrors, autoDialogs, undoBtn, dropTemplate, nodes, CAMERA } from './helpers';
+import { leftTab, openApp, trackErrors, autoDialogs, undoBtn, dropTemplate, nodes, CAMERA } from './helpers';
 
 const plate = { name: 'plate.step', mimeType: 'application/step', buffer: readFileSync('tests/fixtures/plate.step') };
 const views = (page: Page) => page.locator('[data-view]');
@@ -79,9 +79,9 @@ test.describe('Teknik çizim', () => {
 
 test.describe('Teknik çizim güvenliği', () => {
   const saveProject = async (page: Page) => {
-    await page.getByRole('tab', { name: 'Proje' }).click();
+    await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     return JSON.parse(Buffer.concat(await (await (await download).createReadStream()).toArray()).toString('utf8'));
   };
   const openProject = (page: Page, project: unknown) =>
@@ -128,7 +128,7 @@ test('çizim sayfasının notu şema notlarının üzerine yazmaz', async ({ pag
 
 test('kağıt dikeye dönünce görünüşler kağıtta kalır', async ({ page }) => {
   await createDrawing(page);
-  await page.getByRole('tab', { name: 'Proje' }).click();
+  await leftTab(page, 'Proje');
   await page.getByRole('button', { name: 'Dikey', exact: true }).click();
   await expect.poll(async () => {
     const sheet = (await page.locator('[data-paper]').boundingBox())!;

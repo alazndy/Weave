@@ -8,7 +8,7 @@ import {
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor, PackagePlus
+  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor, PackagePlus, LayoutList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -40,6 +39,7 @@ interface LeftSidebarProps {
   addToCanvas: (id: string) => void;
   handleDeleteTemplate: (id: string) => void;
   onAddProjectParts: () => void;
+  onShowProjects: () => void;
   projectInputRef: React.RefObject<HTMLInputElement | null>;
   libraryInputRef: React.RefObject<HTMLInputElement | null>;
 
@@ -73,6 +73,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   addToCanvas,
   handleDeleteTemplate,
   onAddProjectParts,
+  onShowProjects,
   projectInputRef,
   libraryInputRef,
   libraries = [],
@@ -204,7 +205,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <Cable className="w-5 h-5 text-primary" />
             </div>
             <h1 className="font-bold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-                {t('sidebar.appName')}
+                {t(panel === 'project' ? 'left.project' : 'left.library')}
             </h1>
           </div>
           <Button variant="ghost" size="icon" onClick={() => onPanel(null)} className="h-8 w-8" aria-label={t('panels.close')}>
@@ -212,16 +213,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </Button>
         </div>
 
-        <Tabs value={panel ?? 'library'} onValueChange={v => onPanel(v as 'library' | 'project')} className="flex-1 flex flex-col overflow-hidden">
-            <div className="px-4 pt-2">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="library">{t('left.library')}</TabsTrigger>
-                    <TabsTrigger value="project">{t('left.project')}</TabsTrigger>
-                </TabsList>
-            </div>
-
-            {/* --- LIBRARY TAB --- */}
-            <TabsContent value="library" className="flex-1 flex flex-col overflow-hidden mt-0">
+        <div data-testid="side-panel" className="flex-1 flex flex-col overflow-hidden">
+            {panel !== 'project' && <div className="flex-1 flex flex-col overflow-hidden">
                 
                 {/* Library Selector */}
                 <div className="px-4 py-3 space-y-3 border-b border-border bg-muted/5">
@@ -377,16 +370,19 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     
                     <input type="file" ref={libraryInputRef} onChange={handleImportLibrary} accept=".json" className="hidden" />
                 </div>
-            </TabsContent>
+            </div>}
 
             {/* --- PROJECT TAB --- */}
-            <TabsContent value="project" className="flex-1 flex flex-col overflow-hidden mt-0">
+            {panel === 'project' && <div className="flex-1 flex flex-col overflow-hidden">
                 <ScrollArea className="flex-1 px-4 py-4">
                     <div className="space-y-6">
                         
                         {/* File Actions */}
                         <div className="space-y-2">
                             <Label className="text-xs uppercase text-muted-foreground font-bold">{t('left.projectFile')}</Label>
+                            <Button onClick={onShowProjects} variant="outline" className="w-full h-9 justify-start" size="sm">
+                                <LayoutList className="mr-2 h-3.5 w-3.5" /> {t('left.projects')}
+                            </Button>
                             <div className="grid grid-cols-2 gap-2">
                                 <Button onClick={handleSaveProject} variant="outline" className="h-9 justify-start" size="sm">
                                     <Save className="mr-2 h-3.5 w-3.5" /> {t('left.save')}
@@ -481,8 +477,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
                     </div>
                 </ScrollArea>
-            </TabsContent>
-        </Tabs>
+            </div>}
+        </div>
 
     </div>
     </>

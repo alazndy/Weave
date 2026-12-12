@@ -49,7 +49,7 @@ test.describe('Proje sekmesi', () => {
     await placePair(page);
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.weave$/);
     const project = JSON.parse(await readDownload(file));
@@ -73,7 +73,7 @@ test.describe('Proje sekmesi', () => {
     await placePair(page);
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     const saved = await readDownload(await download);
 
     await page.getByRole('button', { name: 'Sahneyi Temizle' }).click();

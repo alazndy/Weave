@@ -14,7 +14,7 @@ export function InRibbon({ children }: { children: React.ReactNode }) {
 }
 
 // groups come from three components; `order` puts them in one row in this order
-export const GROUP = { create: 1, dimension: 2, view: 3, modify: 4, check: 5, sheet: 6, output: 7 } as const;
+export const GROUP = { create: 1, dimension: 2, view: 3, modify: 4, check: 5, models: 6, sheet: 7, output: 8 } as const;
 
 export const RibbonGroup = ({ name, order, children }: { name: string; order: number; children: React.ReactNode }) => (
   <div role="group" aria-label={name} style={{ order }} className="flex shrink-0 flex-col items-center justify-between border-r border-border px-1.5 py-1">

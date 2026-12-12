@@ -116,7 +116,7 @@ test.describe('Port detay kartı', () => {
     await addCard(page);
     await leftTab(page, 'Proje');
     const download = page.waitForEvent('download');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     const stream = await (await download).createReadStream();
     const chunks: Buffer[] = [];
     for await (const c of stream) chunks.push(c as Buffer);

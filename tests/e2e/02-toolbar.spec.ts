@@ -134,7 +134,7 @@ test.describe('Üst araç çubuğu', () => {
     await openApp(page);
     await dropTemplate(page, CAMERA.id, 450, 300);
     const download = page.waitForEvent('download', { timeout: 20000 });
-    await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByRole('button', { name: 'Görüntü Dışa Aktar' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.png$/);
   });

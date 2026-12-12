@@ -214,7 +214,7 @@ test.describe('Cihazlar', () => {
     await openApp(page);
     const { camera, monitor } = await placePair(page);
     await camera.click();
-    await properties(page).getByRole('button', { name: 'Paneli gizle' }).click();
+    await properties(page).getByRole('button', { name: 'Seçimi temizle' }).click();
     await expect(properties(page)).toHaveCount(0);
     await monitor.click();
     await expect(properties(page)).toContainText(MONITOR.name);

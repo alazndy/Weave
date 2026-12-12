@@ -19,7 +19,6 @@
     "edit": "Edit",
     "delete": "Delete",
     "block": "BLOCK",
-    "appName": "Weave",
     "save": "Save",
     "open": "Open",
     "library": "Library",
@@ -669,7 +668,8 @@
     "noComponents": "No components found",
     "noBlocks": "No saved blocks",
     "confirmDelete": "Delete this item?",
-    "addProjectParts": "Add project parts to my library"
+    "addProjectParts": "Add project parts to my library",
+    "projects": "New / recent projects"
   },
   "right": {
     "layers": "Layers",
@@ -930,7 +930,8 @@
     "pinMap": "Pin map",
     "models": "3D",
     "image": "Image",
-    "cad": "CAD"
+    "cad": "CAD",
+    "model": "Model"
   },
   "panels": {
     "browser": "Browser",

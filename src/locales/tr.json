@@ -19,7 +19,6 @@
     "edit": "Düzenle",
     "delete": "Sil",
     "block": "BLOK",
-    "appName": "Weave",
     "save": "Kaydet",
     "open": "Aç",
     "library": "Kütüphane",
@@ -669,7 +668,8 @@
     "noComponents": "Bileşen yok",
     "noBlocks": "Kayıtlı blok yok",
     "confirmDelete": "Silmek istediğinize emin misiniz?",
-    "addProjectParts": "Projedeki parçaları kütüphaneme ekle"
+    "addProjectParts": "Projedeki parçaları kütüphaneme ekle",
+    "projects": "Yeni / son projeler"
   },
   "right": {
     "layers": "Katmanlar",
@@ -930,7 +930,8 @@
     "pinMap": "Pin tablosu",
     "models": "3D",
     "image": "Görsel",
-    "cad": "CAD"
+    "cad": "CAD",
+    "model": "Model"
   },
   "panels": {
     "browser": "Tarayıcı",

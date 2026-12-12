@@ -49,7 +49,7 @@ test.describe('Sol panel – Kütüphane', () => {
     await page.getByRole('button', { name: 'Kütüphaneyi yeniden adlandır' }).click();
     const input = page.getByRole('textbox').first();
     await input.fill('Yeni Ad');
-    await page.getByRole('tabpanel').getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await page.getByTestId('side-panel').getByRole('button', { name: 'Kaydet', exact: true }).click();
     await expect(page.getByRole('combobox')).toContainText('Yeni Ad');
   });
 

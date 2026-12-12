@@ -51,7 +51,7 @@ export const PropertiesCard = ({ onClose, children }: { onClose: () => void; chi
     <section data-testid="properties" className={cn(CARD, 'right-3 top-3 max-h-[75%] w-80')}>
       <header className="flex items-center justify-between border-b border-border px-3 py-1.5">
         <h2 className="text-xs font-bold uppercase tracking-wider">{t('right.properties')}</h2>
-        <button type="button" onClick={onClose} aria-label={t('panels.close')} className="rounded p-1 hover:bg-accent"><X size={14} aria-hidden /></button>
+        <button type="button" onClick={onClose} aria-label={t('right.clearSelection')} title={t('right.clearSelection')} className="rounded p-1 hover:bg-accent"><X size={14} aria-hidden /></button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
