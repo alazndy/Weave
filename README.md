@@ -26,6 +26,8 @@ Everything runs locally. There is no account, no backend and no telemetry.
 - **Junctions**: right-click a cable and choose *Add junction* (*Birleşme noktası ekle*), or click a cable while drawing from a
   port, to split and join cables at a movable point. Port compatibility warnings are not checked through junctions.
 - **Pages**: multiple sheets per project, A3/A4/A6 in portrait or landscape, with a title block and technical notes.
+- **Sheet layout**: drag the title block and the parts list where you want them. The **Layout** panel sets paper
+  size, orientation and what the sheet shows; **Auto arrange** puts everything back.
 - **Undo/redo and snapshots**: checkpoint history of up to 50 steps, plus named snapshots.
 - **Saving**: projects autosave to IndexedDB and appear on the welcome screen. A `.weave` file
   (JSON) can be saved and opened with Ctrl+S.
@@ -45,24 +47,24 @@ Two designs sent under one name are taken as one assembly: the later one replace
 
 Parts are in assembly coordinates, so a part placed turned in the assembly is also turned in its own drawing.
 
-Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window, or use **3D models > Add model**.
+Drop a `.step`, `.stp`, `.sc` (SolidCraft) or `.f3d` (Fusion) file on the window, or use **3D Part workspace > Open model**.
 `.sc` and `.f3d` are converted by SolidCraft's command line tool, so they need the desktop app and SolidCraft in
 `~/Applications` (or `SOLIDCRAFT_CLI`). `.f3d` has not been tried with a real file yet.
 
 - In SolidCraft, the **Send to Weave** plugin puts the open design into the open Weave project
   (install: `solidcraft-plugin/README.md`). Sending it again updates the model.
-- You can also add a STEP file by hand: toolbar > 3D models.
+- You can also add a STEP file by hand: **3D** in the toolbar, then **Open model**.
 - Desktop and browser only. Direct sending needs the desktop app.
 - Weave 0.2.0 may drop 3D models if it saves a newer project.
 
-**Ports and schematic parts:** in 3D models, press **Add port** and click the surface to mark connection points.
+**Ports and schematic parts:** in the 3D Part workspace, press **Add port** and click the surface to mark connection points.
 Pick a view and press **Create schematic part**: Weave takes a picture of that view and puts the ports that face
 the viewer on it. The part opens in the product editor (set port type, connector, direction), then lives in the
 library like any other part. Ports are kept with the model, so you can make a part from another view later.
 
 ## Drawings
 
-- 3D models > **Create drawing** adds a sheet with front, top, left side and isometric views, overall sizes
+- **Part drawing** in the 3D Part workspace adds a sheet with front, top, left side and isometric views, overall sizes
   and hole diameters. First angle (ISO) by default; third angle is a setting on the sheet.
 - Drag views and dimensions. **Dimension** (key D): click an edge, a circle or two points, move to choose
   horizontal, vertical or aligned, click to place; a second edge gives the distance (parallel) or the angle;
