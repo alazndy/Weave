@@ -55,7 +55,7 @@ try {
   await page.evaluate(() => window.electron.updater.install()).catch(() => {});
   for (let i = 0; i < 180 && version() !== '0.0.2'; i++) await new Promise(r => setTimeout(r, 1000));
   if (version() !== '0.0.2') {
-    const log = path.join(process.env.HOME, 'Library/Caches/com.tek.weave.ShipIt/ShipIt_stderr.log');
+    const log = path.join(process.env.HOME, 'Library/Caches/com.weave.app.ShipIt/ShipIt_stderr.log');
     if (existsSync(log)) console.log(readFileSync(log, 'utf8').slice(-3000));
     throw new Error(`still ${version()} after install`);
   }
