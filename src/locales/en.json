@@ -647,7 +647,6 @@
     "importLibrary": "Import Library",
     "newComponent": "New Component",
     "projectFile": "Project File",
-    "canvasSettings": "Canvas Settings",
     "paperSize": "Paper Size",
     "orientation": "Orientation",
     "numbering": "Numbering",
@@ -938,7 +937,8 @@
     "port": "Add port",
     "makePart": "Schematic part",
     "partDrawing": "Part drawing",
-    "assemblyDrawing": "Assembly drawing"
+    "assemblyDrawing": "Assembly drawing",
+    "page": "Page"
   },
   "panels": {
     "browser": "Browser",
@@ -949,5 +949,19 @@
     "title": "Something went wrong",
     "hint": "Your work is in the autosave. Restart and open it from Recent projects.",
     "reload": "Restart"
+  },
+  "sheet": {
+    "move": "Move title block",
+    "moveList": "Move parts list",
+    "titleBlock": "Title block",
+    "layout": "Layout",
+    "titlePanel": "Title block panel",
+    "layoutPanel": "Layout panel",
+    "size": "Size: {{percent}}%",
+    "editFields": "Fields and logo…",
+    "snap": "Snap to corner",
+    "frame": "Frame",
+    "partsList": "Parts list",
+    "arrange": "Auto arrange"
   }
 }

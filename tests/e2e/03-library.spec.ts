@@ -162,7 +162,7 @@ test.describe('Sol panel – Kütüphane', () => {
     const errors = trackErrors(page);
     await openApp(page);
     await leftTab(page, 'Proje');
-    await expect(page.getByText('Sayfa Ayarları')).toBeVisible();
+    await expect(page.getByText('Proje Dosyası', { exact: true })).toBeVisible();
     await leftTab(page, 'Kütüphane');
     await expect(card(page, CAMERA.name)).toBeVisible();
     errors.expectNone();

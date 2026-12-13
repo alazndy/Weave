@@ -381,12 +381,20 @@ export interface ProjectMetadata {
   hideBom?: boolean;
   /** User legend size factor (1 = default width); still limited so the legend fits the sheet. */
   legendScale?: number;
+  /** Where the user dragged the title block and the parts list; unset = stacked in the bottom right corner. */
+  titleBlockPos?: SheetPos;
+  bomPos?: SheetPos;
+  hideTitleBlock?: boolean;
+  hideFrame?: boolean;
   legendOrder?: string[];
   legendExtraOrder?: string[];
   customFields: CustomField[];
   externalParts: ExternalPart[];
 }
 
+
+/** Distance to the sheet's right and bottom edges, in sheet px. */
+export interface SheetPos { right: number; bottom: number }
 
 export type ColorPalette = 'weave' | 'ocean' | 'forest' | 'royal' | 'monochrome';
 

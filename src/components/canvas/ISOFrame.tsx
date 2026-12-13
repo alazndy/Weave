@@ -5,9 +5,11 @@ interface ISOFrameProps {
     width: number;
     height: number;
     theme: 'light' | 'dark';
+    /** Off: only the drawing grid, no border or zone labels. */
+    frame?: boolean;
 }
 
-export const ISOFrame: React.FC<ISOFrameProps> = ({ width, height, theme }) => {
+export const ISOFrame: React.FC<ISOFrameProps> = ({ width, height, theme, frame = true }) => {
     const td = useDocumentT();
     const margin = 20; 
     const divisionsH = Math.floor(width / 100); 
@@ -34,6 +36,7 @@ export const ISOFrame: React.FC<ISOFrameProps> = ({ width, height, theme }) => {
                 </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" opacity="0.5" />
+            {frame && <g data-testid="sheet-frame">
             <g stroke={frameStroke} strokeWidth="2" fill="none">
                 <rect x="5" y="5" width={width - 10} height={height - 10} strokeWidth="1" />
                 <rect x={margin} y={margin} width={innerW} height={innerH} strokeWidth="3" />
@@ -65,6 +68,7 @@ export const ISOFrame: React.FC<ISOFrameProps> = ({ width, height, theme }) => {
             <text x={width / 2} y={height - 5} textAnchor="middle" fill={textFill} fontSize="14" fontFamily="monospace" fontWeight="bold" className="tracking-widest">
                 {td('doc.frameNote')}
             </text>
+            </g>}
         </svg>
     );
 };

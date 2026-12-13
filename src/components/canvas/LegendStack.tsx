@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Maximize2 } from 'lucide-react';
+import type { SheetPos } from '../../types';
 
 interface Props {
   /** Paper size in canvas px; the legend shrinks (never clips) to fit it. */
@@ -11,12 +12,15 @@ interface Props {
   /** Drag the corner handle to resize; `silent` = no undo checkpoint (continuous drag updates). */
   onUserScaleChange?: (scale: number | undefined, opts?: { silent?: boolean; checkpoint?: boolean }) => void;
   children: React.ReactNode;
+  /** Where the user put it; default is the bottom right corner. */
+  pos?: SheetPos;
+  testId?: string;
 }
 
 const MIN_SCALE = 0.3, MAX_SCALE = 3;
 
 /** Bottom-right stack of BOM + title block. Grows with its content, scales to fit the paper, and can be resized. */
-export const LegendStack: React.FC<Props> = ({ paperWidth, paperHeight, userScale, onUserScaleChange, children }) => {
+export const LegendStack: React.FC<Props> = ({ paperWidth, paperHeight, userScale, onUserScaleChange, children, pos, testId = 'legend-stack' }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const user = userScale && userScale > 0 ? userScale : 1;
@@ -60,10 +64,10 @@ export const LegendStack: React.FC<Props> = ({ paperWidth, paperHeight, userScal
   return (
     <div
       ref={ref}
-      data-testid="legend-stack"
+      data-testid={testId}
       data-scale={scale.toFixed(3)}
-      className="absolute right-[20px] bottom-[20px] z-10 flex flex-col items-end gap-2 pointer-events-none"
-      style={{ width: 'min(100% - 40px, 1100px)', transform: scale !== 1 ? `scale(${scale})` : undefined, transformOrigin: 'bottom right' }}
+      className="absolute z-10 flex flex-col items-end gap-2 pointer-events-none"
+      style={{ right: pos?.right ?? 20, bottom: pos?.bottom ?? 20, width: 'min(100% - 40px, 1100px)', transform: scale !== 1 ? `scale(${scale})` : undefined, transformOrigin: 'bottom right' }}
     >
       {children}
       {onUserScaleChange && (

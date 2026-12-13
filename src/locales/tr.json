@@ -647,7 +647,6 @@
     "importLibrary": "Kütüphane içe aktar",
     "newComponent": "Yeni bileşen",
     "projectFile": "Proje Dosyası",
-    "canvasSettings": "Sayfa Ayarları",
     "paperSize": "Kağıt boyutu",
     "orientation": "Sayfa yönü",
     "numbering": "Numaralandırma",
@@ -938,7 +937,8 @@
     "port": "Port ekle",
     "makePart": "Şema parçası",
     "partDrawing": "Parça çizimi",
-    "assemblyDrawing": "Montaj çizimi"
+    "assemblyDrawing": "Montaj çizimi",
+    "page": "Sayfa"
   },
   "panels": {
     "browser": "Tarayıcı",
@@ -949,5 +949,19 @@
     "title": "Bir hata oluştu",
     "hint": "Çalışmanız otomatik kayıtta duruyor. Yeniden başlatıp Son Projeler listesinden açabilirsiniz.",
     "reload": "Yeniden başlat"
+  },
+  "sheet": {
+    "move": "Antedi taşı",
+    "moveList": "Parça listesini taşı",
+    "titleBlock": "Antet",
+    "layout": "Yerleşim",
+    "titlePanel": "Antet paneli",
+    "layoutPanel": "Yerleşim paneli",
+    "size": "Boyut: %{{percent}}",
+    "editFields": "Alanlar ve logo…",
+    "snap": "Köşeye oturt",
+    "frame": "Çerçeve",
+    "partsList": "Parça listesi",
+    "arrange": "Otomatik yerleştir"
   }
 }

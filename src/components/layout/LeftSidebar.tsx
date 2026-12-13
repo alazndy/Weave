@@ -2,13 +2,11 @@ import React, { useState, useMemo } from "react";
 import { useTranslation } from 'react-i18next';
 import {
   ProductTemplate,
-  ProjectMetadata,
-  PaperSize,
   LibraryMetadata,
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Cpu, MoreVertical, FileText, Monitor, PackagePlus, LayoutList
+  BookPlus, ChevronDown, Box, Cpu, MoreVertical, PackagePlus, LayoutList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +25,6 @@ interface LeftSidebarProps {
   /** The open tab, or null when the panel is closed. */
   panel: 'library' | 'project' | null;
   onPanel: (panel: 'library' | 'project' | null) => void;
-  projectMetadata: ProjectMetadata;
-  setProjectMetadata: (m: ProjectMetadata) => void;
   templates: ProductTemplate[];
   handleSaveProject: () => void;
   handleLoadProject: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -61,8 +57,6 @@ interface LeftSidebarProps {
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   panel,
   onPanel,
-  projectMetadata,
-  setProjectMetadata,
   templates,
   handleSaveProject,
   handleLoadProject,
@@ -392,52 +386,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                                 </Button>
                             </div>
                             <input type="file" ref={projectInputRef} onChange={handleLoadProject} accept=".weave,.json" className="hidden" />
-                        </div>
-
-                        <Separator />
-
-                        {/* Paper Settings */}
-                        <div className="space-y-3">
-                            <Label className="text-xs uppercase text-muted-foreground font-bold">{t('left.canvasSettings')}</Label>
-                            
-                            <div className="space-y-2">
-                                <Label className="text-xs">{t('left.paperSize')}</Label>
-                                <Select 
-                                    value={projectMetadata.paperSize} 
-                                    onValueChange={(val: PaperSize) => setProjectMetadata({ ...projectMetadata, paperSize: val })}
-                                >
-                                    <SelectTrigger className="h-8">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="A3">A3</SelectItem>
-                                        <SelectItem value="A4">A4</SelectItem>
-                                        <SelectItem value="A6">A6</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label className="text-xs">{t('left.orientation')}</Label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <Button 
-                                        variant={projectMetadata.orientation === 'landscape' ? 'default' : 'outline'}
-                                        size="sm"
-                                        onClick={() => setProjectMetadata({ ...projectMetadata, orientation: 'landscape' })}
-                                        className="h-8 text-xs"
-                                    >
-                                        <Monitor className="mr-2 h-3 w-3" /> {t('left.landscape')}
-                                    </Button>
-                                    <Button 
-                                        variant={projectMetadata.orientation === 'portrait' ? 'default' : 'outline'}
-                                        size="sm"
-                                        onClick={() => setProjectMetadata({ ...projectMetadata, orientation: 'portrait' })}
-                                        className="h-8 text-xs"
-                                    >
-                                        <FileText className="mr-2 h-3 w-3" /> {t('left.portrait')}
-                                    </Button>
-                                </div>
-                            </div>
                         </div>
 
                         <Separator />

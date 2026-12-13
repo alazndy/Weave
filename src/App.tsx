@@ -29,6 +29,7 @@ import { LeftSidebar } from './components/layout/LeftSidebar';
 import { RightSidebar } from './components/layout/RightSidebar';
 import { Toolbar } from './components/layout/Toolbar';
 import { PropertiesSlot, RibbonSlot } from './components/layout/Ribbon';
+import { SheetPanel, type SheetPanelKind } from './components/layout/SheetPanel';
 import { BrowserCard, PropertiesCard } from './components/layout/FloatingCards';
 import { PageBar } from './components/layout/PageBar';
 import { PageGrid } from './components/canvas/PageGrid';
@@ -180,6 +181,7 @@ export default function App() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
   const [droppedModel, setDroppedModel] = useState<File | null>(null);
+  const [sheetPanel, setSheetPanel] = useState<SheetPanelKind | null>(null);
   const closeParts = useCallback(() => setIsModelsOpen(false), []);
   // A model file dropped anywhere on the window opens the models dialog and loads it.
   useEffect(() => {
@@ -1142,6 +1144,8 @@ export default function App() {
          )}
          <Toolbar 
              parts={isModelsOpen}
+             sheetPanel={sheetPanel}
+             onSheetPanel={p => { setSheetPanel(p); if (p) setSelectedIds(new Set()); }}
                          handleUndo={handleUndo} handleRedo={handleRedo}
                          canUndo={canUndo && !isModelsOpen} canRedo={canRedo && !isModelsOpen}
                          isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
@@ -1170,8 +1174,6 @@ export default function App() {
             <LeftSidebar
                 panel={panel}
                 onPanel={setPanel}
-                projectMetadata={projectMetadata}
-                setProjectMetadata={(m) => { performCheckpoint(); applyProjectSettings(m); }}
                 templates={templates}
                 handleSaveProject={handleSaveProject}
                 handleLoadProject={handleLoadProject}
@@ -1337,6 +1339,21 @@ export default function App() {
           )}
 
           <div ref={setPropertiesSlot} className="contents" />
+
+          {sheetPanel && !isGridView && !isModelsOpen && selectedIds.size === 0 && (
+              <PropertiesCard title={i18n.t(sheetPanel === 'title' ? 'sheet.titlePanel' : 'sheet.layoutPanel')} closeLabel={i18n.t('panels.close')} onClose={() => setSheetPanel(null)}>
+                  <SheetPanel kind={sheetPanel} metadata={projectMetadata}
+                      onChange={(patch, opts) => { if (!opts?.silent) performCheckpoint(); applyProjectSettings({ ...projectMetadata, ...patch }); }}
+                      onCheckpoint={performCheckpoint} onEditFields={() => setIsSettingsOpen(true)}
+                      onArrange={() => {
+                          performCheckpoint();
+                          setProjectMetadata(prev => ({ ...prev, titleBlockPos: undefined, bomPos: undefined }));
+                          // a drawing sheet lays its views out again when it has no layout key
+                          if (drawing) setPages(prev => prev.map(p => p.id === activePage.id && p.drawing ? { ...p, drawing: { ...p.drawing, laidOutFor: undefined } } : p));
+                      }}
+                      partsList={drawing ? undefined : { shown: !(activePage.hideBom ?? !!projectMetadata.hideBom), set: shown => handleSetPageHideBom(activePage.id, !shown) }} />
+              </PropertiesCard>
+          )}
 
           {!isModelsOpen && (
           <PageBar 

@@ -128,7 +128,7 @@ test('çizim sayfasının notu şema notlarının üzerine yazmaz', async ({ pag
 
 test('kağıt dikeye dönünce görünüşler kağıtta kalır', async ({ page }) => {
   await createDrawing(page);
-  await leftTab(page, 'Proje');
+  await page.getByRole('button', { name: 'Yerleşim paneli' }).click();
   await page.getByRole('button', { name: 'Dikey', exact: true }).click();
   await expect.poll(async () => {
     const sheet = (await page.locator('[data-paper]').boundingBox())!;

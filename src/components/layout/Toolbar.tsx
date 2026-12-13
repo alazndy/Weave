@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Undo2, Redo2, Sparkles, Route, Trash2, ImageDown,
+  Undo2, Redo2, Sparkles, Route, Trash2, ImageDown, PanelBottom, LayoutTemplate,
   Moon, Sun, HelpCircle, TableProperties, History,
   Group, Ungroup, PackagePlus, FileText, Box, ChevronDown, LayoutGrid, FolderOpen, Settings,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import { LanguageSwitcher } from '../LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
 import { GROUP, RibbonButton, RibbonGroup } from './Ribbon';
 
+import type { SheetPanelKind } from './SheetPanel';
 interface ToolbarProps {
   handleUndo: () => void;
   handleRedo: () => void;
@@ -30,6 +31,8 @@ interface ToolbarProps {
   openModels?: () => void;
   /** The 3D Part workspace is open; it puts its own tools in the ribbon. */
   parts: boolean;
+  sheetPanel: SheetPanelKind | null;
+  onSheetPanel: (panel: SheetPanelKind | null) => void;
   projectName: string;
   panel: 'library' | 'project' | null;
   onPanel: (panel: 'library' | 'project' | null) => void;
@@ -53,7 +56,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   handleAutoRoute, hasConnections,
   requestClear, handleExportImage, handleExportPdf, pdfBusy,
   theme, setTheme,
-  openShortcuts, openPinout, openHistory, openModels, parts,
+  openShortcuts, openPinout, openHistory, openModels, parts, sheetPanel, onSheetPanel,
   projectName, panel, onPanel, openSettings, drawing, onWorkspace, showTools, setSlot,
   selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock,
 }) => {
@@ -117,6 +120,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <RibbonButton icon={Box} text={t('ribbon.models')} label={t('models3d.title')} onClick={openModels} />
             </RibbonGroup>
           )}
+          {!parts && <RibbonGroup name={t('ribbon.page')} order={GROUP.page}>
+            {([['title', PanelBottom, t('sheet.titleBlock'), t('sheet.titlePanel')], ['layout', LayoutTemplate, t('sheet.layout'), t('sheet.layoutPanel')]] as const).map(([id, Icon, text, label]) => (
+              <RibbonButton key={id} icon={Icon} text={text} label={label} active={sheetPanel === id} onClick={() => onSheetPanel(sheetPanel === id ? null : id)} />
+            ))}
+          </RibbonGroup>}
           {!parts && <RibbonGroup name={t('ribbon.output')} order={GROUP.output}>
             {handleExportPdf && (
               <RibbonButton icon={FileText} text={pdfBusy ? 'PDF…' : 'PDF'} label={t('toolbar.exportPdf')} onClick={handleExportPdf} disabled={pdfBusy} />

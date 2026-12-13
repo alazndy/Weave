@@ -21,12 +21,12 @@ test.describe('Proje sekmesi', () => {
   test('kağıt boyutu A3/A4/A6 tuval boyutunu değiştirir', async ({ page }) => {
     await openApp(page);
     await fitPage(page);
-    await leftTab(page, 'Proje');
+    await page.getByRole('button', { name: 'Yerleşim paneli' }).click();
     const a4 = await paperSize(page);
-    await page.getByRole('combobox').click();
+    await page.getByTestId('sheet-panel').getByRole('combobox').click();
     await page.getByRole('option', { name: 'A3' }).click();
     await expect.poll(async () => (await paperSize(page)).w).toBeGreaterThan(a4.w);
-    await page.getByRole('combobox').click();
+    await page.getByTestId('sheet-panel').getByRole('combobox').click();
     await page.getByRole('option', { name: 'A6' }).click();
     await expect.poll(async () => (await paperSize(page)).w).toBeLessThan(a4.w);
   });
@@ -34,7 +34,7 @@ test.describe('Proje sekmesi', () => {
   test('dikey/yatay yön tuval boyutlarını çevirir', async ({ page }) => {
     await openApp(page);
     await fitPage(page);
-    await leftTab(page, 'Proje');
+    await page.getByRole('button', { name: 'Yerleşim paneli' }).click();
     const land = await paperSize(page);
     expect(land.w).toBeGreaterThan(land.h);
     await page.getByRole('button', { name: 'Dikey' }).click();

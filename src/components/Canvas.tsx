@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProductInstance, ProductTemplate, Connection, Point, ProjectMetadata, Zone, TextNode, PaperSize, Comment, PortCard, Junction } from '../types';
+import { ProductInstance, ProductTemplate, Connection, Point, ProjectMetadata, Zone, TextNode, PaperSize, Comment, PortCard, Junction, SheetPos } from '../types';
 import { getPortPosition } from '../utils/canvasHelpers';
 import { EditPortModal } from './modals/EditPortModal';
 import { EditConnectionModal } from './modals/EditConnectionModal';
@@ -13,6 +13,8 @@ import { docLanguageOf } from '../utils/documentDefaults';
 import { BOMTable } from './canvas/BOMTable';
 import { instanceNumber, duplicateNumbers } from '../utils/numbering';
 import { LegendStack } from './canvas/LegendStack';
+import { Movable } from './canvas/Movable';
+import { readPos } from '../utils/sheetLayout';
 import { ConnectionLine } from './canvas/ConnectionLine';
 import { ProductNode } from './canvas/ProductNode';
 import { ZoneNode } from './canvas/ZoneNode';
@@ -608,28 +610,38 @@ export const Canvas: React.FC<CanvasProps> = ({
             <div data-paper className="absolute top-0 left-0 bg-zinc-900 border border-zinc-800 shadow-2xl transition-colors duration-500 print:border-none print:shadow-none"
                 style={{ width: finalW, height: finalH, backgroundColor: theme === 'light' || drawingSheet ? '#ffffff' : '#18181b' }}
             >
-                <ISOFrame width={finalW} height={finalH} theme={drawingSheet ? 'light' : theme} />
+                <ISOFrame width={finalW} height={finalH} theme={drawingSheet ? 'light' : theme} frame={!projectMetadata.hideFrame} />
                 {drawingSheet?.(finalW, finalH)}
                 
+                {(() => {
+                  const meta = projectMetadata;
+                  const mover = (key: 'titleBlockPos' | 'bomPos') => onMetadataChange && {
+                      start: () => onMetadataChange({}, undefined),
+                      to: (pos: SheetPos) => onMetadataChange({ [key]: pos }, { silent: true }),
+                  };
+                  const bomPos = readPos(meta.bomPos);
+                  const list = !activePageHideBom && !drawingSheet && (
+                      <BOMTable instances={instances} templates={templates} externalParts={meta.externalParts || []} theme={theme}
+                          onHide={onPageHideBomChange ? () => onPageHideBomChange(true) : undefined} />
+                  );
+                  const partsList = (
+                      <Movable testId="move-bom" label={t('sheet.moveList')} move={mover('bomPos')} handle="-top-3 right-6">{list}</Movable>
+                  );
+                  return (<>
                 <LegendStack
                     paperWidth={finalW}
                     paperHeight={finalH}
-                    userScale={projectMetadata.legendScale}
+                    pos={readPos(meta.titleBlockPos)}
+                    userScale={meta.legendScale}
                     onUserScaleChange={onMetadataChange ? (v, o) => {
                         if (o?.checkpoint) onMetadataChange({}, undefined);
                         else onMetadataChange({ legendScale: v }, { silent: true });
                     } : undefined}
                 >
-                {!activePageHideBom && !drawingSheet && (
-                <BOMTable 
-                    instances={instances}
-                    templates={templates}
-                    externalParts={projectMetadata.externalParts || []}
-                    theme={theme}
-                    onHide={onPageHideBomChange ? () => onPageHideBomChange(true) : undefined}
-                />
-                )}
-
+                <div className="flex w-full flex-col items-end gap-2">
+                {list && !bomPos && partsList}
+                {!meta.hideTitleBlock && (
+                <Movable testId="move-title" label={t('sheet.move')} move={mover('titleBlockPos')} handle="-bottom-3 -right-3">
                 <TitleBlock 
                     metadata={projectMetadata} 
                     theme={drawingSheet ? 'light' : theme}
@@ -644,7 +656,17 @@ export const Canvas: React.FC<CanvasProps> = ({
                     onMetadataChange={onMetadataChange}
                     onRenamePage={onRenameActivePage}
                 />
+                </Movable>
+                )}
+                </div>
                 </LegendStack>
+                {list && bomPos && (
+                    <LegendStack paperWidth={finalW} paperHeight={finalH} pos={bomPos} userScale={meta.legendScale} testId="bom-stack">
+                        {partsList}
+                    </LegendStack>
+                )}
+                  </>);
+                })()}
             </div>
         )}
 
