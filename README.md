@@ -114,7 +114,7 @@ scripts/install-linux.sh --purge      # removes the app and all saved data
 
 Installers on the releases page: `.deb` (Debian/Ubuntu: `sudo apt install ./Weave-*.deb`), `.pacman`
 (Arch: `sudo pacman -U Weave-*.pacman`), the Windows `.exe` and the macOS `.dmg`. The `.AppImage` runs without
-installing; only it and the Windows installer update themselves.
+installing. All of them update themselves from the app (`.deb` and `.pacman` ask for your password); macOS does not.
 
 `pnpm desktop:build` builds the Linux files. For Windows (`nsis`) and macOS (`dmg`) run `electron-builder`
 on that platform. `pnpm test:desktop` launches the

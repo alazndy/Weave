@@ -45,7 +45,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "electron-updater": "6.3.9",
+    "electron-updater": "6.8.11",
     "html2canvas-pro": "^2.6.3",
     "i18next": "^25.7.3",
     "lucide-react": "^0.554.0",
@@ -73,7 +73,7 @@
     "concurrently": "^9.0.0",
     "cross-env": "^7.0.0",
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "0.24.2",
     "jsdom": "^27.3.0",
     "shx": "^0.4.0",
@@ -114,9 +114,11 @@
       "synopsis": "Cabling schematic editor",
       "maintainer": "Weave <info@ancyraajans.com>",
       "desktop": {
-        "Name": "Weave",
-        "Comment": "Vehicle system cabling schematic editor",
-        "StartupWMClass": "Weave"
+        "entry": {
+          "Name": "Weave",
+          "Comment": "Vehicle system cabling schematic editor",
+          "StartupWMClass": "Weave"
+        }
       }
     },
     "mac": {
