@@ -106,7 +106,8 @@
     "linux": {
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "pacman"
       ],
       "category": "Graphics",
       "icon": "build/icon.png",
@@ -138,7 +139,18 @@
         "repo": "Weave"
       }
     ],
-    "afterPack": "scripts/adhoc-sign.cjs"
+    "afterPack": "scripts/adhoc-sign.cjs",
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "libxss",
+        "libxtst",
+        "libnotify",
+        "alsa-lib",
+        "xdg-utils"
+      ]
+    }
   },
   "description": "Weave - vehicle system cabling schematic editor",
   "author": {

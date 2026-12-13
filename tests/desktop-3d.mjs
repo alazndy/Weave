@@ -10,7 +10,7 @@ const launch = () => electron.launch({
   executablePath: process.env.WEAVE_BIN || undefined,
   args: process.env.WEAVE_BIN ? ['--no-sandbox', `--user-data-dir=${userData}`] : ['.', '--no-sandbox', `--user-data-dir=${userData}`],
   cwd: process.cwd(),
-  env: { ...process.env, NODE_ENV: 'production', HOME: userData, SOLIDCRAFT_CLI: process.env.SOLIDCRAFT_CLI || '' },
+  env: { ...process.env, NODE_ENV: 'production', HOME: userData, CFFIXED_USER_HOME: userData, SOLIDCRAFT_CLI: process.env.SOLIDCRAFT_CLI || '' },
 });
 
 let ok = false;

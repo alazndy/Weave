@@ -112,8 +112,12 @@ scripts/install-linux.sh --uninstall  # removes the app, keeps your projects
 scripts/install-linux.sh --purge      # removes the app and all saved data
 ```
 
-`pnpm desktop:build` produces `release/Weave-*.AppImage` and a `.deb` (Debian/Ubuntu). For Windows
-(`nsis`) and macOS (`dmg`) run `electron-builder` on that platform. `pnpm test:desktop` launches the
+Installers on the releases page: `.deb` (Debian/Ubuntu: `sudo apt install ./Weave-*.deb`), `.pacman`
+(Arch: `sudo pacman -U Weave-*.pacman`), the Windows `.exe` and the macOS `.dmg`. The `.AppImage` runs without
+installing; only it and the Windows installer update themselves.
+
+`pnpm desktop:build` builds the Linux files. For Windows (`nsis`) and macOS (`dmg`) run `electron-builder`
+on that platform. `pnpm test:desktop` launches the
 real app twice and verifies that data persists across restarts.
 
 ## macOS
