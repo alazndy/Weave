@@ -20,11 +20,14 @@ const design = (name: string) => {
 // the fake reads its --out argument and writes a STEP header there
 const writes = 'while [ $# -gt 0 ]; do [ "$1" = "--out" ] && out="$2"; shift; done; printf "ISO-10303-21;" > "$out"';
 
+// the fake converter is a shell script
+const itShell = it.skipIf(process.platform === 'win32');
+
 describe('convertToStep', () => {
   beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'weave-cad-')); });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('runs the converter on a .sc or .f3d file and returns the STEP bytes', async () => {
+  itShell('runs the converter on a .sc or .f3d file and returns the STEP bytes', async () => {
     for (const name of ['a.sc', 'b.F3D']) {
       const bytes = await convertToStep(design(name), fakeCli(writes));
       expect(new TextDecoder().decode(bytes)).toBe('ISO-10303-21;');
@@ -36,11 +39,11 @@ describe('convertToStep', () => {
   it('says so when SolidCraft is not installed', async () => {
     await expect(convertToStep(design('a.sc'), null)).rejects.toMatchObject({ code: 'cli' });
   });
-  it('reports a failed or empty conversion and leaves nothing behind', async () => {
+  itShell('reports a failed or empty conversion and leaves nothing behind', async () => {
     await expect(convertToStep(design('a.sc'), fakeCli('exit 3'))).rejects.toBeInstanceOf(CadError);
     await expect(convertToStep(design('a.sc'), fakeCli('exit 0'))).rejects.toMatchObject({ code: 'convert' });
   });
-  it('stops a converter that hangs', async () => {
+  itShell('stops a converter that hangs', async () => {
     await expect(convertToStep(design('a.sc'), fakeCli('sleep 5'), 300)).rejects.toMatchObject({ code: 'convert' });
   });
 });

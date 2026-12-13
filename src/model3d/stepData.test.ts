@@ -30,7 +30,7 @@ describe('step data', () => {
     await expect(unpackStep(packed, 1024 * 1024)).rejects.toMatchObject({ code: 'size' });
     vi.unstubAllGlobals();
     expect(fed).toBeLessThan(atob(packed).length);
-  });
+  }, 60_000); // packing 200 MB is slow on Windows runners
   it('rejects broken base64', async () => await expect(unpackStep('%%%')).rejects.toMatchObject({ code: 'format' }));
   it('rejects data that is not gzip', async () => await expect(unpackStep(btoa('plain'))).rejects.toMatchObject({ code: 'format' }));
 });
