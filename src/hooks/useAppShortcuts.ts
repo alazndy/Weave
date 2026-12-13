@@ -24,6 +24,8 @@ interface UseAppShortcutsProps {
     selectedInstanceId: string | null;
     clipboardInstance: ProductInstance | null;
     onSetCanvasMode?: (mode: ActiveTool) => void;
+    /** Another workspace covers the sheet: only saving works. */
+    sheetHidden?: boolean;
 }
 
 const TOOL_KEYS: Record<string, ActiveTool> = {
@@ -58,7 +60,8 @@ export const useAppShortcuts = ({
     performCheckpoint,
     selectedInstanceId,
     clipboardInstance,
-    onSetCanvasMode
+    onSetCanvasMode,
+    sheetHidden
 }: UseAppShortcutsProps) => {
 
     useEffect(() => {
@@ -68,6 +71,7 @@ export const useAppShortcuts = ({
             if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return;
             
             const key = e.key.toLowerCase();
+            if (sheetHidden && !((e.metaKey || e.ctrlKey) && key === 's')) return;
 
             // Ctrl/Cmd shortcuts
             if (e.metaKey || e.ctrlKey) {
@@ -168,6 +172,7 @@ export const useAppShortcuts = ({
         handleAutoRoute,
         handleSaveProject,
         onSetCanvasMode,
+        sheetHidden,
         setInstances,
         setTextNodes,
         setZones,

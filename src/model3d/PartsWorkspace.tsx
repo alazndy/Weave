@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Box, FilePlus2, Layers, MapPin, Shapes } from 'lucide-react';
+import { GROUP, InRibbon, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
 import type { ModelPort, ProductTemplate, ProjectModel } from '../types';
 import { MODEL_FILE, StepError, packStep, readModelFile, unpackStep } from './stepData';
 import { loadMesh } from './loadMesh';
@@ -11,8 +12,7 @@ import { buildTemplate, projectBounds, type View } from './ports';
 import { renderView } from './snapshot';
 
 interface Props {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   models: ProjectModel[];
   onChange: React.Dispatch<React.SetStateAction<ProjectModel[]>>;
   theme: 'light' | 'dark';
@@ -20,8 +20,9 @@ interface Props {
   usage: Record<string, number>;
   onCreateDrawing: (model: ProjectModel) => Promise<void>;
   onCreateAssemblyDrawing: (assembly: string) => Promise<void>;
-  /** A file dropped on the app window while this dialog was closed. */
+  /** A file dropped on the app window; `onIncomingTaken` keeps it from loading twice. */
   incoming?: File | null;
+  onIncomingTaken: () => void;
   /** Pixels per mm of the project, to size a part made from a view. */
   pixelScale: number;
   /** A part made from a view of the model; the owner opens it for editing. */
@@ -30,7 +31,7 @@ interface Props {
 
 type Source = { bytes: () => Promise<Uint8Array>; add?: (bytes: Uint8Array) => Promise<void> };
 
-const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, theme, usage, onCreateDrawing, onCreateAssemblyDrawing, incoming, pixelScale, onCreateTemplate }) => {
+const PartsWorkspace: React.FC<Props> = ({ onClose, onIncomingTaken, models, onChange, theme, usage, onCreateDrawing, onCreateAssemblyDrawing, incoming, pixelScale, onCreateTemplate }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -38,11 +39,13 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cancel = useRef<() => void>(() => {});
-  useEffect(() => { if (incoming) { setError(null); setFile(incoming); } }, [incoming]);
+  useEffect(() => { if (incoming) { setError(null); setFile(incoming); onIncomingTaken(); } }, [incoming]);
+  const input = useRef<HTMLInputElement>(null);
   const drop = (e: React.DragEvent) => {
     const next = [...e.dataTransfer.files][0];
     if (!next) return;
     e.preventDefault();
+    e.stopPropagation(); // the window handler would load it again
     setError(null);
     setFile(next);
   };
@@ -98,6 +101,33 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
     return () => { alive = false; stop(); setBusy(false); };
   }, [file, step]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (placing) setPlacing(false); else onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [placing, onClose]);
+
+  const { loose, assemblies } = groupModels(models);
+  // the assembly of the selected model, or the only one there is
+  const assembly = assemblies.find(a => a.name === selected?.assembly?.name) ?? (assemblies.length === 1 ? assemblies[0] : undefined);
+  const failed = (err: unknown) => { console.error(err); setError(t('drawing.failed')); };
+
+  const makePart = () => {
+    if (!selected || !mesh) return;
+    try {
+      const bounds = projectBounds(mesh.positions, view);
+      onCreateTemplate(buildTemplate({
+        name: selected.name, image: renderView(mesh, view, bounds), view, bounds, ports: selected.ports ?? [], pixelScale,
+      }));
+    } catch (err) {
+      console.error(err);
+      setError(t('models3d.noWebgl'));
+    }
+  };
+
   const remove = (model: ProjectModel) => {
     const count = usage[model.id] ?? 0;
     if (!confirm(t(count ? 'drawing.used' : 'models3d.confirmDelete', { name: model.name, count }))) return;
@@ -106,65 +136,60 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
     setError(null);
   };
 
+  const row = (key: string, label: string, ids: string[], first: ProjectModel) => (
+    <li key={key}>
+      <button type="button" onClick={() => { setError(null); setSelectedId(first.id); }} aria-current={ids.includes(selected?.id ?? '')}
+        className="w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-accent aria-[current=true]:bg-accent">
+        {label}
+      </button>
+    </li>
+  );
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[85vh] w-[92vw] max-w-6xl flex-col gap-3" onDragOver={e => e.preventDefault()} onDrop={drop}>
-        <DialogTitle>{t('models3d.title')}</DialogTitle>
-        <DialogDescription>{t('models3d.hint')}</DialogDescription>
-        <div className="flex min-h-0 flex-1 gap-4">
-          <div className="flex w-56 shrink-0 flex-col gap-2 overflow-y-auto">
-            <label className="cursor-pointer rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground focus-within:ring-2 focus-within:ring-ring">
-              {t('models3d.add')}
-              <input type="file" accept=".step,.stp,.sc,.f3d" data-testid="step-input" className="sr-only"
-                onChange={e => {
-                  const next = e.target.files?.[0];
-                  e.target.value = '';
-                  if (next) { setError(null); setFile(next); }
-                }} />
-            </label>
-            {(() => {
-              const { loose, assemblies } = groupModels(models);
-              const row = (key: string, label: string, ids: string[], first: ProjectModel) => (
-                <li key={key}>
-                  <button type="button" onClick={() => { setError(null); setSelectedId(first.id); }} aria-current={ids.includes(selected?.id ?? '')}
-                    className="w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-accent aria-[current=true]:bg-accent">
-                    {label}
-                  </button>
-                </li>
-              );
-              return (
-                <>
-                  <ul className="space-y-1">{loose.map(m => row(m.id, m.name, [m.id], m))}</ul>
-                  {assemblies.map(group => (
-                    <section key={group.name} aria-label={group.name} className="space-y-1">
-                      <h3 className="truncate px-2 pt-2 text-xs font-semibold uppercase text-muted-foreground">{group.name}</h3>
-                      <ul className="space-y-1">
-                        {group.whole && row(group.whole.id, t('models3d.wholeShort'), [group.whole.id], group.whole)}
-                        {group.rows.map(r => row(`${group.name}/${r.part}`, `${r.part}${r.count > 1 ? ` × ${r.count}` : ''}`, r.models.map(m => m.id), r.models[0]))}
-                      </ul>
-                      {group.whole && (
-                        <button type="button" className="w-full rounded border border-border px-2 py-1 text-left text-xs hover:bg-accent"
-                          onClick={() => onCreateAssemblyDrawing(group.name).catch(err => { console.error(err); setError(t('drawing.failed')); })}>
-                          {t('models3d.createAssemblyDrawing')}
-                        </button>
-                      )}
-                    </section>
-                  ))}
-                </>
-              );
-            })()}
-          </div>
+    <section data-testid="parts-workspace" aria-label={t('models3d.title')} onDragOver={e => e.preventDefault()} onDrop={drop}
+      className="absolute inset-0 z-10 flex flex-col gap-3 bg-background p-3 text-foreground">
+      <input ref={input} type="file" accept=".step,.stp,.sc,.f3d" data-testid="step-input" className="sr-only" tabIndex={-1} aria-hidden
+        onChange={e => {
+          const next = e.target.files?.[0];
+          e.target.value = '';
+          if (next) { setError(null); setFile(next); }
+        }} />
+      <InRibbon>
+        <RibbonGroup name={t('ribbon.get')} order={GROUP.create}>
+          <RibbonButton icon={FilePlus2} text={t('ribbon.openModel')} label={t('models3d.add')} onClick={() => input.current?.click()} />
+        </RibbonGroup>
+        <RibbonGroup name={t('ribbon.prepare')} order={GROUP.dimension}>
+          <RibbonButton icon={MapPin} text={t('ribbon.port')} label={t('models3d.ports.add')} active={placing} disabled={!mesh || busy} onClick={() => setPlacing(p => !p)} />
+          <RibbonButton icon={Box} text={t('ribbon.makePart')} label={t('models3d.ports.create', { view: t(`models3d.view.${view}`) })}
+            disabled={!mesh || busy || (selected?.ports ?? []).length === 0} onClick={makePart} />
+        </RibbonGroup>
+        <RibbonGroup name={t('ribbon.drawing')} order={GROUP.view}>
+          <RibbonButton icon={Shapes} text={t('ribbon.partDrawing')} label={t('drawing.create')} disabled={!selected || busy}
+            onClick={() => { if (selected) onCreateDrawing(selected).catch(failed); }} />
+          <RibbonButton icon={Layers} text={t('ribbon.assemblyDrawing')} label={t('models3d.createAssemblyDrawing')} disabled={!assembly?.whole || busy}
+            onClick={() => { if (assembly) onCreateAssemblyDrawing(assembly.name).catch(failed); }} />
+        </RibbonGroup>
+      </InRibbon>
+      <p className="text-xs text-muted-foreground">{t('models3d.hint')}</p>
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="flex w-56 shrink-0 flex-col gap-2 overflow-y-auto">
+          <ul className="space-y-1">{loose.map(m => row(m.id, m.name, [m.id], m))}</ul>
+          {assemblies.map(group => (
+            <section key={group.name} aria-label={group.name} className="space-y-1">
+              <h3 className="truncate px-2 pt-2 text-xs font-semibold uppercase text-muted-foreground">{group.name}</h3>
+              <ul className="space-y-1">
+                {group.whole && row(group.whole.id, t('models3d.wholeShort'), [group.whole.id], group.whole)}
+                {group.rows.map(r => row(`${group.name}/${r.part}`, `${r.part}${r.count > 1 ? ` × ${r.count}` : ''}`, r.models.map(m => m.id), r.models[0]))}
+              </ul>
+            </section>
+          ))}
+        </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {selected && (
               <div className="flex gap-2">
                 <input aria-label={t('models3d.name')} value={selected.name}
                   onChange={e => onChange(prev => prev.map(m => m.id === selected.id ? { ...m, name: e.target.value } : m))}
                   className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm" />
-                <button type="button" disabled={busy}
-                  onClick={() => onCreateDrawing(selected).catch(err => { console.error(err); setError(t('drawing.failed')); })}
-                  className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground disabled:opacity-50">
-                  {t('drawing.create')}
-                </button>
                 <button type="button" onClick={() => remove(selected)}
                   className="rounded-md border border-border px-3 py-1 text-sm text-red-500 hover:bg-red-500/10">
                   {t('models3d.delete')}
@@ -192,10 +217,6 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
                 </div>
                 <aside className="flex w-56 shrink-0 flex-col gap-2 overflow-y-auto" aria-label={t('models3d.ports.title')}>
                   <h3 className="text-sm font-medium">{t('models3d.ports.title')}</h3>
-                  <button type="button" aria-pressed={placing} onClick={() => setPlacing(p => !p)}
-                    className={`rounded-md border px-3 py-1 text-sm ${placing ? 'border-amber-500 bg-amber-500/20' : 'border-border hover:bg-accent'}`}>
-                    {t('models3d.ports.add')}
-                  </button>
                   <p className="text-xs text-muted-foreground">{t(placing ? 'models3d.ports.clickHint' : 'models3d.ports.hint')}</p>
                   <ul className="space-y-1">
                     {(selected.ports ?? []).map(port => (
@@ -209,31 +230,15 @@ const ModelsDialog: React.FC<Props> = ({ open, onOpenChange, models, onChange, t
                       </li>
                     ))}
                   </ul>
-                  <button type="button" disabled={(selected.ports ?? []).length === 0}
-                    onClick={() => {
-                      try {
-                        const bounds = projectBounds(mesh.positions, view);
-                        onCreateTemplate(buildTemplate({
-                          name: selected.name, image: renderView(mesh, view, bounds), view, bounds, ports: selected.ports ?? [], pixelScale,
-                        }));
-                      } catch (err) {
-                        console.error(err);
-                        setError(t('models3d.noWebgl'));
-                      }
-                    }}
-                    className="rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground disabled:opacity-50">
-                    {t('models3d.ports.create', { view: t(`models3d.view.${view}`) })}
-                  </button>
                   <p className="text-xs text-muted-foreground">{t('models3d.ports.createHint')}</p>
                 </aside>
               </div>
             )}
             {!selected && !busy && <p className="text-sm text-muted-foreground">{t('models3d.empty')}</p>}
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </section>
   );
 };
 
-export default ModelsDialog;
+export default PartsWorkspace;

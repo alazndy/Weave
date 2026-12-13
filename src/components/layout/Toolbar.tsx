@@ -28,6 +28,8 @@ interface ToolbarProps {
   openPinout?: () => void;
   openHistory?: () => void;
   openModels?: () => void;
+  /** The 3D Part workspace is open; it puts its own tools in the ribbon. */
+  parts: boolean;
   projectName: string;
   panel: 'library' | 'project' | null;
   onPanel: (panel: 'library' | 'project' | null) => void;
@@ -51,7 +53,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   handleAutoRoute, hasConnections,
   requestClear, handleExportImage, handleExportPdf, pdfBusy,
   theme, setTheme,
-  openShortcuts, openPinout, openHistory, openModels,
+  openShortcuts, openPinout, openHistory, openModels, parts,
   projectName, panel, onPanel, openSettings, drawing, onWorkspace, showTools, setSlot,
   selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock,
 }) => {
@@ -86,7 +88,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           <div style={{ order: 0 }} className="flex items-center border-r border-border px-2">
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs font-bold uppercase hover:bg-accent" title={t('ribbon.workspace')}>
-                {t(drawing ? 'ribbon.drawing' : 'ribbon.schematic')} <ChevronDown size={14} aria-hidden />
+                {t(parts ? 'ribbon.parts' : drawing ? 'ribbon.drawing' : 'ribbon.schematic')} <ChevronDown size={14} aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 <DropdownMenuItem onSelect={() => onWorkspace('schematic')}>{t('ribbon.schematic')}</DropdownMenuItem>
@@ -96,7 +98,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             </DropdownMenu>
           </div>
           <div ref={setSlot} className="contents" />
-          {!drawing && (
+          {!drawing && !parts && (
             <RibbonGroup name={t('ribbon.modify')} order={GROUP.modify}>
               <RibbonButton icon={Route} text={t('ribbon.autoRoute')} label={t('autoRoute')} onClick={handleAutoRoute} disabled={!hasConnections} />
               <RibbonButton icon={Group} text={t('ribbon.group')} label={t('group')} onClick={handleGroup} disabled={selectedCount < 2} />
@@ -105,22 +107,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <RibbonButton icon={Trash2} text={t('ribbon.clear')} label={t('clearScene')} onClick={requestClear} />
             </RibbonGroup>
           )}
-          <RibbonGroup name={t('ribbon.check')} order={GROUP.check}>
+          {!parts && <RibbonGroup name={t('ribbon.check')} order={GROUP.check}>
             {!drawing && <RibbonButton icon={Sparkles} text={t('ribbon.ai')} label={t('aiAnalysis')} onClick={runAnalysis} disabled={isAnalyzing} />}
             {openPinout && !drawing && <RibbonButton icon={TableProperties} text={t('ribbon.pinMap')} label={t('pinMap')} onClick={openPinout} />}
             {openHistory && <RibbonButton icon={History} text={t('history')} onClick={openHistory} />}
-          </RibbonGroup>
-          {openModels && (
+          </RibbonGroup>}
+          {openModels && !parts && (
             <RibbonGroup name={t('ribbon.model')} order={GROUP.models}>
               <RibbonButton icon={Box} text={t('ribbon.models')} label={t('models3d.title')} onClick={openModels} />
             </RibbonGroup>
           )}
-          <RibbonGroup name={t('ribbon.output')} order={GROUP.output}>
+          {!parts && <RibbonGroup name={t('ribbon.output')} order={GROUP.output}>
             {handleExportPdf && (
               <RibbonButton icon={FileText} text={pdfBusy ? 'PDF…' : 'PDF'} label={t('toolbar.exportPdf')} onClick={handleExportPdf} disabled={pdfBusy} />
             )}
             <RibbonButton icon={ImageDown} text={t('ribbon.image')} label={t('exportImage')} title={t('exportImage')} onClick={handleExportImage} />
-          </RibbonGroup>
+          </RibbonGroup>}
         </div>
       )}
     </header>

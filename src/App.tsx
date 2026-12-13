@@ -84,7 +84,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     geminiApiKey: ''
 };
 
-const ModelsDialog = React.lazy(() => import('./model3d/ModelsDialog'));
+const PartsWorkspace = React.lazy(() => import('./model3d/PartsWorkspace'));
 const SETTINGS_KEY = 'weave_app_settings';
 const AUTOSAVE_DELAY_MS = 1500;
 
@@ -180,6 +180,7 @@ export default function App() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
   const [droppedModel, setDroppedModel] = useState<File | null>(null);
+  const closeParts = useCallback(() => setIsModelsOpen(false), []);
   // A model file dropped anywhere on the window opens the models dialog and loads it.
   useEffect(() => {
     const model = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])].find(f => MODEL_FILE.test(f.name));
@@ -756,6 +757,7 @@ export default function App() {
   const showWorkspace = (workspace: 'schematic' | 'parts' | 'drawing') => {
       const page = pages.find(p => !!p.drawing === (workspace === 'drawing'));
       if (workspace === 'parts' || !page) { setIsModelsOpen(true); return; }
+      setIsModelsOpen(false);
       setActivePageId(page.id);
       setSelectedIds(new Set());
   };
@@ -966,6 +968,7 @@ export default function App() {
   };
 
   useAppShortcuts({
+      sheetHidden: isModelsOpen,
       selectedIds,
       instances,
       setInstances,
@@ -1008,6 +1011,7 @@ export default function App() {
       setActivePageId(nextActive);
       setModels(Array.isArray(data.models) ? data.models.filter(isProjectModel) : []);
       setProjectParts(data.templates);
+      setIsModelsOpen(false);
       const stored = data.metadata || {};
       setProjectMetadata({ ...createMetadata(docLanguageOf(stored)), ...stored });
       setProjectId(id);
@@ -1137,8 +1141,9 @@ export default function App() {
              </div>
          )}
          <Toolbar 
+             parts={isModelsOpen}
                          handleUndo={handleUndo} handleRedo={handleRedo}
-                         canUndo={canUndo} canRedo={canRedo}
+                         canUndo={canUndo && !isModelsOpen} canRedo={canRedo && !isModelsOpen}
                          isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
                          handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
                          requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={handleExportPdf} pdfBusy={pdfBusy}
@@ -1197,8 +1202,17 @@ export default function App() {
             
 
       <div className="flex-1 relative h-full w-full overflow-hidden print:block print:h-auto print:w-auto print:overflow-visible">
+          {isModelsOpen && (
+              <React.Suspense fallback={null}>
+                  <PartsWorkspace onClose={closeParts} models={models} onChange={setModels} theme={appSettings.theme}
+                      usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
+                      onCreateDrawing={handleCreateDrawing} onCreateAssemblyDrawing={handleCreateAssemblyDrawing}
+                      incoming={droppedModel} onIncomingTaken={() => setDroppedModel(null)} pixelScale={projectMetadata.pixelScale}
+                      onCreateTemplate={template => { setIsModelsOpen(false); setEditingTemplate(template); setIsEditorOpen(true); }} />
+              </React.Suspense>
+          )}
           <div className="absolute inset-0 z-0">
-               {isGridView ? (
+               {isModelsOpen ? null : isGridView ? (
                    <PageGrid 
                         pages={pages}
                         templates={projectParts}
@@ -1283,7 +1297,7 @@ export default function App() {
                )}
           </div>
           
-          {!isGridView && (
+          {!isGridView && !isModelsOpen && (
               <BrowserCard pages={pages} activePageId={activePageId} onSelectPage={id => { setActivePageId(id); setSelectedIds(new Set()); }}>
                   {!drawing && <RightSidebar part="layers"
                       selectedIds={selectedIds}
@@ -1302,7 +1316,7 @@ export default function App() {
                       handleUpdateItem={handleUpdateItem} />}
               </BrowserCard>
           )}
-          {!isGridView && !drawing && (selectedIds.size > 1 || instances.some(i => selectedIds.has(i.id))) && (
+          {!isGridView && !isModelsOpen && !drawing && (selectedIds.size > 1 || instances.some(i => selectedIds.has(i.id))) && (
               <PropertiesCard onClose={() => setSelectedIds(new Set())}>
                   <RightSidebar part="properties"
                       selectedIds={selectedIds}
@@ -1324,6 +1338,7 @@ export default function App() {
 
           <div ref={setPropertiesSlot} className="contents" />
 
+          {!isModelsOpen && (
           <PageBar 
               pages={pages}
               activePageId={activePageId}
@@ -1337,6 +1352,7 @@ export default function App() {
               isGridView={isGridView}
               theme={appSettings.theme}
           />
+          )}
       </div>
 
 
@@ -1346,14 +1362,6 @@ export default function App() {
         </div>
       )}
 
-      {isModelsOpen && (
-        <React.Suspense fallback={null}>
-          <ModelsDialog open onOpenChange={setIsModelsOpen} models={models} onChange={setModels} theme={appSettings.theme}
-            usage={pages.reduce<Record<string, number>>((n, p) => p.drawing ? { ...n, [p.drawing.modelId]: (n[p.drawing.modelId] ?? 0) + 1 } : n, {})}
-            onCreateDrawing={handleCreateDrawing} onCreateAssemblyDrawing={handleCreateAssemblyDrawing} incoming={droppedModel} pixelScale={projectMetadata.pixelScale}
-            onCreateTemplate={template => { setIsModelsOpen(false); setEditingTemplate(template); setIsEditorOpen(true); }} />
-        </React.Suspense>
-      )}
 
       <ModalManager
         projectMetadata={projectMetadata}

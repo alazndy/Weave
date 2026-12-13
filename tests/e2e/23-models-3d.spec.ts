@@ -6,7 +6,7 @@ const plate = { name: 'plate.step', mimeType: 'application/step', buffer: readFi
 
 const openModels = async (page: Page) => {
   await page.getByRole('button', { name: '3D modeller' }).click();
-  return page.getByRole('dialog');
+  return page.getByTestId('parts-workspace');
 };
 const addFile = (page: Page, file: typeof plate) => page.getByTestId('step-input').setInputFiles(file);
 
@@ -58,11 +58,11 @@ test.describe('3D modeller', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Yeni Proje' }).click();
     await openModels(page);
-    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(0);
+    await expect(page.getByTestId('parts-workspace').getByRole('listitem')).toHaveCount(0);
   });
 });
 
-test('a STEP file dropped on the window opens the dialog and loads the model', async ({ page }) => {
+test('a STEP file dropped on the window opens the workspace and loads the model', async ({ page }) => {
   await openApp(page);
   const data = await page.evaluateHandle(async bytes => {
     const dt = new DataTransfer();
@@ -70,7 +70,7 @@ test('a STEP file dropped on the window opens the dialog and loads the model', a
     return dt;
   }, [...readFileSync('tests/fixtures/plate.step')]);
   await page.dispatchEvent('body', 'drop', { dataTransfer: data });
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByTestId('parts-workspace')).toBeVisible();
   await expect(page.getByRole('button', { name: 'dropped' })).toBeVisible({ timeout: 30_000 });
 });
 
@@ -78,7 +78,7 @@ test('a .sc file in the browser says it needs the desktop app', async ({ page })
   await openApp(page);
   await page.getByRole('button', { name: '3D modeller' }).click();
   await page.getByTestId('step-input').setInputFiles({ name: 'a.sc', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
-  await expect(page.getByRole('dialog')).toContainText('masaüstü');
+  await expect(page.getByTestId('parts-workspace')).toContainText('masaüstü');
 });
 
 test('ports marked on a model become a library part with those ports', async ({ page }) => {

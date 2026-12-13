@@ -931,7 +931,14 @@
     "models": "3D",
     "image": "Görsel",
     "cad": "CAD",
-    "model": "Model"
+    "model": "Model",
+    "get": "Al",
+    "openModel": "Model aç",
+    "prepare": "Hazırla",
+    "port": "Port ekle",
+    "makePart": "Şema parçası",
+    "partDrawing": "Parça çizimi",
+    "assemblyDrawing": "Montaj çizimi"
   },
   "panels": {
     "browser": "Tarayıcı",

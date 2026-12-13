@@ -931,7 +931,14 @@
     "models": "3D",
     "image": "Image",
     "cad": "CAD",
-    "model": "Model"
+    "model": "Model",
+    "get": "Get",
+    "openModel": "Open model",
+    "prepare": "Prepare",
+    "port": "Add port",
+    "makePart": "Schematic part",
+    "partDrawing": "Part drawing",
+    "assemblyDrawing": "Assembly drawing"
   },
   "panels": {
     "browser": "Browser",

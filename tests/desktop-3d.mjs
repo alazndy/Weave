@@ -86,7 +86,7 @@ try {
   console.log('assembly ok');
 
   // The assembly sheet: assembled view, exploded view with a draggable part, balloons and parts list.
-  await group.getByRole('button', { name: 'Montaj çizimi oluştur' }).click();
+  await page.getByRole('button', { name: 'Montaj çizimi oluştur' }).click();
   await page.locator('[data-exploded-lines]').waitFor({ timeout: 60_000 });
   const before = await page.locator('[data-exploded-lines]').getAttribute('d');
   const hit = await page.locator('[data-part="Plate"]').last().boundingBox();
