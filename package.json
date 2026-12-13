@@ -122,7 +122,8 @@
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.graphics-design"
+      "category": "public.app-category.graphics-design",
+      "identity": null
     },
     "artifactName": "Weave-${version}-${os}-${arch}.${ext}",
     "nsis": {
@@ -136,7 +137,8 @@
         "owner": "alazndy",
         "repo": "Weave"
       }
-    ]
+    ],
+    "afterPack": "scripts/adhoc-sign.cjs"
   },
   "description": "Weave - vehicle system cabling schematic editor",
   "author": {

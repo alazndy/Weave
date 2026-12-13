@@ -116,6 +116,12 @@ scripts/install-linux.sh --purge      # removes the app and all saved data
 (`nsis`) and macOS (`dmg`) run `electron-builder` on that platform. `pnpm test:desktop` launches the
 real app twice and verifies that data persists across restarts.
 
+## macOS
+
+Download `Weave-*-mac-arm64.dmg` (Apple silicon) or `-mac-x64.dmg` (Intel) from the releases page and drag Weave
+to Applications. The app is not signed by Apple, so the first start is blocked: open **System Settings > Privacy &
+Security** and press **Open Anyway**. There is no in-app update on macOS; download the new DMG.
+
 ## Keyboard shortcuts
 
 | Key | Action |

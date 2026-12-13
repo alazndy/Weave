@@ -1,0 +1,66 @@
+name: macOS desktop build
+
+# Builds the DMG files (Apple silicon and Intel). Runs on version tags (v*) and by hand.
+# There is no Apple developer certificate, so the app is only ad-hoc signed: see README.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+
+      - name: Typecheck and unit tests
+        run: |
+          pnpm typecheck
+          pnpm test
+
+      - name: Build web app and Electron main process
+        run: |
+          pnpm run build
+          pnpm run electron:compile
+
+      - name: Package (DMG)
+        run: pnpm exec electron-builder --mac dmg --arm64 --x64 --publish never
+
+      - name: Check the signature and start the real app
+        run: |
+          app=release/mac-arm64/Weave.app
+          codesign --verify --deep --strict "$app"
+          WEAVE_BIN="$app/Contents/MacOS/Weave" node tests/desktop-3d.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weave-mac
+          path: release/*.dmg
+          if-no-files-found: error
+
+      - name: Publish release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.dmg
