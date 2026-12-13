@@ -85,5 +85,6 @@
 - [2026-12-13] [Claude Kaira]: UI redesign step 3 done: the 3D Part workspace (model3d/PartsWorkspace.tsx) replaces the models dialog; its tools are in the ribbon; sheet shortcuts and undo are off there. Returning from it resets the sheet zoom (as grid view does). Next: step 4, then release.
 - [2026-12-13] [Claude Kaira]: UI redesign step 4 done: title block and parts list can be dragged (titleBlockPos, bomPos), "Antet" and "Yerleşim" panels; paper size and orientation moved from the Project tab to the layout panel. Next: release.
 - [2026-12-13] [Claude Kaira]: Released 0.3.0 (GitHub release v0.3.0): Windows exe+zip, macOS dmg arm64+x64 (ad-hoc signed, no updater), Linux AppImage+deb+pacman. CI builds all three on v* tags. macOS and Windows installers are not tried by a person.
+- [2026-12-13] [Claude Kaira]: Branch feat/agent-access: MCP server in the desktop app (electron/agentServer.ts, src/agent/tools.ts), off by default; checked with Claude Code and OpenCode (tests/desktop-agent.mjs). Not released. feat/3d-models has deb/pacman self-update, also not released.
   Canvas and drawing tools portal into the ribbon (InRibbon). Next: step 2 (library panel, browser tree, properties card).
   Spec: docs/superpowers/specs/2026-12-10-weave-ui-redesign-design.md. Title block and parts table keep their design.

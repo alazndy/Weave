@@ -120,6 +120,13 @@ installing. All of them update themselves from the app (`.deb` and `.pacman` ask
 on that platform. `pnpm test:desktop` launches the
 real app twice and verifies that data persists across restarts.
 
+## AI agents (desktop app)
+
+Claude Code, Codex, OpenCode and other MCP clients can work on the open project: read it, place and wire parts,
+add texts and zones, undo, take a screenshot and export a PDF. Turn it on in **Settings > Let AI agents connect**
+and copy the line for your agent. The connection is off by default, accepts this computer only and needs the key
+shown there. PDFs go to `~/Weave-Exports`.
+
 ## macOS
 
 Download `Weave-*-mac-arm64.dmg` (Apple silicon) or `-mac-x64.dmg` (Intel) from the releases page and drag Weave

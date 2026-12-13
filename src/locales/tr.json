@@ -963,5 +963,11 @@
     "frame": "Çerçeve",
     "partsList": "Parça listesi",
     "arrange": "Otomatik yerleştir"
+  },
+  "agent": {
+    "enable": "Yapay zekâ ajanları bağlanabilsin",
+    "hint": "Claude, Codex, OpenCode gibi ajanlar açık projeyi okur ve değiştirir. Yalnız bu bilgisayardan bağlanılır. Aşağıdaki anahtarı kimseyle paylaşmayın.",
+    "failed": "Bağlantı açılamadı: {{error}}",
+    "copy": "{{name}} satırını kopyala"
   }
 }

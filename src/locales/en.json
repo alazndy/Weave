@@ -963,5 +963,11 @@
     "frame": "Frame",
     "partsList": "Parts list",
     "arrange": "Auto arrange"
+  },
+  "agent": {
+    "enable": "Let AI agents connect",
+    "hint": "Agents such as Claude, Codex and OpenCode read and change the open project. Only this computer can connect. Do not share the key below.",
+    "failed": "Could not open the connection: {{error}}",
+    "copy": "Copy the {{name}} line"
   }
 }

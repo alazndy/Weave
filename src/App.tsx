@@ -36,6 +36,9 @@ import { PageGrid } from './components/canvas/PageGrid';
 import { PALETTES } from './components/modals/AppSettingsModal';
 import { ModalManager } from './components/managers/ModalManager';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { flushSync } from 'react-dom';
+import { runTool } from './agent/tools';
+import { useAgentCalls } from './agent/useAgentCalls';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { getPortPosition, getPortNormal, findSmartPath, getInstanceRect } from './utils/canvasHelpers';
 import { useLibraryManager } from './hooks/useLibraryManager';
@@ -833,12 +836,14 @@ export default function App() {
       return sound || confirm(i18n.t('drawing.exportWarn'));
   };
 
-  const handleExportPdf = async () => {
+  /** `forAgent` returns the bytes instead of downloading, and throws instead of showing a dialog. */
+  const handleExportPdf = async (forAgent = false) => {
       if (pdfBusy) return;
       try {
           if (!await prepareDrawings(pages)) return;
       } catch (err) {
           console.error('PDF export failed', err);
+          if (forAgent) throw err;
           alert(i18n.t('alerts.pdfFailed'));
           return;
       }
@@ -884,9 +889,11 @@ export default function App() {
           const meta = { title: projectMetadata.projectName, author: projectMetadata.preparedBy || projectMetadata.companyName };
           const pdf = vector ? await mergePdfs(vectorParts, meta) : buildPdf(images, { ...meta, creator: 'Weave' });
           const base = fileSafeDocNo(projectMetadata, 1).replace(/-\d\d(?=_Rev)/, '') || 'Weave';
+          if (forAgent) return { pdf: pdf as Uint8Array, name: `${base}.pdf` };
           downloadBlob(new Blob([pdf as BlobPart], { type: 'application/pdf' }), `${base}.pdf`);
       } catch (err) {
           console.error('PDF export failed', err);
+          if (forAgent) throw err;
           alert(i18n.t('alerts.pdfFailed'));
       } finally {
           setActivePageId(prevActive);
@@ -968,6 +975,28 @@ export default function App() {
       const blob = new Blob([JSON.stringify(projectData)], { type: 'application/json' });
       downloadBlob(blob, `${fileSafeDocNo(projectMetadata, 1) || 'Project'}.weave`);
   };
+
+  useAgentCalls(async (name, args) => {
+      if (showWelcome) throw new Error('open a project in Weave first');
+      if (pdfBusy) throw new Error('Weave is exporting a PDF; try again');
+      if (name === 'export_pdf') return handleExportPdf(true);
+      if (name === 'undo') {
+          if (!canUndo) throw new Error('nothing to undo');
+          flushSync(handleUndo);
+          return { ok: true };
+      }
+      const paper = paperMm(projectMetadata.paperSize, projectMetadata.orientation);
+      const out = runTool({
+          pages, activePageId, projectName: projectMetadata.projectName,
+          templates: [...projectParts, ...templates],
+          paper: { width: paper[0] * projectMetadata.pixelScale, height: paper[1] * projectMetadata.pixelScale },
+      }, name, args);
+      flushSync(() => {
+          if (out.pages) { performCheckpoint(); setPages(out.pages); }
+          if (out.activePageId) { setActivePageId(out.activePageId); setSelectedIds(new Set()); }
+      });
+      return out.result;
+  });
 
   useAppShortcuts({
       sheetHidden: isModelsOpen,
@@ -1150,7 +1179,7 @@ export default function App() {
                          canUndo={canUndo && !isModelsOpen} canRedo={canRedo && !isModelsOpen}
                          isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
                          handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
-                         requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={handleExportPdf} pdfBusy={pdfBusy}
+                         requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={() => void handleExportPdf()} pdfBusy={pdfBusy}
                          theme={appSettings.theme} setTheme={(t) => setAppSettings({...appSettings, theme: t})}
                          openShortcuts={() => setIsShortcutsOpen(true)}
                          openPinout={() => setIsPinoutOpen(true)}

@@ -1,4 +1,5 @@
 import { UpdateSettings } from '../UpdateBanner';
+import { AgentAccessSettings } from './AgentAccessSettings';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppSettings, ColorPalette } from '../../types';
@@ -152,6 +153,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({ isOpen, onCl
                         </div>
                     </div>
                     <UpdateSettings />
+                    <AgentAccessSettings />
                 </TabsContent>
 
                 {/* --- AI TAB --- */}

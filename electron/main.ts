@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, net, protocol, shell, screen } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { setupAgentAccess } from './agentAccess';
 import { pathToFileURL } from 'node:url';
 import { autoUpdater } from 'electron-updater';
 import { finishInbox, listInbox, readInbox } from './inbox';
@@ -213,6 +214,7 @@ if (!app.requestSingleInstanceLock()) {
     registerAppProtocol();
     watchInbox();
     createWindow();
+    setupAgentAccess(() => mainWindow);
     setupAutoUpdate();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
