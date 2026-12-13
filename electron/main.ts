@@ -84,16 +84,15 @@ ipcMain.handle('weave:print-pdf', async (event, opts: { widthMm: number; heightM
   return new Uint8Array(buf);
 });
 
-// ---- auto update (installer, AppImage, deb and pacman builds; macOS and dev builds skip it) ----
+// ---- auto update (installer, AppImage, deb, pacman and macOS builds; dev builds skip it) ----
 type UpdateStatus = {
   state: 'unsupported' | 'idle' | 'checking' | 'available' | 'none' | 'downloading' | 'ready' | 'error';
   version?: string;
   percent?: number;
   message?: string;
 };
-// macOS installs updates only for apps signed with an Apple certificate, which we do not have
 const updaterSupported = () =>
-  app.isPackaged && (process.platform === 'win32' || !!process.env.APPIMAGE
+  app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin' || !!process.env.APPIMAGE
     || fs.existsSync(path.join(process.resourcesPath, 'package-type'))); // deb and pacman installs
 let updateStatus: UpdateStatus = { state: updaterSupported() ? 'idle' : 'unsupported' };
 const setUpdateStatus = (s: UpdateStatus) => {

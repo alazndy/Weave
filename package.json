@@ -123,7 +123,8 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
       "category": "public.app-category.graphics-design",
       "identity": null
@@ -141,7 +142,7 @@
         "repo": "Weave"
       }
     ],
-    "afterPack": "scripts/adhoc-sign.cjs",
+    "afterPack": "scripts/sign-mac.cjs",
     "pacman": {
       "depends": [
         "gtk3",

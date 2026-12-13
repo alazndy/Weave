@@ -114,7 +114,7 @@ scripts/install-linux.sh --purge      # removes the app and all saved data
 
 Installers on the releases page: `.deb` (Debian/Ubuntu: `sudo apt install ./Weave-*.deb`), `.pacman`
 (Arch: `sudo pacman -U Weave-*.pacman`), the Windows `.exe` and the macOS `.dmg`. The `.AppImage` runs without
-installing. All of them update themselves from the app (`.deb` and `.pacman` ask for your password); macOS does not.
+installing. All of them update themselves from the app (`.deb` and `.pacman` ask for your password).
 
 `pnpm desktop:build` builds the Linux files. For Windows (`nsis`) and macOS (`dmg`) run `electron-builder`
 on that platform. `pnpm test:desktop` launches the
@@ -131,7 +131,8 @@ shown there. PDFs go to `~/Weave-Exports`.
 
 Download `Weave-*-mac-arm64.dmg` (Apple silicon) or `-mac-x64.dmg` (Intel) from the releases page and drag Weave
 to Applications. The app is not signed by Apple, so the first start is blocked: open **System Settings > Privacy &
-Security** and press **Open Anyway**. There is no in-app update on macOS; download the new DMG.
+Security** and press **Open Anyway**. Later versions install from inside the app. They are signed with our own
+certificate (secrets `MAC_CSC_P12`, `MAC_CSC_PASSWORD`); if it is replaced, Mac users have to download the DMG again.
 
 ## Keyboard shortcuts
 
