@@ -53,6 +53,7 @@ import i18n, { appLanguage, documentT, type Language } from './i18n';
 import { useTranslation } from 'react-i18next';
 import { DocumentLanguageProvider } from './i18nDocument';
 import { createMetadata, defaultPageName, docLanguageOf, retranslateDefaults } from './utils/documentDefaults';
+import { loadPageTemplates } from './services/libraryStore';
 import html2canvas from 'html2canvas-pro';
 import { Capacitor } from '@capacitor/core';
 import { isProjectModel } from './model3d/isProjectModel';
@@ -1073,8 +1074,12 @@ export default function App() {
       readProjectFile(file);
   };
 
-  const handleCreateNewProject = () => {
-      applyProjectData({ templates: [], metadata: createMetadata(appLanguage()) });
+  const handleCreateNewProject = async () => {
+      // a saved page template chosen for new projects; storage trouble must not block a new project
+      const store = await loadPageTemplates().catch(() => undefined);
+      const settings = store?.list.find(p => p.id === store.defaultId)?.settings;
+      const metadata = createMetadata(settings?.docLanguage ?? appLanguage());
+      applyProjectData({ templates: [], metadata: { ...metadata, ...structuredClone(settings) } });
       setShowWelcome(false);
   };
 

@@ -8,6 +8,7 @@ import i18n from '../i18n';
  */
 
 import type { LibraryMetadata, ProductTemplate } from '../types';
+import type { PageTemplates } from '../utils/pageTemplate';
 
 const DB_NAME = 'weave-library';
 const STORE = 'kv';
@@ -47,6 +48,8 @@ const put = (key: string, value: unknown) => run('readwrite', s => s.put(value, 
 const del = (key: string) => run('readwrite', s => s.delete(key));
 
 export const saveLibraryMeta = (libs: LibraryMetadata[]) => put(META_KEY, libs);
+export const loadPageTemplates = async (): Promise<PageTemplates> => (await get<PageTemplates>('page-templates')) ?? { list: [] };
+export const savePageTemplates = (templates: PageTemplates) => put('page-templates', templates);
 export const loadTemplates = async (id: string) => (await get<ProductTemplate[]>(libKey(id))) ?? [];
 export const saveTemplates = (id: string, templates: ProductTemplate[]) => put(libKey(id), templates);
 export const deleteLibraryData = (id: string) => del(libKey(id));

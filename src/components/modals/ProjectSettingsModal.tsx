@@ -4,6 +4,7 @@ import { DOCUMENT_TYPES, DOCUMENT_DISCIPLINES, LOCATION_CODES, PROJECT_PHASES, t
 import { DEFAULT_DOC_NUMBERING, composeDocumentNo, missingParts } from '../../utils/docNumbering';
 import { Settings, Upload, RefreshCw, LayoutTemplate, ArrowLeftRight, Plus, Trash2, Save, FileText, Briefcase, User, Calendar } from 'lucide-react';
 import { PremiumModal } from '../ui/PremiumModal';
+import { PageTemplatesSection } from './PageTemplatesSection';
 import { useTranslation } from 'react-i18next';
 import { generateDocNo } from '../../utils/docNo';
 import { documentT } from '../../i18n';
@@ -127,7 +128,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({ meta
       }
     >
         <div className="p-2 space-y-8">
-          
+          <PageTemplatesSection form={formData} onApply={settings => setFormData(prev => ({ ...prev, ...settings }))} />
           {/* Logo Section */}
           <div className="flex items-center gap-6 p-6 bg-white/5 rounded-2xl border border-white/5 relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>

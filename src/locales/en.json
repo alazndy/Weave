@@ -1012,5 +1012,18 @@
     "hint": "Agents such as Claude, Codex and OpenCode read and change the open project. Only this computer can connect. Do not share the key below.",
     "failed": "Could not open the connection: {{error}}",
     "copy": "Copy the {{name}} line"
+  },
+  "pageTemplates": {
+    "title": "Page templates",
+    "hint": "Keeps the company, title block and sheet settings. Project name, customer, document number, revision and dates are not included.",
+    "saved": "Saved templates",
+    "none": "Pick a template",
+    "apply": "Apply",
+    "delete": "Delete",
+    "useForNew": "Use for new projects",
+    "name": "Template name",
+    "save": "Save as template",
+    "confirmDelete": "Delete the template \"{{name}}\"?",
+    "saveFailed": "The template could not be saved."
   }
 }

@@ -1012,5 +1012,18 @@
     "hint": "Claude, Codex, OpenCode gibi ajanlar açık projeyi okur ve değiştirir. Yalnız bu bilgisayardan bağlanılır. Aşağıdaki anahtarı kimseyle paylaşmayın.",
     "failed": "Bağlantı açılamadı: {{error}}",
     "copy": "{{name}} satırını kopyala"
+  },
+  "pageTemplates": {
+    "title": "Sayfa şablonları",
+    "hint": "Firma, antet ve sayfa ayarlarını saklar. Proje adı, müşteri, doküman no, revizyon ve tarihler şablona girmez.",
+    "saved": "Kayıtlı şablonlar",
+    "none": "Şablon seçin",
+    "apply": "Uygula",
+    "delete": "Sil",
+    "useForNew": "Yeni projelerde kullan",
+    "name": "Şablon adı",
+    "save": "Şablon olarak kaydet",
+    "confirmDelete": "\"{{name}}\" şablonu silinsin mi?",
+    "saveFailed": "Şablon kaydedilemedi."
   }
 }
