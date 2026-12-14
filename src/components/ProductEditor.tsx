@@ -7,6 +7,8 @@ import { X, Edit2, Plus, Zap, Trash2, ArrowDownToLine, ChevronUp, ChevronDown, C
 import * as pdfjsLib from 'pdfjs-dist';
 import { extractPartListFromImage, missingKeyMessage } from '../services/geminiService';
 import { EditorSidebar } from './editor/EditorSidebar';
+import { VectorPdfEditor } from './editor/VectorPdfEditor';
+import { isVector, readVectorPage, type VectorDoc } from '../utils/pdfVector';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   newRecipe, rotateRecipe, cropRecipe, addStroke, effectiveCrop, renderPdfRecipe,
@@ -29,12 +31,13 @@ interface ProductEditorProps {
   geminiApiKey?: string;
 }
 
-type EditorMode = 'upload' | 'preprocess' | 'ports';
+type EditorMode = 'upload' | 'vector' | 'preprocess' | 'ports';
 type ToolType = 'select' | 'eraser' | 'scan' | 'measure';
 
 export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, onSave, onExtractParts, onCancel, pixelScale = 2, geminiApiKey }) => {
   const { t } = useTranslation();
   const [mode, setMode] = useState<EditorMode>('upload');
+  const [vectorDoc, setVectorDoc] = useState<VectorDoc | null>(null);
   const [name, setName] = useState('');
   const [modelNumber, setModelNumber] = useState('');
   const [description, setDescription] = useState('');
@@ -244,7 +247,9 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
     if (file.type === 'application/pdf') {
       try {
         const arrayBuffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }) /* CVE-2024-4367: a PDF font can inject code */.promise;
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false /* CVE-2024-4367: a PDF font can inject code */, disableFontFace: true,
+          // letters of fonts the PDF does not carry come from these files
+          standardFontDataUrl: new URL('standard_fonts/', document.baseURI).href }).promise;
         const page = await pdf.getPage(1);
         const vp = page.getViewport({ scale: 1 });
         const src: PdfSource = { page, w0: vp.width, h0: vp.height };
@@ -255,7 +260,11 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
         setRawImage(dataUrl);
         setEditHistory([{ img: dataUrl, recipe }]);
         setHistoryStep(0);
-        setMode('preprocess');
+        // a page that cannot be taken apart (a scan, or anything unexpected) is edited as pixels
+        const doc = await readVectorPage(page).catch(error => { console.error('PDF objects not read', error); return null; });
+        const usable = doc && isVector(doc) ? doc : null;
+        setVectorDoc(usable);
+        setMode(usable ? 'vector' : 'preprocess');
       } catch (err) {
         console.error("PDF Error", err);
         alert(t('editor.pdfError'));
@@ -812,7 +821,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
         <div className="p-5 border-b border-white/10 flex justify-between items-center bg-white/[0.03] backdrop-blur-3xl shrink-0">
           <h2 className="text-2xl font-black bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-3 drop-shadow-sm">
             {initialTemplate ? <Edit2 className="w-7 h-7 text-teal-400"/> : <Plus className="w-7 h-7 text-teal-400" />} 
-            {t(mode === 'upload' ? 'editor.titleUpload' : mode === 'preprocess' ? 'editor.titlePreprocess' : initialTemplate ? 'editor.titleEdit' : 'editor.titlePorts')}
+            {t(mode === 'upload' ? 'editor.titleUpload' : mode === 'preprocess' || mode === 'vector' ? 'editor.titlePreprocess' : initialTemplate ? 'editor.titleEdit' : 'editor.titlePorts')}
           </h2>
           <div className="flex items-center gap-4">
                {mode === 'ports' && (
@@ -831,7 +840,8 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
         </div>
 
         <div className="flex flex-1 overflow-hidden">
-          <EditorSidebar 
+          {/* the object editor has its own tools and needs the width */}
+          {mode !== 'vector' && <EditorSidebar 
               mode={mode}
               name={name} setName={setName}
               description={description} setDescription={setDescription}
@@ -861,7 +871,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
               setMode={setMode}
               setRawImage={setRawImage}
               initialTemplate={initialTemplate}
-          />
+          />}
 
           {/* Right: Interactive Area */}
           <div className="flex-1 bg-black/40 relative overflow-hidden flex items-center justify-center p-8">
@@ -877,6 +887,14 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
                  </div>
              )}
 
+             {mode === 'vector' && vectorDoc && (
+                 <VectorPdfEditor doc={vectorDoc} onRaster={() => setMode('preprocess')}
+                     onDone={(imageUrl, widthMm) => {
+                         setProcessedImage(imageUrl);
+                         if (widthMm) setPhysicalWidth(widthMm);
+                         setMode('ports');
+                     }} />
+             )}
              {mode === 'preprocess' && rawImage && (
                  <div className="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden ring-1 ring-white/5 backdrop-blur-sm">
                      {/* Layer 1: Base Image */}

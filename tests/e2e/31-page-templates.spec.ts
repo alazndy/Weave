@@ -19,7 +19,7 @@ test('şablon kaydedilir, yeni projede kullanılır; projeye özel alanlar taş�
   dialog = await settings(page);
   const section = dialog.getByRole('group', { name: 'Sayfa şablonları' });
   await section.getByLabel('Şablon adı').fill('Üretim');
-  await section.getByRole('button', { name: 'Şablon olarak kaydet' }).click();
+  await section.getByRole('button', { name: 'Şablon olarak sakla' }).click();
   await section.getByLabel('Yeni projelerde kullan').check();
   // the write is asynchronous: reload only once it is on disk
   await expect.poll(() => page.evaluate(() => new Promise<boolean>(done => {

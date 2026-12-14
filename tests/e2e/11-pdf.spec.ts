@@ -2,12 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { openApp, trackErrors } from './helpers';
 
 /** One-page 600x400 PDF with a filled 200x200 black square at (100,100) in top-left coordinates. */
-function makePdf(): Buffer {
-  const content = '0 0 0 rg 100 100 200 200 re f';
+function makePdf(content = '0 0 0 rg 100 100 200 200 re f', resources = ''): Buffer {
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 400] /Contents 4 0 R /Resources << >> >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 400] /Contents 4 0 R /Resources << ${resources} >> >>`,
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
   ];
   let out = '%PDF-1.4\n';
@@ -47,6 +46,8 @@ const openPdf = async (page: Page) => {
   await page.getByRole('button', { name: 'Yeni bileşen' }).click();
   await page.locator('input[type=file][accept*=".pdf"]').setInputFiles({ name: 'part.pdf', mimeType: 'application/pdf', buffer: makePdf() });
   await expect(page.getByRole('heading', { name: /Ön İşleme/ })).toBeVisible();
+  // these tests cover the pixel editor; the object editor has its own below
+  await page.getByRole('button', { name: 'Piksel düzenleyici' }).click();
   await expect.poll(async () => (await size(page)).w).toBeGreaterThan(1000);
 };
 
@@ -124,5 +125,62 @@ test.describe('PDF yükleme (çözünürlükten bağımsız)', () => {
     const natural = await img.evaluate((i: HTMLImageElement) => ({ w: i.naturalWidth, h: i.naturalHeight }));
     expect(natural.w).toBe(4096);                              // far above the 2400px working size
     expect(natural.h).toBeGreaterThan(2700);
+  });
+});
+
+/** A square outline, two separate lines and two words in a font the file does not carry. */
+const drawing = () => makePdf(
+  '2 w 100 100 200 200 re S 350 100 m 550 100 l S 350 200 m 550 200 l S BT /F1 40 Tf 100 340 Td (PART NAME) Tj ET BT /F1 40 Tf 350 300 Td (NOTE) Tj ET',
+  '/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>',
+);
+
+test.describe('PDF nesne olarak düzenlenir', () => {
+  const open = async (page: Page) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Yeni bileşen' }).click();
+    await page.locator('input[type=file][accept*=".pdf"]').setInputFiles({ name: 'd.pdf', mimeType: 'application/pdf', buffer: drawing() });
+    await expect(page.getByTestId('vector-pdf-editor')).toBeVisible({ timeout: 30_000 });
+  };
+  const objects = (page: Page) => page.locator('[data-object]');
+  const letters = (page: Page) => page.locator('[data-text]');
+
+  test('çizgi ve yazı tek tek silinir, geri alınır, sonuç vektör görsel olur', async ({ page }) => {
+    const errors = trackErrors(page);
+    await open(page);
+    await expect(letters(page)).toHaveCount('PARTNAMENOTE'.length);
+    await expect(objects(page)).toHaveCount(3 + 'PARTNAMENOTE'.length);
+    // one line: click it, delete it
+    const line = objects(page).filter({ has: page.locator('path[d^="M350 200"]') });
+    await line.locator('path').last().click({ force: true });
+    await page.keyboard.press('Delete');
+    await expect(objects(page)).toHaveCount(2 + 'PARTNAMENOTE'.length);
+    // one letter stands for its whole word
+    await letters(page).last().click({ force: true });
+    await page.getByRole('button', { name: 'Sil', exact: true }).click();
+    await expect(letters(page)).toHaveCount('PARTNAME'.length);
+    await page.getByRole('button', { name: 'Geri al', exact: true }).click();
+    await expect(letters(page)).toHaveCount('PARTNAMENOTE'.length);
+    await page.getByRole('button', { name: 'Tüm yazıları sil' }).click();
+    await expect(letters(page)).toHaveCount(0);
+    await expect(objects(page)).toHaveCount(2);
+    await page.getByRole('button', { name: 'Devam' }).click();
+    const picture = page.locator('img[src^="data:image/svg+xml;charset=utf-8"]');
+    await expect(picture.first()).toBeVisible();
+    const svg = decodeURIComponent((await picture.first().getAttribute('src'))!);
+    expect(svg.match(/<path /g)).toHaveLength(2);
+    expect(await picture.first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(1000);
+    errors.expectNone();
+  });
+
+  test('kutu ile seçilip kırpılır', async ({ page }) => {
+    await open(page);
+    const square = (await objects(page).first().locator('path').first().boundingBox())!;
+    await page.mouse.move(square.x - 15, square.y - 15);
+    await page.mouse.down();
+    await page.mouse.move(square.x + square.width + 15, square.y + square.height + 15, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('[data-picked]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Seçime kırp' }).click();
+    await expect.poll(async () => (await objects(page).first().locator('path').first().boundingBox())!.width).toBeGreaterThan(square.width * 1.3);
   });
 });

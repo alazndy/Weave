@@ -1032,5 +1032,24 @@
     "save": "Save as template",
     "confirmDelete": "Delete the template \"{{name}}\"?",
     "saveFailed": "The template could not be saved."
+  },
+  "vectorPdf": {
+    "pick": "Select",
+    "delete": "Delete",
+    "similar": "Select similar",
+    "deleteText": "Delete all text",
+    "crop": "Crop to selection",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "undo": "Undo",
+    "redo": "Redo",
+    "measure": "Measure",
+    "length": "Length (mm)",
+    "apply": "Apply",
+    "width": "Picture width: {{width}} mm",
+    "raster": "Pixel editor",
+    "done": "Continue",
+    "hint": "Click a line or a text, or drag a box (Shift adds), then press Delete.",
+    "measureHint": "Drag a line between two points whose distance you know."
   }
 }

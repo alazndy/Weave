@@ -91,6 +91,13 @@ library like any other part. Ports are kept with the model, so you can make a pa
   Bends need a radius; cones and formed features are not unfolded.
 - Page templates (Project settings): save the company, title block and sheet settings; one can start new projects.
 
+## Adding a product from a PDF
+
+A vector PDF opens as separate objects, not as pixels: click a line or a word (or drag a box) and delete it,
+**Delete all text**, **Select similar** (same colour and width), crop to the selection, rotate, and measure a known
+length to set the real width. The picture is saved as SVG, so it stays sharp at any zoom. A scanned PDF, or
+**Pixel editor**, gives the old eraser and part-list scan.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

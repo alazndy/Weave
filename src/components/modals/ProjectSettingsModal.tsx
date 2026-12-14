@@ -128,7 +128,6 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({ meta
       }
     >
         <div className="p-2 space-y-8">
-          <PageTemplatesSection form={formData} onApply={settings => setFormData(prev => ({ ...prev, ...settings }))} />
           {/* Logo Section */}
           <div className="flex items-center gap-6 p-6 bg-white/5 rounded-2xl border border-white/5 relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
@@ -548,6 +547,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({ meta
               placeholder={t('projectSettings.notesPlaceholder')}
             />
           </div>
+          <PageTemplatesSection form={formData} onApply={settings => setFormData(prev => ({ ...prev, ...settings }))} />
         </div>
     </PremiumModal>
   );

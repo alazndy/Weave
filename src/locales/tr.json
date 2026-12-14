@@ -1029,8 +1029,27 @@
     "delete": "Sil",
     "useForNew": "Yeni projelerde kullan",
     "name": "Şablon adı",
-    "save": "Şablon olarak kaydet",
+    "save": "Şablon olarak sakla",
     "confirmDelete": "\"{{name}}\" şablonu silinsin mi?",
     "saveFailed": "Şablon kaydedilemedi."
+  },
+  "vectorPdf": {
+    "pick": "Seç",
+    "delete": "Sil",
+    "similar": "Benzerlerini seç",
+    "deleteText": "Tüm yazıları sil",
+    "crop": "Seçime kırp",
+    "rotateLeft": "Sola döndür",
+    "rotateRight": "Sağa döndür",
+    "undo": "Geri al",
+    "redo": "Yinele",
+    "measure": "Ölç",
+    "length": "Uzunluk (mm)",
+    "apply": "Uygula",
+    "width": "Görsel genişliği: {{width}} mm",
+    "raster": "Piksel düzenleyici",
+    "done": "Devam",
+    "hint": "Silmek için çizgiye ya da yazıya tıklayın veya kutu çizin (Shift ekler), sonra Delete.",
+    "measureHint": "Uzunluğunu bildiğiniz iki nokta arasında çizgi çekin."
   }
 }
