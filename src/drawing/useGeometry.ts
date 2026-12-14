@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ProjectModel } from '../types';
 import { unpackStep } from '../model3d/stepData';
 import { loadDrawing, loadExploded, loadSection } from '../model3d/loadMesh';
-import type { Axis } from './extraViews';
+import type { Axis, Steps } from './extraViews';
 import type { DrawingGeometry, SectionGeometry } from './geometry';
 import type { P2, P3 } from './views';
 
@@ -41,20 +41,21 @@ export function useGeometry(model: ProjectModel | undefined) {
 }
 
 const sections = new Map<string, SectionGeometry>();
-const sectionKey = (step: string, s: { axis: number; at: number; half?: boolean }) => `${s.axis}:${s.at}:${s.half ? 'half' : 'full'}:${step}`;
+type Cut = { axis: Axis; at: number; half?: boolean; steps?: Steps };
+const sectionKey = (step: string, s: Cut) => `${s.axis}:${s.at}:${s.half ? 'half' : 'full'}:${s.steps ? JSON.stringify(s.steps) : ''}:${step}`;
 
-export async function getSection(step: string, s: { axis: Axis; at: number; half?: boolean }): Promise<SectionGeometry> {
+export async function getSection(step: string, s: Cut): Promise<SectionGeometry> {
   const key = sectionKey(step, s);
   let done = sections.get(key);
   if (!done) {
-    done = await loadSection(await unpackStep(step), s.axis, s.at, s.half).result;
+    done = await loadSection(await unpackStep(step), s.axis, s.at, s.half, s.steps).result;
     sections.set(key, done);
   }
   return done;
 }
 
 /** The computed sections, in the order asked; an entry is undefined while it is being computed. */
-export function useSections(model: ProjectModel | undefined, cuts: { axis: Axis; at: number; half?: boolean }[]) {
+export function useSections(model: ProjectModel | undefined, cuts: Cut[]) {
   const step = model?.step;
   const [, setDone] = useState(0);
   const wanted = step ? cuts.map(c => sectionKey(step, c)).join('|') : '';

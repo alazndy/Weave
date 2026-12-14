@@ -66,3 +66,22 @@ test('datum ve GD&T çerçevesi eklenir, düzenlenir ve DXF\'e çıkar', async (
   expect(readFileSync(await (await download).path(), 'utf8')).toContain('0.05');
   errors.expectNone();
 });
+
+test('kademeli kesit: noktalara tıkla, Enter; çizgi basamak yapar ve geri alınır', async ({ page }) => {
+  const errors = trackErrors(page);
+  await createDrawing(page);
+  await page.getByRole('button', { name: 'Kesit', exact: true }).click();
+  await page.getByRole('button', { name: 'Kademeli kesit' }).click();
+  const points = await snaps(page);
+  const centre = (points[0].box.x + points.at(-1)!.box.x) / 2;
+  await points.find(p => Math.abs(p.box.x - centre) < 3)!.s.click({ force: true });
+  await points.at(-1)!.s.click({ force: true });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-view="A"] [data-hatch]')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator('[data-view="A"]')).toContainText('A-A');
+  const line = await page.locator('[data-cut="A"] path').nth(1).getAttribute('d');
+  expect(line!.match(/L/g)!.length).toBe(3); // one step: two more corners than a straight line
+  await undoBtn(page).click();
+  await expect(page.locator('[data-cut="A"]')).toHaveCount(0);
+  errors.expectNone();
+});

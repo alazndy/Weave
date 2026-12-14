@@ -862,7 +862,8 @@
       "noteTip": "Click the point the arrow shows",
       "noteText": "Click where the text goes (click the same spot for no arrow)",
       "finish": "Click the edge the symbol sits on",
-      "next": "Click the next point, Esc ends"
+      "next": "Click the next point, Esc ends",
+      "stepped": "Click the points the cut passes through, Enter ends"
     },
     "edit": {
       "title": "Edit dimension",
@@ -935,7 +936,10 @@
       "symbol": "Symbol",
       "diameter": "⌀ zone",
       "datums": "Datums"
-    }
+    },
+    "steppedSection": "Stepped section",
+    "halfShort": "Half",
+    "steppedShort": "Stepped"
   },
   "ribbon": {
     "workspace": "Workspace",

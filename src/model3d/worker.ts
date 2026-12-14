@@ -4,10 +4,10 @@ import { setOC } from 'replicad';
 import { meshStep } from './occ';
 import { importSTEP } from 'replicad';
 import { drawingGeometry, explodedLines, sectionGeometry } from '../drawing/geometry';
-import type { Axis } from '../drawing/extraViews';
+import type { Axis, Steps } from '../drawing/extraViews';
 import { StepError } from './stepData';
 
-self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section' | 'exploded'; cut?: { axis: Axis; at: number; half?: boolean }; parts?: { bytes: Uint8Array; offset: [number, number, number] }[] }>) => {
+self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section' | 'exploded'; cut?: { axis: Axis; at: number; half?: boolean; steps?: Steps }; parts?: { bytes: Uint8Array; offset: [number, number, number] }[] }>) => {
   const { bytes, want, cut, parts } = event.data;
   try {
     setOC(await opencascade({ locateFile: () => wasmUrl }));
@@ -24,7 +24,7 @@ self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 
       return;
     }
     if (want === 'section' && cut) {
-      self.postMessage({ result: sectionGeometry(await importSTEP(step), cut.axis, cut.at, cut.half) });
+      self.postMessage({ result: sectionGeometry(await importSTEP(step), cut.axis, cut.at, cut.half, cut.steps) });
       return;
     }
     const mesh = await meshStep(step);

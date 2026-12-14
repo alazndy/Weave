@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import opencascade from 'replicad-opencascadejs';
 import { importSTEP, setOC } from 'replicad';
 import { sectionGeometry } from './geometry';
-import { cutAxis, modelPoint, nextLetter, placeView, sectionView } from './extraViews';
+import { cutAxis, modelPoint, nextLetter, placeView, sectionView, steppedCut } from './extraViews';
 import { project } from './views';
 
 describe('section maths', () => {
@@ -57,4 +57,29 @@ describe('sectionGeometry', () => {
     expect(sectionGeometry(plate, 1, 500).faces).toEqual([]);
     expect(sectionGeometry(plate, 0, 0).faces.length).toBeGreaterThan(0);
   });
+});
+
+describe('stepped section', () => {
+  let plate: Awaited<ReturnType<typeof importSTEP>>;
+  beforeAll(async () => {
+    const wasmBinary = readFileSync(createRequire(import.meta.url).resolve('replicad-opencascadejs/wasm'));
+    setOC(await opencascade({ wasmBinary }));
+    plate = await importSTEP(new Blob([readFileSync('tests/fixtures/plate.step')]));
+  }, 60_000);
+
+  it('steps midway between the picked points, in order along the line', () => {
+    expect(steppedCut([[30, 5, 0], [0, -10, 0], [-20, -10, 0]], 1, 0)).toEqual({ at: -10, steps: { along: 0, rest: [[15, 5]] } });
+    expect(steppedCut([[0, 0, 0], [20, 0, 0]], 1, 0)).toEqual({ at: 0 });
+  });
+  it('hatches each depth and draws no edge at the step', () => {
+    const { min, max } = bounds();
+    const x = (min[0] + max[0]) / 2 + 12; // beside the middle hole
+    const [y1, y2] = [min[1] + 5, max[1] - 5];
+    const s = sectionGeometry(plate, 1, y1, false, { along: 0, rest: [[x, y2]] });
+    expect(s.faces).toHaveLength(2);
+    expect(new Set(s.points.map(p => Math.round(p[1])))).toEqual(new Set([Math.round(y1), Math.round(y2)]));
+    const step = project('front', [x, 0, 0])[0];
+    expect(s.lines.visible.some(line => line.every(([u]) => Math.abs(u - step) < 1e-3))).toBe(false);
+  });
+  const bounds = () => { const [min, max] = plate.boundingBox.bounds as [number[], number[]]; return { min, max }; };
 });

@@ -1,6 +1,6 @@
 import { makeBox, makeCompound, makeProjectedEdges, measureVolume, ProjectionCamera, type AnyShape, type Edge, type Shape3D } from 'replicad';
 import { removeCovered } from './cleanup';
-import { sectionView, type Axis } from './extraViews';
+import { sectionView, type Axis, type Steps } from './extraViews';
 import { CAMERAS, cross, dot, project, type P2, type P3, type ViewKind } from './views';
 
 export interface Circle { center: P3; radius: number; axis: P3; full: boolean }
@@ -67,16 +67,14 @@ export interface SectionGeometry {
 }
 
 /** The part behind the plane `model[axis] = at`, seen along that axis. */
-export function sectionGeometry(shape: AnyShape, axis: Axis, at: number, half = false): SectionGeometry {
+export function sectionGeometry(shape: AnyShape, axis: Axis, at: number, half = false, steps?: Steps): SectionGeometry {
   const kind = sectionView(axis);
   const [min, max] = shape.boundingBox.bounds as [P3, P3];
   const empty: SectionGeometry = { lines: { visible: [], hidden: [], bounds: [0, 0, 0, 0] }, faces: [], points: [] };
-  if (at <= min[axis] + 1e-6 || at >= max[axis] - 1e-6) return empty;
-  // remove the half on the viewer's side of the plane
+  if (!steps && (at <= min[axis] + 1e-6 || at >= max[axis] - 1e-6)) return empty;
+  // remove the part on the viewer's side of the plane
   const pad = Math.max(...max.map((m, i) => m - min[i])) + 10;
   const low = min.map(n => n - pad) as P3, high = max.map(n => n + pad) as P3;
-  if (CAMERAS[kind].dir[axis] > 0) low[axis] = at;
-  else high[axis] = at;
   if (half) {
     // a half section opens only the right-hand half of the view; the left half stays whole
     const { x } = CAMERAS[kind];
@@ -85,17 +83,39 @@ export function sectionGeometry(shape: AnyShape, axis: Axis, at: number, half = 
     if (x[across] > 0) low[across] = mid;
     else high[across] = mid;
   }
-  const rest = (shape.clone() as Shape3D).cut(makeBox(low, high));
+  // one box for each depth of the cut; a straight cut has one
+  const spans = [[-Infinity, at], ...(steps?.rest ?? [])].map(([from, depth], i, all) => ({ from, to: all[i + 1]?.[0] ?? Infinity, at: depth }));
+  let rest = shape.clone() as Shape3D;
+  for (const span of spans) {
+    const lo = [...low] as P3, hi = [...high] as P3;
+    if (CAMERAS[kind].dir[axis] > 0) lo[axis] = span.at;
+    else hi[axis] = span.at;
+    if (steps) {
+      lo[steps.along] = Math.max(lo[steps.along], span.from);
+      hi[steps.along] = Math.min(hi[steps.along], span.to);
+    }
+    if (lo.every((n, i) => n < hi[i] - 1e-6)) rest = rest.cut(makeBox(lo, hi));
+  }
 
   const faces: P2[][][] = [];
   const points: P3[] = [];
   for (const face of rest.faces) {
     if (face.geomType !== 'PLANE' || Math.abs(Math.abs(face.normalAt().toTuple()[axis]) - 1) > 1e-6) continue;
-    if (Math.abs(face.center.toTuple()[axis] - at) > 1e-6) continue;
+    const center = face.center.toTuple();
+    if (!spans.some(c => Math.abs(center[axis] - c.at) <= 1e-6 && (!steps || (center[steps.along] > c.from && center[steps.along] < c.to)))) continue;
     const wires = [face.clone().outerWire(), ...face.clone().innerWires()];
     faces.push(wires.map(wire => loop(wire.edges, axis, points)));
   }
   const lines = viewLines(rest, kind, false);
+  if (steps) {
+    // ISO 128: the edge where the cut steps is not drawn
+    const unit = [0, 0, 0] as P3;
+    unit[steps.along] = 1;
+    const [du] = project(kind, unit);
+    const i = Math.abs(du) > 0.5 ? 0 : 1;
+    const marks = spans.slice(1).map(c => project(kind, unit.map(n => n * c.from) as P3)[i]);
+    lines.visible = lines.visible.filter(line => !marks.some(m => line.every(p => Math.abs(p[i] - m) < 1e-3)));
+  }
   return { lines, faces, points };
 
   function loop(edges: Edge[], normal: Axis, corners: P3[]): P2[] {

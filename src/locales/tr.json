@@ -862,7 +862,8 @@
       "noteTip": "Okun göstereceği noktaya tıkla",
       "noteText": "Yazının yerine tıkla (aynı yere tıklarsan okesiz olur)",
       "finish": "Sembolün duracağı kenara tıkla",
-      "next": "Sonraki noktaya tıkla, Esc bitirir"
+      "next": "Sonraki noktaya tıkla, Esc bitirir",
+      "stepped": "Kesitin geçeceği noktalara sırayla tıkla, Enter bitirir"
     },
     "edit": {
       "title": "Ölçüyü düzenle",
@@ -935,7 +936,10 @@
       "symbol": "Sembol",
       "diameter": "⌀ bölgesi",
       "datums": "Datumlar"
-    }
+    },
+    "steppedSection": "Kademeli kesit",
+    "halfShort": "Yarım",
+    "steppedShort": "Kademeli"
   },
   "ribbon": {
     "workspace": "Çalışma alanı",

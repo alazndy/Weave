@@ -83,7 +83,11 @@ library like any other part. Ports are kept with the model, so you can make a pa
 - Surface finish symbols, chamfer dimensions (`2×45°`, placed on a slanted edge) and metric threads drawn on their holes (ISO 6410).
 - DXF includes the section hatching on a `HATCH` layer.
 
-Not yet: stepped sections, GD&T and datum symbols, ordinate and chain dimensions, sheet metal flat patterns.
+- Dimension types: single, chain, baseline and ordinate (pick two points, place, then click further points).
+- Datum features and GD&T control frames with the 14 ISO 1101 symbols.
+- Stepped sections: turn on **Stepped**, click the points the cut passes through, press Enter.
+
+Not yet: sheet metal flat patterns, reusable page templates.
 
 ## Getting started
 

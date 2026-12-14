@@ -4,8 +4,10 @@ import type { Area } from './layout';
 export type FlatView = Exclude<ViewKind, 'iso'>;
 export type Axis = 0 | 1 | 2;
 
+/** Where a stepped cut moves on: from `from` (measured along `along`) the plane is at the second number. */
+export interface Steps { along: Axis; rest: [from: number, at: number][] }
 /** A cutting line drawn in `parent`; the cut plane is `model[axis] = at`. */
-export interface Section { letter: string; parent: FlatView; axis: Axis; at: number; x: number; y: number; half?: boolean }
+export interface Section { letter: string; parent: FlatView; axis: Axis; at: number; x: number; y: number; half?: boolean; steps?: Steps }
 /** A circle in `view` shown larger. `center` is in model coordinates, `radius` in model mm. */
 export interface Detail { letter: string; view: FlatView; center: P3; radius: number; scale: number; x: number; y: number }
 
@@ -14,6 +16,19 @@ const axisOf = (v: P3) => v.findIndex(n => Math.abs(n) > 0.5) as Axis;
 export function cutAxis(parent: FlatView, line: 'horizontal' | 'vertical'): Axis {
   const { dir, x } = CAMERAS[parent];
   return axisOf(line === 'horizontal' ? cross(dir, x) : x);
+}
+
+/** A cut through all `points`, stepping midway between neighbours along the cutting line. */
+export function steppedCut(points: P3[], axis: Axis, along: Axis): { at: number; steps?: Steps } {
+  const sorted = [...points].sort((a, b) => a[along] - b[along]);
+  const rest: Steps['rest'] = [];
+  let at = sorted[0][axis];
+  sorted.slice(1).forEach((p, i) => {
+    if (Math.abs(p[axis] - at) < 1e-6) return;
+    rest.push([(sorted[i][along] + p[along]) / 2, p[axis]]);
+    at = p[axis];
+  });
+  return { at: sorted[0][axis], ...(rest.length && { steps: { along, rest } }) };
 }
 
 /** The standard view that looks along a model axis. */
