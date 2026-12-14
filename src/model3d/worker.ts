@@ -2,13 +2,14 @@ import opencascade from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
 import { setOC } from 'replicad';
 import { meshStep } from './occ';
-import { importSTEP } from 'replicad';
+import { importSTEP, type Shape3D } from 'replicad';
+import { unfold } from '../drawing/unfold';
 import { drawingGeometry, explodedLines, sectionGeometry } from '../drawing/geometry';
 import type { Axis, Steps } from '../drawing/extraViews';
 import { StepError } from './stepData';
 
-self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section' | 'exploded'; cut?: { axis: Axis; at: number; half?: boolean; steps?: Steps }; parts?: { bytes: Uint8Array; offset: [number, number, number] }[] }>) => {
-  const { bytes, want, cut, parts } = event.data;
+self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 'drawing' | 'section' | 'exploded' | 'flat'; k?: number; cut?: { axis: Axis; at: number; half?: boolean; steps?: Steps }; parts?: { bytes: Uint8Array; offset: [number, number, number] }[] }>) => {
+  const { bytes, want, cut, parts, k } = event.data;
   try {
     setOC(await opencascade({ locateFile: () => wasmUrl }));
     if (want === 'exploded' && parts) {
@@ -21,6 +22,10 @@ self.onmessage = async (event: MessageEvent<{ bytes: Uint8Array; want: 'mesh' | 
     if (want === 'drawing') {
       const shape = await importSTEP(step);
       self.postMessage({ result: drawingGeometry(shape) });
+      return;
+    }
+    if (want === 'flat') {
+      self.postMessage({ result: unfold(await importSTEP(step) as Shape3D, k ?? 0.44) });
       return;
     }
     if (want === 'section' && cut) {

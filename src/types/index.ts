@@ -317,6 +317,8 @@ export interface PageDrawing {
   /** Free notes placed on the sheet, with an optional arrow to a point. Paper mm. */
   callouts?: Callout[];
   /** For the mass printed on the sheet. */
+  /** Set: the flat pattern of the sheet part is shown; `k` places the neutral line of its bends. */
+  flat?: { x: number; y: number; k: number };
   material?: { id: string; density: number };
   /** Set on an assembly sheet: `modelId` is the whole assembly, `views` holds its isometric view. */
   exploded?: ExplodedLayout;

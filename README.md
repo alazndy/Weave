@@ -87,7 +87,9 @@ library like any other part. Ports are kept with the model, so you can make a pa
 - Datum features and GD&T control frames with the 14 ISO 1101 symbols.
 - Stepped sections: turn on **Stepped**, click the points the cut passes through, press Enter.
 
-Not yet: sheet metal flat patterns, reusable page templates.
+- **Unfold** lays a bent sheet part flat: outline, holes, bend lines, a K factor per drawing and a 1:1 DXF for cutting.
+  Bends need a radius; cones and formed features are not unfolded.
+- Page templates (Project settings): save the company, title block and sheet settings; one can start new projects.
 
 ## Getting started
 

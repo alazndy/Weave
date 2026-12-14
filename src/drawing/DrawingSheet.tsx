@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PropertiesCard } from '../components/layout/FloatingCards';
 import { GROUP, InRibbon, PropertiesSlot, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
-import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn, CheckCheck, Triangle, RectangleHorizontal as FrameIcon, Waypoints } from 'lucide-react';
+import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn, CheckCheck, Triangle, RectangleHorizontal as FrameIcon, Waypoints, UnfoldHorizontal as Unfold } from 'lucide-react';
 import type { Callout } from '../types';
 import { MATERIALS, massKg } from './materials';
 import { svgToEntities, writeDxf } from './dxf';
@@ -10,17 +10,18 @@ import { angleAt, angleSide, foot, kindFor, offsetFor, towardsArc } from './smar
 import { useTranslation } from 'react-i18next';
 import type { PageDrawing, ProjectModel } from '../types';
 import { useDocumentT } from '../i18nDocument';
-import { useGeometries, useGeometry, useSections } from './useGeometry';
+import { useGeometries, useGeometry, useSections, useFlat, getFlat } from './useGeometry';
 import { ExplodedView } from './ExplodedView';
 import type { AssemblyPart } from './exploded';
 import type { DrawingGeometry, SectionGeometry, ViewLines } from './geometry';
 import { arrowDirection, cutAxis, modelPoint, nextLetter, steppedCut, sectionView, type Detail, type FlatView, type Section } from './extraViews';
 import { anchors, axisLines, dimensionGeometry, dimensionLabel, dimensionTolerance, takesFit, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
 import { CELL, GDT_SYMBOLS, controlFrame, datumMark, nextDatum, type Gdt } from './gdt';
+import { FlatPatternView, flatEntities } from './FlatPatternView';
 import { nextInRun, startRun, type Run, type Series } from './series';
 import { finishSymbol, threadArc, threadMajor, threadSides, type Finish } from './annotations';
 import { SCALES, scaleLabel } from './layout';
-import { layoutKey, placeExtra, relayout } from './createDrawing';
+import { layoutKey, placeExtra, placeBox, relayout } from './createDrawing';
 import { project, type P2, type P3, type ViewKind } from './views';
 
 export interface DrawingSheetProps {
@@ -84,6 +85,14 @@ const path = (lines: P2[][], map: (p: P2) => P2) =>
 const arrow = ([x, y]: P2, [dx, dy]: P2) =>
   `M${x} ${y}L${x - dx * 2.8 - dy * 0.5} ${y - dy * 2.8 + dx * 0.5}L${x - dx * 2.8 + dy * 0.5} ${y - dy * 2.8 - dx * 0.5}Z`;
 
+function download(dxf: string, name: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   drawing, model, parts, paper, width, height, projection, onChange, onCheckpoint, onProjectionChange,
 }) => {
@@ -113,6 +122,19 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const [moving, setMoving] = useState<{ letter: string; at: number } | null>(null);
   const cuts = drawing.sections ?? [];
   const computed = useSections(model, cuts);
+  const flat = useFlat(model, drawing.flat?.k);
+  const latest = useRef(drawing);
+  latest.current = drawing;
+
+  const toggleFlat = async () => {
+    onCheckpoint();
+    if (drawing.flat) { onChange({ ...drawing, flat: undefined }); setSelected({}); return; }
+    const k = 0.44;
+    const pattern = await getFlat(model!.step, k).catch(() => null);
+    const [a, b, c, d] = pattern?.bounds ?? [0, 0, 60, 10];
+    const at = placeBox(latest.current, g!, paper, { w: (c - a) * latest.current.scale, h: (d - b) * latest.current.scale });
+    onChange({ ...latest.current, flat: { ...at, k } });
+  };
 
   const frames: Frame[] = !g ? [] : [
     ...drawing.views.map(v => ({ key: v.kind, kind: v.kind, x: v.x, y: v.y, scale: drawing.scale, bounds: g.views[v.kind].bounds, g })),
@@ -148,6 +170,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
       if (e.key === 'Enter' && stepping && through) finishStepped();
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const letter = selected.view && letters.includes(selected.view) ? selected.view : undefined;
+      if (selected.view === 'flat' && drawing.flat) { onCheckpoint(); onChange({ ...drawing, flat: undefined }); setSelected({}); return; }
       if (!selected.dimension && !letter && !selected.note) return;
       onCheckpoint();
       if (selected.note) {
@@ -228,6 +251,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         views: d.origin.views.map(v => v.kind === d.view ? move(v) : v),
         sections: d.origin.sections?.map(s => s.letter === d.view ? move(s) : s),
         details: d.origin.details?.map(t => t.letter === d.view ? move(t) : t),
+        ...(d.view === 'flat' && d.origin.flat && { flat: move(d.origin.flat) }),
       });
     } else {
       onChange({
@@ -794,6 +818,14 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         {g && model && (
           <>
             {frames.map(renderFrame)}
+            {drawing.flat && flat && (
+              <FlatPatternView flat={flat} {...drawing.flat} scale={drawing.scale} title={dt('drawing.flatPattern.title')}
+                color={selected.view === 'flat' ? '#2563eb' : '#000'} onPointerDown={e => startDrag(e, { view: 'flat' })} />
+            )}
+            {drawing.flat && flat === null && (
+              <text data-flat x={drawing.flat.x} y={drawing.flat.y} textAnchor="middle" fontSize={4} fill="#dc2626"
+                style={{ cursor: 'move' }} onPointerDown={e => startDrag(e, { view: 'flat' })}>{dt('drawing.flatPattern.none')}</text>
+            )}
             {drawing.exploded && (
               <ExplodedView drawing={drawing} parts={parts ?? []} whole={g} geometries={geometries} failed={partsFailed}
                 paper={paper} onChange={onChange} onCheckpoint={onCheckpoint} enabled={!mode} />
@@ -873,6 +905,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
                 <RibbonButton icon={SquareSplitHorizontal} text={t('drawing.halfShort')} label={t('drawing.halfSection')} title={t('drawing.halfSection')} active={half} disabled={mode !== 'section'} onClick={() => { setHalf(h => !h); setStepped(false); setThrough(null); }} />
                 <RibbonButton icon={Waypoints} text={t('drawing.steppedShort')} label={t('drawing.steppedSection')} title={t('drawing.steppedSection')} active={stepped} disabled={mode !== 'section'} onClick={() => { setStepped(v => !v); setHalf(false); setThrough(null); }} />
                 {toolButton('detail', ZoomIn)}
+                <RibbonButton icon={Unfold} text={t('drawing.flatPattern.button')} active={!!drawing.flat} disabled={!g} onClick={toggleFlat} />
               </>
             )}
             <RibbonButton icon={Eye} text={t('drawing.hiddenLines')} active={!!view?.hidden} disabled={!view}
@@ -920,11 +953,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             <RibbonButton icon={FileDown} text={t('drawing.dxf')} label={t('drawing.dxf')} title={t('drawing.dxfHint')}
             onClick={() => {
               const dxf = writeDxf(svgToEntities(svg.current!, drawing.scale, paper[1]));
-              const link = document.createElement('a');
-              link.href = URL.createObjectURL(new Blob([dxf], { type: 'application/dxf' }));
-              link.download = `${model?.name ?? 'drawing'}.dxf`;
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+              download(dxf, `${model?.name ?? 'drawing'}.dxf`);
             }} />
           </RibbonGroup>
           <div className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
@@ -936,8 +965,22 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           </div>
         </div>
       </InRibbon>
-      {propertiesSlot && (selectedNote || edited) && createPortal(
+      {propertiesSlot && (selectedNote || edited || (selected.view === 'flat' && drawing.flat)) && createPortal(
         <PropertiesCard onClose={() => setSelected({})}>
+          {selected.view === 'flat' && drawing.flat && (
+            <div role="group" aria-label={t('drawing.flatPattern.title')} className="flex flex-col gap-2 p-3 text-xs">
+              <label className="flex items-center justify-between gap-2">
+                {t('drawing.flatPattern.k')}
+                <input type="number" min={0} max={1} step={0.01} defaultValue={drawing.flat.k} onFocus={onCheckpoint}
+                  onChange={e => { const k = Number(e.target.value); if (e.target.value && k >= 0 && k <= 1) onChange({ ...drawing, flat: { ...drawing.flat!, k } }); }}
+                  className="w-24 rounded border border-input bg-background px-1 py-0.5" />
+              </label>
+              <button type="button" disabled={!flat} className="rounded border border-border px-2 py-1 hover:bg-accent disabled:opacity-40"
+                onClick={() => download(writeDxf(flatEntities(flat!)), `${model?.name ?? 'part'}-flat.dxf`)}>
+                {t('drawing.flatPattern.dxf')}
+              </button>
+            </div>
+          )}
           {selectedNote && (
             <div role="group" aria-label={t('drawing.note.title')} className="flex flex-col gap-2 p-3 text-xs">
               {selectedNote.gdt && (() => {

@@ -939,7 +939,14 @@
     },
     "steppedSection": "Kademeli kesit",
     "halfShort": "Yarım",
-    "steppedShort": "Kademeli"
+    "steppedShort": "Kademeli",
+    "flatPattern": {
+      "title": "Açınım",
+      "button": "Açınım",
+      "none": "Bu parça bükümlü sac olarak açılamadı",
+      "k": "K katsayısı",
+      "dxf": "Açınımı DXF indir (1:1)"
+    }
   },
   "ribbon": {
     "workspace": "Çalışma alanı",

@@ -26,6 +26,7 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
       && (c.tip === undefined || (Array.isArray(c.tip) && c.tip.length === 2 && c.tip.every(num))))))
     && (d.exploded === undefined || (typeof d.exploded?.assembly === 'string' && num(d.exploded.x) && num(d.exploded.y)
       && record(d.exploded.offsets, point) && record(d.exploded.balloons, p => Array.isArray(p) && p.length === 2 && p.every(num))))
+    && (d.flat === undefined || (num(d.flat?.x) && num(d.flat.y) && num(d.flat.k) && d.flat.k >= 0 && d.flat.k <= 1))
     && (d.material === undefined || (typeof d.material?.id === 'string' && num(d.material.density) && d.material.density > 0))
     && [d.sections, d.details].every(list => list === undefined || Array.isArray(list))
     && (d.sections ?? []).every((s: Loose) => typeof s?.letter === 'string' && VIEWS.slice(0, 3).includes(s.parent)

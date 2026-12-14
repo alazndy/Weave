@@ -939,7 +939,14 @@
     },
     "steppedSection": "Stepped section",
     "halfShort": "Half",
-    "steppedShort": "Stepped"
+    "steppedShort": "Stepped",
+    "flatPattern": {
+      "title": "Flat pattern",
+      "button": "Unfold",
+      "none": "This part could not be unfolded as a bent sheet",
+      "k": "K factor",
+      "dxf": "Download flat DXF (1:1)"
+    }
   },
   "ribbon": {
     "workspace": "Workspace",

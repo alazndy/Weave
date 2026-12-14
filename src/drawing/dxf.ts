@@ -1,9 +1,10 @@
 import { hatchSegments } from './annotations';
 import type { P2 } from './views';
 
-export type Layer = 'VISIBLE' | 'HIDDEN' | 'CENTER' | 'DIM' | 'NOTE' | 'HATCH';
+export type Layer = 'VISIBLE' | 'HIDDEN' | 'CENTER' | 'DIM' | 'NOTE' | 'HATCH' | 'BEND';
 export type DxfEntity =
   | { type: 'line'; layer: Layer; a: P2; b: P2 }
+  | { type: 'circle'; layer: Layer; c: P2; r: number }
   | { type: 'text'; layer: Layer; at: P2; height: number; text: string; angle: number; align?: 'center' | 'right' };
 
 /** Turkish letters by code point → plain ASCII (ç ğ ı ö ş ü and their capitals). */
@@ -39,7 +40,7 @@ export function writeDxf(entities: DxfEntity[]): string {
   ltype('HIDDEN', 'Hidden', [2.5, -1.2]);
   ltype('CENTER', 'Center', [5, -1, 1, -1]);
   g(0, 'ENDTAB');
-  const layers: [Layer, number, string][] = [['VISIBLE', 7, 'CONTINUOUS'], ['HIDDEN', 1, 'HIDDEN'], ['CENTER', 3, 'CENTER'], ['DIM', 4, 'CONTINUOUS'], ['NOTE', 2, 'CONTINUOUS'], ['HATCH', 8, 'CONTINUOUS']];
+  const layers: [Layer, number, string][] = [['VISIBLE', 7, 'CONTINUOUS'], ['HIDDEN', 1, 'HIDDEN'], ['CENTER', 3, 'CENTER'], ['DIM', 4, 'CONTINUOUS'], ['NOTE', 2, 'CONTINUOUS'], ['HATCH', 8, 'CONTINUOUS'], ['BEND', 5, 'CENTER']];
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, layers.length);
   for (const [name, color, type] of layers) { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, color); g(6, type); }
   g(0, 'ENDTAB');
@@ -51,6 +52,9 @@ export function writeDxf(entities: DxfEntity[]): string {
       g(0, 'LINE'); g(8, e.layer);
       g(10, num(e.a[0])); g(20, num(e.a[1])); g(30, 0);
       g(11, num(e.b[0])); g(21, num(e.b[1])); g(31, 0);
+    } else if (e.type === 'circle') {
+      g(0, 'CIRCLE'); g(8, e.layer);
+      g(10, num(e.c[0])); g(20, num(e.c[1])); g(30, 0); g(40, num(e.r));
     } else {
       g(0, 'TEXT'); g(8, e.layer);
       g(10, num(e.at[0])); g(20, num(e.at[1])); g(30, 0);
@@ -110,7 +114,7 @@ export function shiftToOrigin(entities: DxfEntity[]): DxfEntity[] {
   if (points.length === 0) return entities;
   const dx = Math.min(...points.map(p => p[0])), dy = Math.min(...points.map(p => p[1]));
   const move = ([x, y]: P2): P2 => [x - dx, y - dy];
-  return entities.map(e => (e.type === 'line' ? { ...e, a: move(e.a), b: move(e.b) } : { ...e, at: move(e.at) }));
+  return entities.map(e => (e.type === 'line' ? { ...e, a: move(e.a), b: move(e.b) } : e.type === 'circle' ? { ...e, c: move(e.c) } : { ...e, at: move(e.at) }));
 }
 
 const DASHED: Record<string, Layer> = { '2.5 1.2': 'HIDDEN', '5 1 1 1': 'CENTER', '7 1.5 1 1.5': 'CENTER' };

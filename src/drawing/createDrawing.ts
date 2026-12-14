@@ -26,12 +26,17 @@ const extraSize = (drawing: PageDrawing, g: DrawingGeometry, extra: Section | De
 
 /** A free spot on the sheet for one more section or detail. */
 export function placeExtra(drawing: PageDrawing, g: DrawingGeometry, paper: [number, number], extra: Section | Detail) {
+  return placeBox(drawing, g, paper, extraSize(drawing, g, extra));
+}
+
+/** A free spot for a box of `size` paper mm among the views already there. */
+export function placeBox(drawing: PageDrawing, g: DrawingGeometry, paper: [number, number], size: { w: number; h: number }) {
   const box = (x: number, y: number, s: { w: number; h: number }) => ({ x: x - s.w / 2, y: y - s.h / 2, ...s });
   const taken = [
     ...drawing.views.map(v => box(v.x, v.y, sizeOf(g, v.kind, drawing.scale))),
     ...[...(drawing.sections ?? []), ...(drawing.details ?? [])].map(e => box(e.x, e.y, extraSize(drawing, g, e))),
   ];
-  return placeView(taken, extraSize(drawing, g, extra), drawingArea(paper));
+  return placeView(taken, size, drawingArea(paper));
 }
 
 export const layoutKey = ([w, h]: [number, number], projection: 'first' | 'third') => `${w}x${h} ${projection}`;

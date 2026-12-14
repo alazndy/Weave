@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ProjectModel } from '../types';
 import { unpackStep } from '../model3d/stepData';
-import { loadDrawing, loadExploded, loadSection } from '../model3d/loadMesh';
+import { loadDrawing, loadExploded, loadFlat, loadSection } from '../model3d/loadMesh';
 import type { Axis, Steps } from './extraViews';
 import type { DrawingGeometry, SectionGeometry } from './geometry';
 import type { P2, P3 } from './views';
+import type { FlatPattern } from './unfold';
 
 // Keyed by the model's content, so an updated model is computed afresh. Not saved with the project.
 const ready = new Map<string, DrawingGeometry>();
@@ -72,6 +73,35 @@ export function useSections(model: ProjectModel | undefined, cuts: Cut[]) {
     return () => { alive = false; };
   }, [wanted]);
   return cuts.map(c => step ? sections.get(sectionKey(step, c)) : undefined);
+}
+
+const flats = new Map<string, FlatPattern | null>();
+
+export async function getFlat(step: string, k: number): Promise<FlatPattern | null> {
+  const key = `${k}:${step}`;
+  let done = flats.get(key);
+  if (done === undefined) {
+    done = await loadFlat(await unpackStep(step), k).result;
+    flats.set(key, done);
+  }
+  return done;
+}
+
+/** The flat pattern: undefined while computing or not asked for, null when the part is no bent sheet. */
+export function useFlat(model: ProjectModel | undefined, k: number | undefined) {
+  const step = model?.step;
+  const [, setDone] = useState(0);
+  const key = step && k !== undefined ? `${k}:${step}` : '';
+  useEffect(() => {
+    if (!step || k === undefined || flats.has(key)) return;
+    let alive = true;
+    getFlat(step, k).then(
+      () => { if (alive) setDone(n => n + 1); },
+      error => { console.error('Unfolding failed', error); flats.set(key, null); if (alive) setDone(n => n + 1); },
+    );
+    return () => { alive = false; };
+  }, [key]);
+  return key ? flats.get(key) : undefined;
 }
 
 export interface MovedPart { step: string; offset: P3 }
