@@ -341,6 +341,10 @@ export interface Callout {
   tip?: [number, number];
   /** Set: the note is a surface finish symbol with its lower point at x, y; `text` is its value. */
   finish?: 'any' | 'machined' | 'raw';
+  /** Set: a datum feature; `text` is its letter, x, y the box and `tip` the point on the edge. */
+  datum?: boolean;
+  /** Set: a feature control frame; `text` is the tolerance value. */
+  gdt?: import('../drawing/gdt').Gdt;
 }
 
 export interface ProjectMetadata {

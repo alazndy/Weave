@@ -1,4 +1,5 @@
 import type { PageDrawing } from '../types';
+import { GDT_SYMBOLS } from './gdt';
 
 const VIEWS = ['front', 'top', 'left', 'iso'];
 const KINDS = ['horizontal', 'vertical', 'aligned', 'diameter', 'radius', 'distance', 'angle', 'ordinate'];
@@ -18,6 +19,9 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
     && (d.notes === undefined || typeof d.notes === 'string')
     && (d.callouts === undefined || (Array.isArray(d.callouts) && d.callouts.every((c: Loose) =>
       typeof c?.id === 'string' && typeof c.text === 'string' && num(c.x) && num(c.y)
+      && (c.datum === undefined || typeof c.datum === 'boolean')
+      && (c.gdt === undefined || (GDT_SYMBOLS.includes(c.gdt?.symbol) && typeof c.gdt.datums === 'string'
+        && (c.gdt.diameter === undefined || typeof c.gdt.diameter === 'boolean')))
       && (c.finish === undefined || ['any', 'machined', 'raw'].includes(c.finish))
       && (c.tip === undefined || (Array.isArray(c.tip) && c.tip.length === 2 && c.tip.every(num))))))
     && (d.exploded === undefined || (typeof d.exploded?.assembly === 'string' && num(d.exploded.x) && num(d.exploded.y)

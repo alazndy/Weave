@@ -844,7 +844,9 @@
       "section": "Section",
       "detail": "Detail",
       "note": "Note",
-      "finish": "Finish"
+      "finish": "Finish",
+      "datum": "Datum",
+      "gdt": "GD&T"
     },
     "used": "This model is used on {{count}} drawing pages. Delete \"{{name}}\" anyway?",
     "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?",
@@ -914,6 +916,25 @@
       "chain": "Chain",
       "baseline": "Baseline",
       "ordinate": "Ordinate"
+    },
+    "gdt": {
+      "straightness": "Straightness",
+      "flatness": "Flatness",
+      "circularity": "Circularity",
+      "cylindricity": "Cylindricity",
+      "lineProfile": "Line profile",
+      "surfaceProfile": "Surface profile",
+      "perpendicularity": "Perpendicularity",
+      "angularity": "Angularity",
+      "parallelism": "Parallelism",
+      "position": "Position",
+      "concentricity": "Concentricity",
+      "symmetry": "Symmetry",
+      "runout": "Circular runout",
+      "totalRunout": "Total runout",
+      "symbol": "Symbol",
+      "diameter": "⌀ zone",
+      "datums": "Datums"
     }
   },
   "ribbon": {

@@ -39,3 +39,30 @@ for (const [type, expected] of [['chain', ['30', '30']], ['baseline', ['30', '60
     errors.expectNone();
   });
 }
+
+test('datum ve GD&T çerçevesi eklenir, düzenlenir ve DXF\'e çıkar', async ({ page }) => {
+  const errors = trackErrors(page);
+  await createDrawing(page);
+  const view = (await page.locator('[data-view="front"] rect').first().boundingBox())!;
+  const place = async (tool: string, x: number) => {
+    await page.getByRole('button', { name: tool, exact: true }).click();
+    await page.mouse.click(x, view.y);
+    await page.mouse.click(x, view.y - 40);
+  };
+  await place('Datum', view.x + view.width / 4);
+  await expect(page.locator('[data-callout] text')).toHaveText(['A']);
+  await place('GD&T', view.x + view.width * 0.6);
+  const frame = page.locator('[data-callout]').last();
+  await expect(frame.locator('text')).toHaveText(['0.1']);
+  const panel = page.getByRole('group', { name: 'Notu düzenle' });
+  const before = await frame.locator('path').first().getAttribute('d');
+  await panel.getByLabel('Sembol').selectOption('perpendicularity');
+  await panel.getByLabel('Yazı').fill('0.05');
+  await panel.getByLabel('Datumlar').fill('A');
+  await expect(frame.locator('text')).toHaveText(['0.05', 'A']);
+  expect(await frame.locator('path').first().getAttribute('d')).not.toBe(before);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'DXF' }).click();
+  expect(readFileSync(await (await download).path(), 'utf8')).toContain('0.05');
+  errors.expectNone();
+});

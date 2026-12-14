@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PropertiesCard } from '../components/layout/FloatingCards';
 import { GROUP, InRibbon, PropertiesSlot, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
-import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn, CheckCheck } from 'lucide-react';
+import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn, CheckCheck, Triangle, RectangleHorizontal as FrameIcon } from 'lucide-react';
 import type { Callout } from '../types';
 import { MATERIALS, massKg } from './materials';
 import { svgToEntities, writeDxf } from './dxf';
@@ -16,6 +16,7 @@ import type { AssemblyPart } from './exploded';
 import type { DrawingGeometry, SectionGeometry, ViewLines } from './geometry';
 import { arrowDirection, cutAxis, modelPoint, nextLetter, sectionView, type Detail, type FlatView, type Section } from './extraViews';
 import { anchors, axisLines, dimensionGeometry, dimensionLabel, dimensionTolerance, takesFit, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
+import { CELL, GDT_SYMBOLS, controlFrame, datumMark, nextDatum, type Gdt } from './gdt';
 import { nextInRun, startRun, type Run, type Series } from './series';
 import { finishSymbol, threadArc, threadMajor, threadSides, type Finish } from './annotations';
 import { SCALES, scaleLabel } from './layout';
@@ -37,7 +38,9 @@ export interface DrawingSheetProps {
   onProjectionChange: (projection: 'first' | 'third') => void;
 }
 
-type Mode = 'dimension' | 'section' | 'detail' | 'note' | 'finish' | null;
+type Mode = 'dimension' | 'section' | 'detail' | 'note' | 'finish' | 'datum' | 'gdt' | null;
+/** Tools that take two clicks: the point on the part, then where the text goes. */
+const TWO_CLICK = ['note', 'datum', 'gdt'];
 /** The dimension being made: first point, then a pair or a circle that follows the cursor until placed. */
 type Pick = {
   frame: string; a: P3; b?: P3; radius?: number; cursor?: P2;
@@ -320,9 +323,12 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     const at = toMm(e);
     if (!noteTip) { setNoteTip(at); return; }
     const id = crypto.randomUUID();
-    const leaderless = Math.hypot(at[0] - noteTip[0], at[1] - noteTip[1]) < 2;
+    const leaderless = mode === 'note' && Math.hypot(at[0] - noteTip[0], at[1] - noteTip[1]) < 2;
+    const kind = mode === 'datum' ? { datum: true, text: nextDatum((drawing.callouts ?? []).filter(c => c.datum).map(c => c.text)) }
+      : mode === 'gdt' ? { gdt: { symbol: 'flatness' as const, datums: '' }, text: '0.1' }
+      : { text: dt('drawing.note.default') };
     onCheckpoint();
-    onChange({ ...drawing, callouts: [...(drawing.callouts ?? []), { id, text: dt('drawing.note.default'), x: at[0], y: at[1], tip: leaderless ? undefined : noteTip }] });
+    onChange({ ...drawing, callouts: [...(drawing.callouts ?? []), { id, ...kind, x: at[0], y: at[1], tip: leaderless ? undefined : noteTip }] });
     setSelected({ note: id });
     setNoteTip(null);
     setMode(null);
@@ -550,6 +556,33 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   /** A free note: text with an optional arrow to the thing it explains. */
   const renderCallout = (note: Callout) => {
     const color = selected.note === note.id ? '#2563eb' : '#000';
+    const grab = (children: React.ReactNode) => (
+      <g key={note.id} data-callout={note.id} style={{ cursor: 'move' }} onPointerDown={e => startDrag(e, { note: note.id })}>{children}</g>
+    );
+    const cells = (texts: { text: string; x: number; y: number }[]) =>
+      texts.map((c, i) => <text key={i} x={c.x} y={c.y} textAnchor="middle" fontSize={3.5} fill={color}>{c.text}</text>);
+    if (note.datum && note.tip) {
+      const mark = datumMark(note.text, note.tip, [note.x, note.y]);
+      return grab(<>
+        <rect x={note.x - CELL / 2} y={note.y - CELL / 2} width={CELL} height={CELL} fill="transparent" />
+        <path d={mark.path} fill="none" stroke={color} strokeWidth={0.25} />
+        <path d={mark.triangle} fill={color} />
+        {cells(mark.texts)}
+      </>);
+    }
+    if (note.gdt) {
+      const frame = controlFrame(note.gdt, note.text, [note.x, note.y]);
+      // the leader leaves the frame on the side that faces the part
+      const from: P2 = note.tip && note.tip[0] > note.x + frame.width / 2 ? [note.x + frame.width, note.y] : [note.x, note.y];
+      const length = note.tip ? Math.hypot(note.tip[0] - from[0], note.tip[1] - from[1]) || 1 : 1;
+      return grab(<>
+        <rect x={note.x} y={note.y - CELL / 2} width={frame.width} height={CELL} fill="transparent" />
+        <path d={frame.path} fill="none" stroke={color} strokeWidth={0.25} />
+        {note.tip && <path d={`M${from}L${note.tip}`} fill="none" stroke={color} strokeWidth={0.25} />}
+        {note.tip && <path d={arrow(note.tip, [(note.tip[0] - from[0]) / length, (note.tip[1] - from[1]) / length])} fill={color} />}
+        {cells(frame.texts)}
+      </>);
+    }
     if (note.finish) {
       const right = note.x + 4.33, width = note.text.length * 2 + 1;
       return (
@@ -734,7 +767,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             {mode === 'finish' && (
               <rect data-finish-place className="no-print" width={paper[0]} height={paper[1]} fill="transparent" style={{ cursor: 'crosshair' }} onPointerDown={placeFinish} />
             )}
-            {mode === 'note' && (
+            {mode && TWO_CLICK.includes(mode) && (
               <g className="no-print">
                 {noteTip && <circle cx={noteTip[0]} cy={noteTip[1]} r={1} fill="#2563eb" pointerEvents="none" />}
                 <rect data-note-place width={paper[0]} height={paper[1]} fill="transparent" style={{ cursor: 'crosshair' }} onPointerDown={placeNote} />
@@ -763,6 +796,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
               </select>
               {toolButton('note', StickyNote)}
               {toolButton('finish', CheckCheck)}
+              {toolButton('datum', Triangle)}
+              {toolButton('gdt', FrameIcon)}
             </RibbonGroup>
           )}
           <RibbonGroup name={t('ribbon.view')} order={GROUP.view}>
@@ -827,7 +862,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           <div className="fixed bottom-24 left-1/2 z-[120] flex -translate-x-1/2 flex-col items-center gap-1">
           {mode && (
             <span className="rounded-md bg-foreground px-2 py-1 text-xs text-background" role="status">
-              {t(`drawing.hint.${mode === 'note' ? (noteTip ? 'noteText' : 'noteTip') : mode !== 'dimension' ? mode : running && !picked ? 'next' : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
+              {t(`drawing.hint.${TWO_CLICK.includes(mode) ? (noteTip ? 'noteText' : 'noteTip') : mode !== 'dimension' ? mode : running && !picked ? 'next' : !picked ? 'pick' : picked.edge && !picked.second ? 'placeEdge' : picked.b || picked.radius !== undefined ? 'place' : 'second'}`)}
             </span>
           )}
           </div>
@@ -837,6 +872,28 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         <PropertiesCard onClose={() => setSelected({})}>
           {selectedNote && (
             <div role="group" aria-label={t('drawing.note.title')} className="flex flex-col gap-2 p-3 text-xs">
+              {selectedNote.gdt && (() => {
+                const change = (next: Partial<Gdt>) => onChange({ ...drawing, callouts: drawing.callouts!.map(c => c.id === selectedNote.id ? { ...c, gdt: { ...selectedNote.gdt!, ...next } } : c) });
+                const field = 'w-40 rounded border border-input bg-background px-1 py-0.5';
+                return (
+                  <>
+                    <label className="flex items-center justify-between gap-2">
+                      {t('drawing.gdt.symbol')}
+                      <select value={selectedNote.gdt!.symbol} className={field} onChange={e => { onCheckpoint(); change({ symbol: e.target.value as Gdt['symbol'] }); }}>
+                        {GDT_SYMBOLS.map(s => <option key={s} value={s}>{t(`drawing.gdt.${s}`)}</option>)}
+                      </select>
+                    </label>
+                    <label className="flex items-center justify-between gap-2">
+                      {t('drawing.gdt.diameter')}
+                      <input type="checkbox" checked={!!selectedNote.gdt!.diameter} onChange={e => { onCheckpoint(); change({ diameter: e.target.checked || undefined }); }} />
+                    </label>
+                    <label className="flex items-center justify-between gap-2">
+                      {t('drawing.gdt.datums')}
+                      <input value={selectedNote.gdt!.datums} placeholder="A B C" onFocus={onCheckpoint} onChange={e => change({ datums: e.target.value })} className={field} />
+                    </label>
+                  </>
+                );
+              })()}
               {selectedNote.finish && (
                 <label className="flex items-center justify-between gap-2">
                   {t('drawing.finish.kind')}

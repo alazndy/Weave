@@ -844,7 +844,9 @@
       "section": "Kesit",
       "detail": "Detay",
       "note": "Not",
-      "finish": "Yüzey"
+      "finish": "Yüzey",
+      "datum": "Datum",
+      "gdt": "GD&T"
     },
     "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
     "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?",
@@ -914,6 +916,25 @@
       "chain": "Zincir",
       "baseline": "Taban",
       "ordinate": "Koordinat"
+    },
+    "gdt": {
+      "straightness": "Doğrusallık",
+      "flatness": "Düzlemsellik",
+      "circularity": "Dairesellik",
+      "cylindricity": "Silindiriklik",
+      "lineProfile": "Çizgi profili",
+      "surfaceProfile": "Yüzey profili",
+      "perpendicularity": "Diklik",
+      "angularity": "Açısallık",
+      "parallelism": "Paralellik",
+      "position": "Konum",
+      "concentricity": "Eş merkezlilik",
+      "symmetry": "Simetri",
+      "runout": "Salgı",
+      "totalRunout": "Toplam salgı",
+      "symbol": "Sembol",
+      "diameter": "⌀ bölgesi",
+      "datums": "Datumlar"
     }
   },
   "ribbon": {
