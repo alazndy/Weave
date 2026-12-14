@@ -183,4 +183,38 @@ test.describe('PDF nesne olarak düzenlenir', () => {
     await page.getByRole('button', { name: 'Seçime kırp' }).click();
     await expect.poll(async () => (await objects(page).first().locator('path').first().boundingBox())!.width).toBeGreaterThan(square.width * 1.3);
   });
+
+  test('seçilen şekiller port olur, ok tuşları yönünü değiştirir', async ({ page }) => {
+    const errors = trackErrors(page);
+    await open(page);
+    await objects(page).filter({ has: page.locator('path[d^="M350 200"]') }).locator('path').last().click({ force: true });
+    const square = (await objects(page).first().locator('path').first().boundingBox())!;
+    await page.keyboard.down('Shift');
+    await page.mouse.click(square.x + 2, square.y + square.height / 2);
+    await page.keyboard.up('Shift');
+    await expect(page.locator('[data-picked]')).toHaveCount(2);
+    await page.keyboard.press('p');
+    const marks = page.locator('[data-port]');
+    await expect(marks).toHaveCount(2);
+    await page.screenshot({ path: process.env.SHOT || 'test-results/ports.png' });
+    // the shapes stay picked, so one arrow turns both
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('[data-port="top"]')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Sağa döndür' }).click();
+    await expect(page.locator('[data-port="right"]')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Devam' }).click();
+    const ports = page.locator('[data-port-marker]');
+    await expect(ports).toHaveCount(2);
+    await expect(ports.first()).toHaveAttribute('data-direction', 'right');
+    await ports.first().hover();
+    await page.keyboard.press('ArrowLeft');
+    await expect(ports.first()).toHaveAttribute('data-direction', 'left');
+    // with the form open the arrow turns the port and the form follows
+    await ports.first().click();
+    await page.keyboard.press('ArrowDown');
+    await expect(ports.first()).toHaveAttribute('data-direction', 'bottom');
+    await page.getByTestId('port-popover').getByRole('button', { name: 'Kaydet' }).click();
+    await expect(ports.first()).toHaveAttribute('data-direction', 'bottom');
+    errors.expectNone();
+  });
 });

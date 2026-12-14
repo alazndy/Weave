@@ -91,3 +91,4 @@
 - [2026-12-14] claude_kaira: Drawing pack 1 on branch feat/drawing-pack-1 (not released): ISO 286 fits, surface finish symbol, chamfer dimension, thread drawing, DXF hatching. Next: GD&T/datum/ordinate/stepped section, then page templates, then sheet metal.
 - [2026-12-14] claude_kaira: Drawing pack 2 on feat/drawing-pack-1 (not released): chain/baseline/ordinate dimensions, datum + GD&T frames, stepped section, compact sheet ribbon. All tests pass (3D e2e only with swiftshader on system Chromium 159). Next: page templates, then sheet metal.
 - [2026-12-14] claude_kaira: feat/templates-sheetmetal-pdf (not released): page templates, sheet metal flat pattern + 1:1 DXF, PDF product import as deletable vector objects (SVG). public/standard_fonts holds pdf.js fonts.
+- [2026-12-15] claude_kaira: PDF editor makes ports from drawn objects (P); arrow keys set port direction. Port label field no longer takes focus on open.

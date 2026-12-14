@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Recorder, groupText, toSvg, type VectorDoc } from './pdfVector';
+import { Recorder, groupText, toSvg, type VectorDoc, placePorts, togglePorts, turnDirection } from './pdfVector';
 
 const record = (draw: (ctx: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const r = new Recorder(100, 80);
@@ -76,5 +76,25 @@ describe('clipping and transparency', () => {
     const r = new Recorder(100, 80) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
     r.beginPath(); r.rect(0, 0, 100, 80); r.clip(); r.beginPath(); r.rect(1, 1, 2, 2); r.fill();
     expect(r.clips).toHaveLength(0);
+  });
+});
+
+describe('ports from drawn objects', () => {
+  const object = (x: number, y: number, w: number, h: number) => ({ d: '', box: [x, y, x + w, y + h] as [number, number, number, number] });
+  // two lines that meet, and one circle far to the right
+  const doc = { width: 100, height: 100, objects: [object(5, 50, 10, 0), object(15, 50, 0, 10), object(85, 45, 10, 10)] };
+  const view = { removed: new Set<number>(), rot: 0 as const, crop: null };
+  it('joins what touches, points to the nearest edge and toggles back', () => {
+    const ports = togglePorts(doc, view, [0, 1, 2]);
+    expect(ports).toEqual([{ objects: [0, 1], dir: 'left' }, { objects: [2], dir: 'right' }]);
+    expect(togglePorts(doc, { ...view, ports }, [2])).toEqual([ports[0]]);
+  });
+  it('places marks in percent of the crop and leaves out what is gone', () => {
+    const marks = togglePorts(doc, view, [0, 2]);
+    const cropped = { removed: new Set([0]), rot: 0 as const, crop: { x: 80, y: 40, w: 20, h: 20 } };
+    expect(placePorts(doc, cropped, marks)).toEqual([{ objects: [2], x: 50, y: 50, dir: 'right' }]);
+  });
+  it('turns directions with the page', () => {
+    expect([turnDirection('left', 90), turnDirection('top', 270)]).toEqual(['top', 'left']);
   });
 });

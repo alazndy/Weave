@@ -8,7 +8,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { extractPartListFromImage, missingKeyMessage } from '../services/geminiService';
 import { EditorSidebar } from './editor/EditorSidebar';
 import { VectorPdfEditor } from './editor/VectorPdfEditor';
-import { isVector, readVectorPage, type VectorDoc } from '../utils/pdfVector';
+import { ARROW_DIRECTION, isVector, readVectorPage, type Direction, type VectorDoc } from '../utils/pdfVector';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   newRecipe, rotateRecipe, cropRecipe, addStroke, effectiveCrop, renderPdfRecipe,
@@ -687,12 +687,31 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
     };
 
     setPorts([...ports, newPort]);
+    setActivePortId(newPort.id);
     
     const num = parseInt(tempPortLabel.replace(/\D/g, '')) || 0;
     setTempPortLabel(`Port ${num + 1}`);
   };
 
+  // Arrow keys turn the port being edited, else the one last placed or pointed at.
+  const [activePortId, setActivePortId] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode !== 'ports') return;
+    const onKey = (e: KeyboardEvent) => {
+      const direction: Direction | undefined = ARROW_DIRECTION[e.key];
+      const id = editingPortId ?? activePortId;
+      if (!direction || !id || detailOpen || (e.target as HTMLElement).closest('input, textarea, select')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPorts(list => list.map(p => (p.id === id ? { ...p, direction } : p)));
+      if (editingPortId) setTempDirection(direction);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+
   const startEditingPort = (port: PortDefinition) => {
+    setActivePortId(port.id);
     setEditingPortId(port.id);
     setTempPortLabel(port.label);
     setTempPortType(port.type);
@@ -889,8 +908,11 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
 
              {mode === 'vector' && vectorDoc && (
                  <VectorPdfEditor doc={vectorDoc} onRaster={() => setMode('preprocess')}
-                     onDone={(imageUrl, widthMm) => {
+                     onDone={(imageUrl, widthMm, marked) => {
                          setProcessedImage(imageUrl);
+                         setPorts(list => [...list, ...marked.map(({ x, y, dir }, i): PortDefinition => (
+                             { id: crypto.randomUUID(), label: `Port ${list.length + i + 1}`, type: 'bidirectional', connectorType: 'generic', direction: dir, x, y }))]);
+                         setTempPortLabel(`Port ${ports.length + marked.length + 1}`);
                          if (widthMm) setPhysicalWidth(widthMm);
                          setMode('ports');
                      }} />
@@ -928,15 +950,16 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
                   <div 
                     key={p.id}
                     data-port-marker={p.id}
+                    data-direction={p.direction}
                     onClick={(e) => { e.stopPropagation(); startEditingPort(p); }}
-                    onMouseEnter={() => setHoveredPortId(p.id)}
+                    onMouseEnter={() => { setHoveredPortId(p.id); setActivePortId(p.id); }}
                     onMouseLeave={() => setHoveredPortId(null)}
                     className={`absolute w-6 h-6 shadow-[0_4px_10px_rgba(0,0,0,0.3)] transform -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 flex items-center justify-center transition-all duration-300 ${getConnectorShapeClass(p.connectorType)} ${
                       editingPortId === p.id 
                         ? 'border-2 border-amber-400 ring-4 ring-amber-400/30 scale-125 z-50' 
                         : hoveredPortId === p.id
                             ? 'scale-125 z-40 border-2 border-white ring-4 ring-white/20'
-                            : 'border-2 border-white/80 hover:scale-110'
+                            : activePortId === p.id ? 'border-2 border-amber-400 hover:scale-110' : 'border-2 border-white/80 hover:scale-110'
                     }`}
                     style={{ 
                       left: `${p.x}%`, 
@@ -991,7 +1014,6 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
                                 value={tempPortLabel} 
                                 onChange={e => setTempPortLabel(e.target.value)} 
                                 className="w-full bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-sm text-white focus:border-amber-500 outline-none font-medium"
-                                autoFocus
                             />
                         </div>
                         

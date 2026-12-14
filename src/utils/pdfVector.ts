@@ -19,7 +19,8 @@ export interface VObject {
 /** Page units are PDF points, y down, without any rotation by the user. */
 export interface Clip { d: string; box: Box; evenOdd?: boolean; parent?: number }
 export interface VectorDoc { width: number; height: number; objects: VObject[]; clips?: Clip[] }
-export interface View { removed: Set<number>; rot: Rot; crop: Rect | null }
+export interface View {
+  ports?: PortMark[]; removed: Set<number>; rot: Rot; crop: Rect | null }
 
 type Matrix = [number, number, number, number, number, number];
 type Point = [number, number];
@@ -241,5 +242,53 @@ export function toSvg(doc: VectorDoc, { removed, rot, crop }: View): string {
   const zoom = 2400 / Math.max(view.w, view.h);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(view.w * zoom)}" height="${Math.round(view.h * zoom)}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}"><rect x="${n(view.x)}" y="${n(view.y)}" width="${n(view.w)}" height="${n(view.h)}" fill="#fff"/><g transform="${rotation(doc, rot)}">${defs && `<defs>${defs}</defs>`}${body}</g></svg>`;
 }
+
+export type Direction = 'top' | 'right' | 'bottom' | 'left';
+/** Drawn objects that together stand for one port. */
+export interface PortMark { objects: number[]; dir: Direction }
+
+const CLOCKWISE: Direction[] = ['top', 'right', 'bottom', 'left'];
+export const turnDirection = (dir: Direction, by: 90 | 270) => CLOCKWISE[(CLOCKWISE.indexOf(dir) + by / 90) % 4];
+
+const union = (boxes: Box[]): Box => [Math.min(...boxes.map(b => b[0])), Math.min(...boxes.map(b => b[1])), Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))];
+const touch = (a: Box, b: Box) => a[0] <= b[2] + 0.5 && b[0] <= a[2] + 0.5 && a[1] <= b[3] + 0.5 && b[1] <= a[3] + 0.5;
+
+/** Where the marks lie on the finished picture, in percent; marks deleted or cropped away are left out. */
+export function placePorts(doc: VectorDoc, view: View, marks: PortMark[]) {
+  const shown = view.crop ?? { x: 0, y: 0, ...frameSize({ w0: doc.width, h0: doc.height }, view.rot) };
+  return marks.flatMap(({ objects, dir }) => {
+    const left = objects.filter(i => !view.removed.has(i));
+    if (!left.length) return [];
+    const [l, t, r, b] = union(left.map(i => viewBoxOf(doc, doc.objects[i].box, view.rot)));
+    const x = (((l + r) / 2 - shown.x) / shown.w) * 100, y = (((t + b) / 2 - shown.y) / shown.h) * 100;
+    return x < 0 || x > 100 || y < 0 || y > 100 ? [] : [{ objects, x, y, dir }];
+  });
+}
+
+/**
+ * Turns the picked objects into ports, or back: objects that touch make one port (a box drawn
+ * as four lines), objects apart make one each. A new port points to the nearest picture edge.
+ */
+export function togglePorts(doc: VectorDoc, view: View, picked: number[]): PortMark[] {
+  const marks = view.ports ?? [];
+  const others = marks.filter(m => !m.objects.some(i => picked.includes(i)));
+  if (picked.every(i => marks.some(m => m.objects.includes(i)))) return others;
+  const groups: { objects: number[]; box: Box }[] = [];
+  for (const i of picked) {
+    let next = { objects: [i], box: doc.objects[i].box };
+    for (let g = groups.findIndex(o => touch(o.box, next.box)); g >= 0; g = groups.findIndex(o => touch(o.box, next.box))) {
+      const [other] = groups.splice(g, 1);
+      next = { objects: [...other.objects, ...next.objects], box: union([other.box, next.box]) };
+    }
+    groups.push(next);
+  }
+  return [...others, ...groups.map(({ objects }) => {
+    const [at] = placePorts(doc, view, [{ objects, dir: 'left' }]);
+    const gaps = at ? { left: at.x, right: 100 - at.x, top: at.y, bottom: 100 - at.y } : { left: 0 };
+    return { objects, dir: Object.entries(gaps).sort((a, b) => a[1] - b[1])[0][0] as Direction };
+  })];
+}
+
+export const ARROW_DIRECTION: Record<string, Direction> = { ArrowUp: 'top', ArrowRight: 'right', ArrowDown: 'bottom', ArrowLeft: 'left' };
 
 export const svgDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

@@ -98,6 +98,9 @@ A vector PDF opens as separate objects, not as pixels: click a line or a word (o
 length to set the real width. The picture is saved as SVG, so it stays sharp at any zoom. A scanned PDF, or
 **Pixel editor**, gives the old eraser and part-list scan.
 
+Press **P** (or **Make port**) to turn the picked line, box, circle or text into a port. **Arrow keys** set the
+direction of picked ports, and on the port screen of the open, last added or pointed-at port.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

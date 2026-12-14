@@ -117,6 +117,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = (props) => {
                      <p className="text-[10px] font-medium text-zinc-500 mt-3 italic relative z-10">
                          {t('editor.scale', { pixels: props.pixelScale })}
                      </p>
+                     <p className="text-[11px] text-zinc-400 mt-2 relative z-10">{t('editor.portArrows')}</p>
                 </div>
             )}
 

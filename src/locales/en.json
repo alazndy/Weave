@@ -762,7 +762,8 @@
     "right": "Right",
     "voltagePlaceholder": "Voltage (5V)",
     "currentPlaceholder": "Current (2A)",
-    "ground": "Ground"
+    "ground": "Ground",
+    "portArrows": "Arrow keys turn the open, last added or pointed-at port."
   },
   "prompts": {
     "blockName": "New block template name:",
@@ -1049,7 +1050,8 @@
     "width": "Picture width: {{width}} mm",
     "raster": "Pixel editor",
     "done": "Continue",
-    "hint": "Click a line or a text, or drag a box (Shift adds), then press Delete.",
-    "measureHint": "Drag a line between two points whose distance you know."
+    "hint": "Click a line, box, circle or text: Delete removes it, P makes it a port, arrow keys turn the port. Drag a box or Shift-click to pick several.",
+    "measureHint": "Drag a line between two points whose distance you know.",
+    "port": "Make port"
   }
 }

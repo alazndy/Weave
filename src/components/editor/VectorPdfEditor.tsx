@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Crop, Eraser, Image as ImageIcon, MousePointer2, Redo2, RotateCcw, RotateCw, Ruler, Trash2, Type, Undo2, CopyCheck, Check } from 'lucide-react';
+import { Crop, Eraser, Image as ImageIcon, MousePointer2, Redo2, RotateCcw, RotateCw, Ruler, Trash2, Type, Undo2, CopyCheck, Check, Cable } from 'lucide-react';
 import { frameSize, type Rect, type Rot } from '../../utils/pdfRecipe';
-import { rotation, svgDataUrl, toSvg, viewBoxOf, type VectorDoc, type View, type VObject } from '../../utils/pdfVector';
+import { ARROW_DIRECTION, placePorts, rotation, svgDataUrl, togglePorts, toSvg, turnDirection, viewBoxOf, type Direction, type VectorDoc, type View, type VObject } from '../../utils/pdfVector';
 
 interface Props {
   doc: VectorDoc;
   /** The finished picture; `widthMm` is set when the user measured a known length. */
-  onDone: (imageUrl: string, widthMm?: number) => void;
+  onDone: (imageUrl: string, widthMm: number | undefined, ports: { x: number; y: number; dir: Direction }[]) => void;
   /** Go on with the pixel editor instead (eraser, part list scan). */
   onRaster: () => void;
 }
 
 type Pt = [number, number];
+const ANGLE: Record<Direction, number> = { top: 0, right: 90, bottom: 180, left: 270 };
 const same = (a: VObject, b: VObject) => a.stroke === b.stroke && a.width === b.width && a.fill === b.fill && !!a.image === !!b.image && !!a.dash === !!b.dash;
 
 const Shape = React.memo(function Shape({ object, index, picked }: { object: VObject; index: number; picked: boolean }) {
@@ -54,10 +55,18 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
   const shown = view.crop ?? { x: 0, y: 0, ...full };
   const kept = doc.objects.map((object, index) => ({ object, index })).filter(o => !view.removed.has(o.index));
 
-  const change = (next: Partial<View>) => {
+  const change = (next: Partial<View>, keepPicked = false) => {
     setHistory(h => [...h.slice(0, step + 1), { ...view, ...next }]);
     setStep(step + 1);
-    setPicked(new Set());
+    if (!keepPicked) setPicked(new Set());
+  };
+  const ports = placePorts(doc, view, view.ports ?? []);
+  const isPicked = (i: number) => picked.has(i);
+  // picked objects stay picked, so the arrows can turn the new ports at once
+  const makePorts = () => { if (picked.size) change({ ports: togglePorts(doc, view, [...picked]) }, true); };
+  const aim = (dir: Direction) => {
+    if (!view.ports?.some(m => m.objects.some(isPicked) && m.dir !== dir)) return;
+    change({ ports: view.ports.map(m => (m.objects.some(isPicked) ? { ...m, dir } : m)) }, true);
   };
   const remove = (indices: Iterable<number>) => {
     const removed = new Set(view.removed);
@@ -78,7 +87,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     const [r, bottom] = [Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))];
     change({ crop: { x: l - 2, y: top - 2, w: r - l + 4, h: bottom - top + 4 } });
   };
-  const turn = (by: 90 | 270) => { setLine(null); change({ rot: ((view.rot + by) % 360) as Rot, crop: null }); };
+  const turn = (by: 90 | 270) => { setLine(null); change({ rot: ((view.rot + by) % 360) as Rot, crop: null, ports: view.ports?.map(m => ({ ...m, dir: turnDirection(m.dir, by) })) }); };
 
   const point = (e: React.PointerEvent): Pt => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
@@ -87,6 +96,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
   const down = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     const at = point(e);
+    // a port's marker carries data-object too, so clicking it picks the port
     const hit = (e.target as Element).closest('[data-object]')?.getAttribute('data-object');
     svg.current!.setPointerCapture(e.pointerId);
     if (measuring) setLine(null);
@@ -100,7 +110,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     const click = Math.hypot(to[0] - from[0], to[1] - from[1]) < Math.max(shown.w, shown.h) / 300;
     if (measuring) { if (!click) setLine({ a: from, b: to }); return; }
     let found: number[] = [];
-    if (click) found = hit === null ? [] : withRun(hit);
+    if (click) found = hit === null ? [] : view.ports?.find(m => m.objects.includes(hit) && !view.removed.has(hit))?.objects.filter(i => !view.removed.has(i)) ?? withRun(hit);
     else {
       // only what lies wholly inside the rectangle, so a long frame line is not taken along
       const rect: Rect = { x: Math.min(from[0], to[0]), y: Math.min(from[1], to[1]), w: Math.abs(to[0] - from[0]), h: Math.abs(to[1] - from[1]) };
@@ -116,6 +126,8 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea')) return;
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(picked); }
+      if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) makePorts();
+      if (ARROW_DIRECTION[e.key] && picked.size) { e.preventDefault(); e.stopPropagation(); aim(ARROW_DIRECTION[e.key]); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault(); e.stopPropagation();
         setStep(s => e.shiftKey ? Math.min(history.length - 1, s + 1) : Math.max(0, s - 1));
@@ -139,6 +151,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     <div data-testid="vector-pdf-editor" className="flex h-[75vh] min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border p-2">
         <button type="button" className={button} aria-pressed={!measuring} onClick={() => { setMeasuring(false); setLine(null); }}><MousePointer2 size={14} />{t('vectorPdf.pick')}</button>
+        <button type="button" className={button} disabled={!picked.size} onClick={makePorts} title="P"><Cable size={14} />{t('vectorPdf.port')}</button>
         <button type="button" className={button} disabled={!picked.size} onClick={() => remove(picked)}><Trash2 size={14} />{t('vectorPdf.delete')}</button>
         <button type="button" className={button} disabled={!picked.size}
           onClick={() => setPicked(new Set(kept.filter(o => [...picked].some(i => same(o.object, doc.objects[i]) && o.object.text === undefined && doc.objects[i].text === undefined)).map(o => o.index)))}>
@@ -161,7 +174,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
         <span className="flex-1" />
         <button type="button" className={button} onClick={onRaster}><Eraser size={14} />{t('vectorPdf.raster')}</button>
         <button type="button" className={`${button} bg-emerald-600 font-semibold text-white hover:bg-emerald-500`} disabled={!kept.length}
-          onClick={() => onDone(svgDataUrl(toSvg(doc, view)), measured ? Number((shown.w * measured.unitMm).toFixed(1)) : undefined)}>
+          onClick={() => onDone(svgDataUrl(toSvg(doc, view)), measured ? Number((shown.w * measured.unitMm).toFixed(1)) : undefined, ports)}>
           <ImageIcon size={14} />{t('vectorPdf.done')}</button>
       </div>
       <p className="px-3 py-1 text-xs text-muted-foreground">{t(measuring ? 'vectorPdf.measureHint' : 'vectorPdf.hint')}</p>
@@ -180,6 +193,14 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
             </defs>
             {kept.map(({ object, index }) => <Shape key={index} object={object} index={index} picked={picked.has(index)} />)}
           </g>
+          {ports.map(p => (
+            <g key={p.objects[0]} data-object={p.objects[0]} data-port={p.dir}
+              transform={`translate(${shown.x + (p.x / 100) * shown.w} ${shown.y + (p.y / 100) * shown.h}) scale(${unit}) rotate(${ANGLE[p.dir]})`}>
+              <circle r={7} fill="#14b8a6" stroke="#fff" strokeWidth={1.5} />
+              <path d="M0 -15L5 -8H-5Z" fill="#14b8a6" />
+              <path d="M-3 1.500L0 -2.500L3 1.500" fill="none" stroke="#fff" strokeWidth={1.800} />
+            </g>
+          ))}
           {drag && !measuring && <rect x={Math.min(drag.from[0], drag.to[0])} y={Math.min(drag.from[1], drag.to[1])} width={Math.abs(drag.to[0] - drag.from[0])} height={Math.abs(drag.to[1] - drag.from[1])} fill="#2563eb22" stroke="#2563eb" strokeWidth={unit} />}
           {measuring && (drag ?? line) && <path d={drag ? `M${drag.from}L${drag.to}` : `M${line!.a}L${line!.b}`} stroke="#f97316" strokeWidth={unit * 2} />}
         </svg>

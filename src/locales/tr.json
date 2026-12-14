@@ -762,7 +762,8 @@
     "right": "Sağa",
     "voltagePlaceholder": "Voltaj (5V)",
     "currentPlaceholder": "Akım (2A)",
-    "ground": "Toprak"
+    "ground": "Toprak",
+    "portArrows": "Yön için ok tuşları: açık, son eklenen ya da üzerine gelinen port döner."
   },
   "prompts": {
     "blockName": "Yeni Blok Şablonu Adı:",
@@ -1049,7 +1050,8 @@
     "width": "Görsel genişliği: {{width}} mm",
     "raster": "Piksel düzenleyici",
     "done": "Devam",
-    "hint": "Silmek için çizgiye ya da yazıya tıklayın veya kutu çizin (Shift ekler), sonra Delete.",
-    "measureHint": "Uzunluğunu bildiğiniz iki nokta arasında çizgi çekin."
+    "hint": "Çizgiye, kutuya, daireye ya da yazıya tıklayın: Delete siler, P port yapar, ok tuşları portun yönünü değiştirir. Kutu çizmek ve Shift çoklu seçer.",
+    "measureHint": "Uzunluğunu bildiğiniz iki nokta arasında çizgi çekin.",
+    "port": "Port yap"
   }
 }
