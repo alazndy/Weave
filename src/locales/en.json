@@ -859,7 +859,8 @@
       "placeEdge": "Click to place; click a second edge for an angle or a distance",
       "noteTip": "Click the point the arrow shows",
       "noteText": "Click where the text goes (click the same spot for no arrow)",
-      "finish": "Click the edge the symbol sits on"
+      "finish": "Click the edge the symbol sits on",
+      "next": "Click the next point, Esc ends"
     },
     "edit": {
       "title": "Edit dimension",
@@ -906,6 +907,13 @@
       "any": "Any",
       "machined": "Machined",
       "raw": "No machining"
+    },
+    "series": {
+      "label": "Dimension type",
+      "single": "Single",
+      "chain": "Chain",
+      "baseline": "Baseline",
+      "ordinate": "Ordinate"
     }
   },
   "ribbon": {

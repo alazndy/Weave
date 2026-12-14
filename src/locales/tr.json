@@ -859,7 +859,8 @@
       "placeEdge": "Yerleştirmek için tıkla; açı ya da aralık için ikinci kenara tıkla",
       "noteTip": "Okun göstereceği noktaya tıkla",
       "noteText": "Yazının yerine tıkla (aynı yere tıklarsan okesiz olur)",
-      "finish": "Sembolün duracağı kenara tıkla"
+      "finish": "Sembolün duracağı kenara tıkla",
+      "next": "Sonraki noktaya tıkla, Esc bitirir"
     },
     "edit": {
       "title": "Ölçüyü düzenle",
@@ -906,6 +907,13 @@
       "any": "Genel",
       "machined": "Talaş kaldırılacak",
       "raw": "Talaş kaldırılmayacak"
+    },
+    "series": {
+      "label": "Ölçü türü",
+      "single": "Tek",
+      "chain": "Zincir",
+      "baseline": "Taban",
+      "ordinate": "Koordinat"
     }
   },
   "ribbon": {

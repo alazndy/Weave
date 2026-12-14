@@ -1,9 +1,9 @@
 import type { PageDrawing } from '../types';
 
 const VIEWS = ['front', 'top', 'left', 'iso'];
-const KINDS = ['horizontal', 'vertical', 'aligned', 'diameter', 'radius', 'distance', 'angle'];
+const KINDS = ['horizontal', 'vertical', 'aligned', 'diameter', 'radius', 'distance', 'angle', 'ordinate'];
 /** Fields a kind cannot be drawn without. */
-const NEEDS: Record<string, string[]> = { distance: ['b', 'c'], angle: ['b', 'c', 'd'] };
+const NEEDS: Record<string, string[]> = { distance: ['b', 'c'], angle: ['b', 'c', 'd'], ordinate: ['b'] };
 const sign = (n: unknown) => n === 1 || n === -1;
 const num = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
 const point = (p: unknown) => Array.isArray(p) && p.length === 3 && p.every(num);
@@ -35,7 +35,7 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
       && (m.kind !== 'angle' || (Array.isArray(m.side) && m.side.length === 2 && m.side.every(sign)))
       && ['text', 'prefix', 'suffix', 'thread', 'fit'].every(k => m[k] === undefined || typeof m[k] === 'string')
       && (m.depth === undefined || num(m.depth))
-      && (m.chamfer === undefined || typeof m.chamfer === 'boolean')
+      && ['chamfer', 'upright'].every(k => m[k] === undefined || typeof m[k] === 'boolean')
       && (m.tol === undefined || (num(m.tol?.upper) && num(m.tol?.lower)))
       && num(m.offset));
 }

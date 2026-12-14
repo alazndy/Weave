@@ -7,7 +7,7 @@ export interface Dimension {
   view: ViewKind;
   /** Letter of the section or detail it is drawn on; unset on a standard view. */
   on?: string;
-  kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter' | 'radius' | 'distance' | 'angle';
+  kind: 'horizontal' | 'vertical' | 'aligned' | 'diameter' | 'radius' | 'distance' | 'angle' | 'ordinate';
   /** Anchors in model coordinates; a diameter uses `a` as the circle centre. */
   a: P3;
   b?: P3;
@@ -30,6 +30,8 @@ export interface Dimension {
   fit?: string;
   /** A slanted edge read as a chamfer: `2×45°`. */
   chamfer?: boolean;
+  /** Ordinate only: measures the vertical distance from the zero point `a`. */
+  upright?: boolean;
   /** An overall size: follows the part's extent along this axis. */
   overall?: 0 | 1 | 2;
   /** Prefix with the number of equal circles in this view. */
@@ -120,7 +122,7 @@ export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null 
 }
 
 /** A fit belongs to a length or a diameter, not to an angle, a radius, a chamfer or a thread. */
-export const takesFit = (d: Dimension) => d.kind !== 'angle' && d.kind !== 'radius' && !d.chamfer && !d.thread;
+export const takesFit = (d: Dimension) => d.kind !== 'angle' && d.kind !== 'radius' && d.kind !== 'ordinate' && !d.chamfer && !d.thread;
 
 /** The deviations to print: the typed ones, else those of the fit class. */
 export function dimensionTolerance(d: Dimension, g: DrawingGeometry): Dimension['tol'] {
@@ -140,6 +142,7 @@ function size(d: Dimension, at: Anchors): number {
     return Math.abs((bu - au) * (cv - av) - (bv - av) * (cu - au)) / Math.hypot(bu - au, bv - av);
   }
   const du = Math.abs(bu - au), dv = Math.abs(bv - av);
+  if (d.kind === 'ordinate') return d.upright ? dv : du;
   return d.kind === 'horizontal' ? du : d.kind === 'vertical' ? dv : Math.hypot(du, dv);
 }
 
