@@ -1,3 +1,4 @@
+import { fitDeviations } from './fits';
 import type { DrawingGeometry } from './geometry';
 import { CAMERAS, dot, project, type P2, type P3, type ViewKind } from './views';
 
@@ -25,6 +26,10 @@ export interface Dimension {
   /** Diameter only: a thread such as `M8×1.25` written instead of `⌀`, and a hole depth. */
   thread?: string;
   depth?: number;
+  /** ISO 286 class such as `H7`, printed after the size; its deviations follow the measured value. */
+  fit?: string;
+  /** A slanted edge read as a chamfer: `2×45°`. */
+  chamfer?: boolean;
   /** An overall size: follows the part's extent along this axis. */
   overall?: 0 | 1 | 2;
   /** Prefix with the number of equal circles in this view. */
@@ -95,9 +100,10 @@ export const dimensionGeometry = (g: DrawingGeometry, section?: { points: P3[] }
 /** Limit deviations as printed: `±0.1`, or an upper and a lower value to stack. */
 export function toleranceText(tol: Dimension['tol']): { symmetric: string } | { upper: string; lower: string } | null {
   if (!tol) return null;
-  const sign = (n: number) => (n > 0 ? '+' : '') + format(n);
+  const value = (n: number) => String(Number(n.toFixed(4))); // fits are given to the micron and half micron
+  const sign = (n: number) => (n > 0 ? '+' : '') + value(n);
   return Math.abs(tol.upper + tol.lower) < 1e-9 && tol.upper > 0
-    ? { symmetric: `±${format(tol.upper)}` }
+    ? { symmetric: `±${value(tol.upper)}` }
     : { upper: sign(tol.upper), lower: sign(tol.lower) };
 }
 
@@ -108,29 +114,54 @@ export function dimensionLabel(d: Dimension, g: DrawingGeometry): string | null 
   const measured = measure(d, g, at);
   if (d.text) return d.text;
   const depth = d.kind === 'diameter' && d.depth ? ` ↧${format(d.depth)}` : '';
-  return `${d.prefix ?? ''}${d.thread && d.kind === 'diameter' ? (measured.match(/^\d+× /)?.[0] ?? '') + d.thread : measured}${depth}${d.suffix ?? ''}`;
+  const thread = d.thread && d.kind === 'diameter' ? (measured.match(/^\d+× /)?.[0] ?? '') + d.thread : null;
+  const sized = thread ?? (d.fit && takesFit(d) ? `${measured} ${d.fit}` : measured);
+  return `${d.prefix ?? ''}${sized}${depth}${d.suffix ?? ''}`;
 }
 
-function measure(d: Dimension, g: DrawingGeometry, at: NonNullable<ReturnType<typeof anchors>>): string {
-  if (d.kind === 'diameter') {
-    const radius = at.radius!;
-    const count = d.counted ? viewCircles(g, d.view).filter(c => Math.abs(c.radius - radius) < TOL).length : 1;
-    return `${count > 1 ? `${count}× ` : ''}⌀${format(radius * 2)}`;
-  }
-  if (d.kind === 'radius') return `R${format(at.radius!)}`;
+/** A fit belongs to a length or a diameter, not to an angle, a radius, a chamfer or a thread. */
+export const takesFit = (d: Dimension) => d.kind !== 'angle' && d.kind !== 'radius' && !d.chamfer && !d.thread;
+
+/** The deviations to print: the typed ones, else those of the fit class. */
+export function dimensionTolerance(d: Dimension, g: DrawingGeometry): Dimension['tol'] {
+  if (d.tol || !d.fit || !takesFit(d)) return d.tol;
+  const at = anchors(d, g);
+  return at ? fitDeviations(size(d, at), d.fit) ?? undefined : undefined;
+}
+
+type Anchors = NonNullable<ReturnType<typeof anchors>>;
+
+/** The measured millimetres of a length or diameter. */
+function size(d: Dimension, at: Anchors): number {
+  if (d.kind === 'diameter' || d.kind === 'radius') return at.radius! * (d.kind === 'diameter' ? 2 : 1);
   const [au, av] = project(d.view, at.a), [bu, bv] = project(d.view, at.b!);
   if (d.kind === 'distance') {
     const [cu, cv] = project(d.view, at.c!);
-    return format(Math.abs((bu - au) * (cv - av) - (bv - av) * (cu - au)) / Math.hypot(bu - au, bv - av));
+    return Math.abs((bu - au) * (cv - av) - (bv - av) * (cu - au)) / Math.hypot(bu - au, bv - av);
   }
+  const du = Math.abs(bu - au), dv = Math.abs(bv - av);
+  return d.kind === 'horizontal' ? du : d.kind === 'vertical' ? dv : Math.hypot(du, dv);
+}
+
+function measure(d: Dimension, g: DrawingGeometry, at: Anchors): string {
+  if (d.kind === 'diameter') {
+    const count = d.counted ? viewCircles(g, d.view).filter(c => Math.abs(c.radius - at.radius!) < TOL).length : 1;
+    return `${count > 1 ? `${count}× ` : ''}⌀${format(size(d, at))}`;
+  }
+  if (d.kind === 'radius') return `R${format(size(d, at))}`;
   if (d.kind === 'angle') {
+    const [au, av] = project(d.view, at.a), [bu, bv] = project(d.view, at.b!);
     const [cu, cv] = project(d.view, at.c!), [eu, ev] = project(d.view, at.d!);
     const [s, t] = d.side ?? [1, 1];
     const cos = s * t * ((bu - au) * (eu - cu) + (bv - av) * (ev - cv)) / (Math.hypot(bu - au, bv - av) * Math.hypot(eu - cu, ev - cv));
     return `${format(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI)}°`;
   }
-  const du = Math.abs(bu - au), dv = Math.abs(bv - av);
-  return format(d.kind === 'horizontal' ? du : d.kind === 'vertical' ? dv : Math.hypot(du, dv));
+  if (d.chamfer) {
+    const [au, av] = project(d.view, at.a), [bu, bv] = project(d.view, at.b!);
+    const [short, long] = [Math.abs(bu - au), Math.abs(bv - av)].sort((x, y) => x - y);
+    return `${format(long)}×${format(Math.atan2(short, long) * 180 / Math.PI)}°`;
+  }
+  return format(size(d, at));
 }
 
 /** Overall width, height and depth once each, then one diameter per hole size and view. */

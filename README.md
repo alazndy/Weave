@@ -79,9 +79,11 @@ library like any other part. Ports are kept with the model, so you can make a pa
 - **Section:** drag a cutting line across a view (a click gives a horizontal one); the line snaps to hole centres and can be
   dragged. **Detail:** drag a circle on a view. Select the new view and press Delete to remove it.
   Changing paper size or projection lays the sheet out again.
-- Not yet: stepped sections, ISO fit symbols (H7/g6), surface finish and GD&T symbols, chamfer dimensions (use a
-  note), ordinate and chain dimensions, sheet metal flat patterns.
-- Older Weave versions may drop drawing pages when they save a newer project.
+- Fit classes (H7, g6…) on a length or diameter give their ISO 286 deviations (sizes over 3 up to 400 mm; other classes: type the deviations).
+- Surface finish symbols, chamfer dimensions (`2×45°`, placed on a slanted edge) and metric threads drawn on their holes (ISO 6410).
+- DXF includes the section hatching on a `HATCH` layer.
+
+Not yet: stepped sections, GD&T and datum symbols, ordinate and chain dimensions, sheet metal flat patterns.
 
 ## Getting started
 

@@ -339,6 +339,8 @@ export interface Callout {
   x: number;
   y: number;
   tip?: [number, number];
+  /** Set: the note is a surface finish symbol with its lower point at x, y; `text` is its value. */
+  finish?: 'any' | 'machined' | 'raw';
 }
 
 export interface ProjectMetadata {

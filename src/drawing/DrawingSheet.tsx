@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PropertiesCard } from '../components/layout/FloatingCards';
 import { GROUP, InRibbon, PropertiesSlot, RibbonButton, RibbonGroup } from '../components/layout/Ribbon';
-import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn } from 'lucide-react';
+import { Eye, FileDown, Ruler, Scissors, SquareSplitHorizontal, StickyNote, ZoomIn, CheckCheck } from 'lucide-react';
 import type { Callout } from '../types';
 import { MATERIALS, massKg } from './materials';
 import { svgToEntities, writeDxf } from './dxf';
@@ -15,7 +15,8 @@ import { ExplodedView } from './ExplodedView';
 import type { AssemblyPart } from './exploded';
 import type { DrawingGeometry, SectionGeometry, ViewLines } from './geometry';
 import { arrowDirection, cutAxis, modelPoint, nextLetter, sectionView, type Detail, type FlatView, type Section } from './extraViews';
-import { anchors, axisLines, dimensionGeometry, dimensionLabel, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
+import { anchors, axisLines, dimensionGeometry, dimensionLabel, dimensionTolerance, takesFit, toleranceText, viewArcs, viewCircles, type Dimension } from './dimensions';
+import { finishSymbol, threadArc, threadMajor, threadSides, type Finish } from './annotations';
 import { SCALES, scaleLabel } from './layout';
 import { layoutKey, placeExtra, relayout } from './createDrawing';
 import { project, type P2, type P3, type ViewKind } from './views';
@@ -35,7 +36,7 @@ export interface DrawingSheetProps {
   onProjectionChange: (projection: 'first' | 'third') => void;
 }
 
-type Mode = 'dimension' | 'section' | 'detail' | 'note' | null;
+type Mode = 'dimension' | 'section' | 'detail' | 'note' | 'finish' | null;
 /** The dimension being made: first point, then a pair or a circle that follows the cursor until placed. */
 type Pick = {
   frame: string; a: P3; b?: P3; radius?: number; cursor?: P2;
@@ -286,7 +287,8 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     }
     const kind = picked.b ? kindFor(a, b, cursor) : picked.arc ? 'radius' : 'diameter';
     const radius = picked.radius === undefined ? 0 : picked.radius * frame.scale;
-    return { ...base, kind, radius: picked.radius, offset: offsetFor(picked.b ? kind : 'diameter', a, b, cursor, radius, picked.b ? undefined : leader(frame, kind, picked.a, picked.radius!)) };
+    const chamfer = picked.edge && kind === 'aligned' && Math.abs(Math.abs(a[0] - b[0]) - Math.abs(a[1] - b[1])) < 0.01;
+    return { ...base, kind, ...(chamfer && { chamfer }), radius: picked.radius, offset: offsetFor(picked.b ? kind : 'diameter', a, b, cursor, radius, picked.b ? undefined : leader(frame, kind, picked.a, picked.radius!)) };
   };
 
   const placeNote = (e: React.PointerEvent) => {
@@ -300,6 +302,17 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     onChange({ ...drawing, callouts: [...(drawing.callouts ?? []), { id, text: dt('drawing.note.default'), x: at[0], y: at[1], tip: leaderless ? undefined : noteTip }] });
     setSelected({ note: id });
     setNoteTip(null);
+    setMode(null);
+  };
+
+  const placeFinish = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const [x, y] = toMm(e);
+    const id = crypto.randomUUID();
+    onCheckpoint();
+    onChange({ ...drawing, callouts: [...(drawing.callouts ?? []), { id, text: 'Ra 3.2', x, y, finish: 'machined' }] });
+    setSelected({ note: id });
     setMode(null);
   };
 
@@ -335,7 +348,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     const color = label === null ? '#dc2626' : selected.dimension === dim.id ? '#2563eb' : '#000';
     const a = map(project(dim.view, found?.a ?? dim.a));
     const b = map(project(dim.view, found?.b ?? dim.b ?? dim.a));
-    const tolerance = label === null ? null : toleranceText(dim.tol);
+    const tolerance = label === null ? null : toleranceText(dimensionTolerance(dim, frame.g));
     const tolText = !tolerance ? '' : 'symmetric' in tolerance ? ` ${tolerance.symmetric}` : ` ${tolerance.upper}/${tolerance.lower}`;
     const text = label ?? dt('drawing.detached');
     let lines = '', heads = '', at: P2, angle = 0;
@@ -405,6 +418,27 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
     );
   };
 
+  /** Threads given on diameter dimensions, drawn on their holes: face-on as an arc, from the side as hidden lines. */
+  const threads = (frame: Frame, hidden: boolean) => {
+    if (frame.kind === 'iso') return null;
+    const map = mapper(frame);
+    return drawing.dimensions.map(d => {
+      const major = d.kind === 'diameter' && !d.on ? threadMajor(d.thread) : null;
+      if (major === null) return null;
+      const same = viewCircles(g!, d.view).filter(c => Math.abs(c.radius - (d.radius ?? 0)) < 0.01);
+      const holes = d.counted ? same : same.filter(c => Math.hypot(...c.center.map((n, i) => n - d.a[i])) < 0.01);
+      return holes.map((hole, i) => {
+        if (frame.kind === d.view) {
+          // a hole modelled at the nominal size shows the core diameter inside it instead
+          const r = major / 2 > hole.radius + 0.01 ? major / 2 : hole.radius * 0.85;
+          return <path key={`${d.id}-${i}`} data-thread d={threadArc(map(project(frame.kind, hole.center)), r * frame.scale)} strokeWidth={0.25} />;
+        }
+        return hidden && threadSides(g!, frame.kind, hole.center, hole.radius, major).map(([from, to], j) =>
+          <path key={`${d.id}-${i}-${j}`} data-thread d={`M${map(from)}L${map(to)}`} strokeWidth={0.18} strokeDasharray="2.5 1.2" />);
+      });
+    });
+  };
+
   /** Lines, centre marks and centre lines of a whole-part view, placed by `frame`. */
   const partLines = (frame: Frame, hidden: boolean) => {
     const map = mapper(frame);
@@ -419,6 +453,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
           const r = circle.radius * frame.scale + 2;
           return <path key={i} d={`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`} strokeWidth={0.25} strokeDasharray="5 1 1 1" />;
         })}
+        {threads(frame, hidden)}
         {frame.kind !== 'iso' && axisLines(g!, frame.kind).map(([from, to], i) => {
           const [x1, y1] = map(from), [x2, y2] = map(to);
           const length = Math.hypot(x2 - x1, y2 - y1) || 1;
@@ -471,6 +506,16 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   /** A free note: text with an optional arrow to the thing it explains. */
   const renderCallout = (note: Callout) => {
     const color = selected.note === note.id ? '#2563eb' : '#000';
+    if (note.finish) {
+      const right = note.x + 4.33, width = note.text.length * 2 + 1;
+      return (
+        <g key={note.id} data-callout={note.id} style={{ cursor: 'move' }} onPointerDown={e => startDrag(e, { note: note.id })}>
+          <rect x={note.x - 2.5} y={note.y - 11.5} width={width + 8} height={12} fill="transparent" />
+          <path d={`${finishSymbol(note.finish, [note.x, note.y])}M${right} ${note.y - 7.5}H${right + width}`} fill="none" stroke={color} strokeWidth={0.35} />
+          <text x={right + 0.5} y={note.y - 8.5} fontSize={3.5} fill={color}>{note.text}</text>
+        </g>
+      );
+    }
     const left = !note.tip || note.tip[0] >= note.x; // text sits to the left of the point it explains
     const width = note.text.length * 2 + 2;
     const shelf = left ? [note.x - width, note.x] : [note.x, note.x + width];
@@ -604,7 +649,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
   const edited = drawing.dimensions.find(d => d.id === selected.dimension);
   const labelOf = (d: Dimension) => {
     const frame = frameOf(d.on ?? d.view);
-    return frame?.g ? dimensionLabel({ ...d, text: undefined, prefix: undefined, suffix: undefined, thread: undefined, depth: undefined }, frame.g) : null;
+    return frame?.g ? dimensionLabel({ ...d, text: undefined, prefix: undefined, suffix: undefined, thread: undefined, depth: undefined, fit: undefined }, frame.g) : null;
   };
   const editDimension = (change: Partial<Dimension>) =>
     onChange({ ...drawing, dimensions: drawing.dimensions.map(d => d.id === selected.dimension ? { ...d, ...change } : d) });
@@ -642,6 +687,9 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             )}
             {frames.map(f => <g key={f.key}>{snaps(f)}</g>)}
             {(drawing.callouts ?? []).map(renderCallout)}
+            {mode === 'finish' && (
+              <rect data-finish-place className="no-print" width={paper[0]} height={paper[1]} fill="transparent" style={{ cursor: 'crosshair' }} onPointerDown={placeFinish} />
+            )}
             {mode === 'note' && (
               <g className="no-print">
                 {noteTip && <circle cx={noteTip[0]} cy={noteTip[1]} r={1} fill="#2563eb" pointerEvents="none" />}
@@ -666,6 +714,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
             <RibbonGroup name={t('ribbon.dimension')} order={GROUP.dimension}>
               {toolButton('dimension', Ruler)}
               {toolButton('note', StickyNote)}
+              {toolButton('finish', CheckCheck)}
             </RibbonGroup>
           )}
           <RibbonGroup name={t('ribbon.view')} order={GROUP.view}>
@@ -740,6 +789,15 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
         <PropertiesCard onClose={() => setSelected({})}>
           {selectedNote && (
             <div role="group" aria-label={t('drawing.note.title')} className="flex flex-col gap-2 p-3 text-xs">
+              {selectedNote.finish && (
+                <label className="flex items-center justify-between gap-2">
+                  {t('drawing.finish.kind')}
+                  <select value={selectedNote.finish} className="rounded border border-input bg-background px-1 py-0.5"
+                    onChange={e => { onCheckpoint(); onChange({ ...drawing, callouts: drawing.callouts!.map(c => c.id === selectedNote.id ? { ...c, finish: e.target.value as Finish } : c) }); }}>
+                    {(['any', 'machined', 'raw'] as const).map(k => <option key={k} value={k}>{t(`drawing.finish.${k}`)}</option>)}
+                  </select>
+                </label>
+              )}
               <label className="flex items-center justify-between gap-2">
                 {t('drawing.note.text')}
                 <input autoFocus value={selectedNote.text} onFocus={onCheckpoint}
@@ -754,6 +812,7 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
                 ['text', 'text', edited.text ?? ''],
                 ['prefix', 'text', edited.prefix ?? ''],
                 ['suffix', 'text', edited.suffix ?? ''],
+                ...(takesFit(edited) || edited.fit ? [['fit', 'text', edited.fit ?? '']] as const : []),
                 ...(edited.kind === 'diameter' ? [['thread', 'text', edited.thread ?? ''], ['depth', 'number', edited.depth ?? '']] as const : []),
               ] as const).map(([field, type, value]) => (
                 <label key={field} className="flex items-center justify-between gap-2">
@@ -763,6 +822,12 @@ export const DrawingSheet: React.FC<DrawingSheetProps> = ({
                     className="w-40 rounded border border-input bg-background px-1 py-0.5" />
                 </label>
               ))}
+              {edited.b && edited.overall === undefined && ['horizontal', 'vertical', 'aligned'].includes(edited.kind) && (
+                <label className="flex items-center justify-between gap-2">
+                  {t('drawing.edit.chamfer')}
+                  <input type="checkbox" checked={!!edited.chamfer} onChange={e => { onCheckpoint(); editDimension({ chamfer: e.target.checked || undefined }); }} />
+                </label>
+              )}
               {(['upper', 'lower'] as const).map(side => (
                 <label key={side} className="flex items-center justify-between gap-2">
                   {t(`drawing.edit.${side}`)}

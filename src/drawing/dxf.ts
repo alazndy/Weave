@@ -1,6 +1,7 @@
+import { hatchSegments } from './annotations';
 import type { P2 } from './views';
 
-export type Layer = 'VISIBLE' | 'HIDDEN' | 'CENTER' | 'DIM' | 'NOTE';
+export type Layer = 'VISIBLE' | 'HIDDEN' | 'CENTER' | 'DIM' | 'NOTE' | 'HATCH';
 export type DxfEntity =
   | { type: 'line'; layer: Layer; a: P2; b: P2 }
   | { type: 'text'; layer: Layer; at: P2; height: number; text: string; angle: number; align?: 'center' | 'right' };
@@ -38,7 +39,7 @@ export function writeDxf(entities: DxfEntity[]): string {
   ltype('HIDDEN', 'Hidden', [2.5, -1.2]);
   ltype('CENTER', 'Center', [5, -1, 1, -1]);
   g(0, 'ENDTAB');
-  const layers: [Layer, number, string][] = [['VISIBLE', 7, 'CONTINUOUS'], ['HIDDEN', 1, 'HIDDEN'], ['CENTER', 3, 'CENTER'], ['DIM', 4, 'CONTINUOUS'], ['NOTE', 2, 'CONTINUOUS']];
+  const layers: [Layer, number, string][] = [['VISIBLE', 7, 'CONTINUOUS'], ['HIDDEN', 1, 'HIDDEN'], ['CENTER', 3, 'CENTER'], ['DIM', 4, 'CONTINUOUS'], ['NOTE', 2, 'CONTINUOUS'], ['HATCH', 8, 'CONTINUOUS']];
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, layers.length);
   for (const [name, color, type] of layers) { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, color); g(6, type); }
   g(0, 'ENDTAB');
@@ -139,6 +140,21 @@ export function svgToEntities(svg: SVGSVGElement, scale: number, paperHeight: nu
         type: 'text', layer: el.closest('[data-dimension]') ? 'DIM' : 'NOTE', at, height, text, angle,
         align: anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : undefined,
       });
+      return;
+    }
+    if (el.hasAttribute('data-hatch')) {
+      // a pattern fill has no lines of its own: draw them, 2.5 mm apart as on the sheet
+      const ring = circleOf(el);
+      const loops = (el.getAttribute('d') ?? '').split(/(?=M)/).filter(Boolean).map(piece => {
+        const loop = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        loop.setAttribute('d', piece);
+        const total = loop.getTotalLength();
+        const steps = Math.max(8, Math.ceil(total / 0.25));
+        return simplify(Array.from({ length: steps }, (_, i): P2 => { const p = loop.getPointAtLength((total * i) / steps); return [p.x, p.y]; }));
+      });
+      for (const line of hatchSegments(loops, 2.5)) {
+        for (const run of ring ? clipToCircle(line, ring.c, ring.r) : [line]) entities.push({ type: 'line', layer: 'HATCH', a: to(run[0]), b: to(run[1]) });
+      }
       return;
     }
     const stroke = el.getAttribute('stroke'), fill = el.getAttribute('fill') ?? '';

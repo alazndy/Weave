@@ -843,7 +843,8 @@
       "dimension": "Dimension",
       "section": "Section",
       "detail": "Detail",
-      "note": "Note"
+      "note": "Note",
+      "finish": "Finish"
     },
     "used": "This model is used on {{count}} drawing pages. Delete \"{{name}}\" anyway?",
     "exportWarn": "Some drawings have detached dimensions or a missing model. Export anyway?",
@@ -857,7 +858,8 @@
       "detail": "Drag a circle from the centre of the area to enlarge",
       "placeEdge": "Click to place; click a second edge for an angle or a distance",
       "noteTip": "Click the point the arrow shows",
-      "noteText": "Click where the text goes (click the same spot for no arrow)"
+      "noteText": "Click where the text goes (click the same spot for no arrow)",
+      "finish": "Click the edge the symbol sits on"
     },
     "edit": {
       "title": "Edit dimension",
@@ -867,7 +869,9 @@
       "thread": "Thread",
       "depth": "Depth",
       "upper": "Upper tol.",
-      "lower": "Lower tol."
+      "lower": "Lower tol.",
+      "fit": "Fit (H7, g6…)",
+      "chamfer": "Show as chamfer"
     },
     "dxfHint": "Download the drawing as a true-size (1:1) DXF",
     "dxf": "DXF",
@@ -896,6 +900,12 @@
       "no": "No",
       "part": "Part",
       "qty": "Qty"
+    },
+    "finish": {
+      "kind": "Surface process",
+      "any": "Any",
+      "machined": "Machined",
+      "raw": "No machining"
     }
   },
   "ribbon": {

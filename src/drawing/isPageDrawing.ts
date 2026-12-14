@@ -18,6 +18,7 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
     && (d.notes === undefined || typeof d.notes === 'string')
     && (d.callouts === undefined || (Array.isArray(d.callouts) && d.callouts.every((c: Loose) =>
       typeof c?.id === 'string' && typeof c.text === 'string' && num(c.x) && num(c.y)
+      && (c.finish === undefined || ['any', 'machined', 'raw'].includes(c.finish))
       && (c.tip === undefined || (Array.isArray(c.tip) && c.tip.length === 2 && c.tip.every(num))))))
     && (d.exploded === undefined || (typeof d.exploded?.assembly === 'string' && num(d.exploded.x) && num(d.exploded.y)
       && record(d.exploded.offsets, point) && record(d.exploded.balloons, p => Array.isArray(p) && p.length === 2 && p.every(num))))
@@ -32,8 +33,9 @@ export function isPageDrawing(value: unknown): value is PageDrawing {
       typeof m?.id === 'string' && VIEWS.includes(m.view) && KINDS.includes(m.kind) && point(m.a)
       && ['b', 'c', 'd'].every(k => m[k] === undefined || point(m[k])) && (NEEDS[m.kind] ?? []).every(k => point(m[k]))
       && (m.kind !== 'angle' || (Array.isArray(m.side) && m.side.length === 2 && m.side.every(sign)))
-      && ['text', 'prefix', 'suffix', 'thread'].every(k => m[k] === undefined || typeof m[k] === 'string')
+      && ['text', 'prefix', 'suffix', 'thread', 'fit'].every(k => m[k] === undefined || typeof m[k] === 'string')
       && (m.depth === undefined || num(m.depth))
+      && (m.chamfer === undefined || typeof m.chamfer === 'boolean')
       && (m.tol === undefined || (num(m.tol?.upper) && num(m.tol?.lower)))
       && num(m.offset));
 }

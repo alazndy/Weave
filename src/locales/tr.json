@@ -843,7 +843,8 @@
       "dimension": "Ölçü",
       "section": "Kesit",
       "detail": "Detay",
-      "note": "Not"
+      "note": "Not",
+      "finish": "Yüzey"
     },
     "used": "Bu model {{count}} çizim sayfasında kullanılıyor. \"{{name}}\" yine de silinsin mi?",
     "exportWarn": "Bazı çizimlerde kopuk ölçü veya eksik model var. Yine de dışa aktarılsın mı?",
@@ -857,7 +858,8 @@
       "detail": "Büyütülecek bölgenin merkezinden daire çek",
       "placeEdge": "Yerleştirmek için tıkla; açı ya da aralık için ikinci kenara tıkla",
       "noteTip": "Okun göstereceği noktaya tıkla",
-      "noteText": "Yazının yerine tıkla (aynı yere tıklarsan okesiz olur)"
+      "noteText": "Yazının yerine tıkla (aynı yere tıklarsan okesiz olur)",
+      "finish": "Sembolün duracağı kenara tıkla"
     },
     "edit": {
       "title": "Ölçüyü düzenle",
@@ -867,7 +869,9 @@
       "thread": "Diş",
       "depth": "Derinlik",
       "upper": "Üst tol.",
-      "lower": "Alt tol."
+      "lower": "Alt tol.",
+      "fit": "Geçme (H7, g6…)",
+      "chamfer": "Pah olarak göster"
     },
     "dxfHint": "Çizimi gerçek boyutta (1:1) DXF olarak indir",
     "dxf": "DXF",
@@ -896,6 +900,12 @@
       "no": "No",
       "part": "Parça",
       "qty": "Adet"
+    },
+    "finish": {
+      "kind": "Yüzey işlemi",
+      "any": "Genel",
+      "machined": "Talaş kaldırılacak",
+      "raw": "Talaş kaldırılmayacak"
     }
   },
   "ribbon": {
