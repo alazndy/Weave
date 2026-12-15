@@ -168,7 +168,7 @@ test.describe('Antet / proje detayları', () => {
     await fitPage(page);
     const modal = await openTitleBlockEditor(page);
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-    await modal.locator('input[type=file]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await modal.locator('input[type=file][accept="image/*"]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
     await modal.getByRole('button', { name: 'Kaydet' }).click();
     await expect(page.locator('#legend-export-area img')).toBeVisible();
   });

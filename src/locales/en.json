@@ -1080,5 +1080,23 @@
       "cylinder": "Database",
       "document": "Document"
     }
+  },
+  "data": {
+    "title": "Data tables",
+    "hint": "Add an Excel (.xlsx) or CSV file. The first row names the columns. Bind shapes and parts to a row and use {Column name} in their text.",
+    "add": "Add file",
+    "refresh": "Refresh",
+    "delete": "Delete",
+    "keyColumn": "Key column",
+    "size": "{{rows}} rows, {{columns}} columns",
+    "confirmDelete": "Delete the table {{name}}? Bound items are left empty.",
+    "readFailed": "The file could not be read. It must be .xlsx or .csv, with column names in the first row and at least one row of data below.",
+    "section": "Data",
+    "table": "Table",
+    "none": "Not bound",
+    "row": "Row",
+    "pickRow": "Pick a row",
+    "label": "Label (part name when empty)",
+    "tokenHint": "{Column name} in the text is replaced by the value of the bound row."
   }
 }

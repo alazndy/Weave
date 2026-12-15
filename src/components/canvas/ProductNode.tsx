@@ -1,9 +1,10 @@
 
+import { fillTokens, rowOf } from '../../utils/dataTable';
 import { SHAPES, type ShapeKind } from '../../utils/shapes';
 import { DARK_DRAWING, isVectorPicture, mainPorts } from '../../utils/portView';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProductInstance, ProductTemplate, connectorLabel, PortDefinition } from '../../types';
+import { DataTable, ProductInstance, ProductTemplate, connectorLabel, PortDefinition } from '../../types';
 import { getConnectorShapeClass, validatePortCompatibility } from '../../utils/canvasHelpers';
 import { FlipHorizontal, RotateCw, Trash2, ArrowDownRight, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ArrowDownToLine, Zap, Lock, AlertTriangle } from 'lucide-react';
 
@@ -14,6 +15,8 @@ interface ProductNodeProps {
   isDuplicateNumber?: boolean;
   onRenumber?: (id: string, value: string) => void;
   onEditText?: (id: string, text: string) => void;
+  /** Project data tables: the row an item is bound to fills `{Column}` in its text. */
+  tables?: DataTable[];
   isSelected: boolean;
   isDragged: boolean;
   isScaleToolActive: boolean;
@@ -44,7 +47,7 @@ const getDirectionIcon = (dir?: string) => {
 };
 
 const ProductNodeComponent: React.FC<ProductNodeProps> = ({
-  inst, template, itemIndex, isDuplicateNumber, onRenumber, onEditText, isSelected, isDragged, isScaleToolActive, theme, connectingStart, startPort,
+  inst, template, itemIndex, isDuplicateNumber, onRenumber, onEditText, tables, isSelected, isDragged, isScaleToolActive, theme, connectingStart, startPort,
   handleInstanceMouseDown, handleInstanceContextMenu, toggleMirrorInstance,
   setRotatingInstance, removeInstance, handleResizeMouseDown,
   handlePortClick, handlePortDoubleClick, onUndoCheckpoint
@@ -53,6 +56,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
     const [numberDraft, setNumberDraft] = React.useState('');
     const [editingText, setEditingText] = React.useState(false);
     const shape = template.shape ? SHAPES[template.shape as ShapeKind] : null;
+    const shownText = fillTokens(inst.text ?? '', rowOf(tables, inst));
     const { t } = useTranslation();
     const commitNumber = () => {
         if (!editingNumber) return;
@@ -166,7 +170,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                         className="absolute inset-2 resize-none bg-transparent text-center text-sm outline-none" style={{ color: inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7') }} />
                     ) : (
                       <div data-testid="shape-text" className="absolute inset-2 flex items-center justify-center overflow-hidden whitespace-pre-wrap break-words text-center text-sm pointer-events-none"
-                        style={{ color: inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7') }}>{inst.text}</div>
+                        style={{ color: inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7') }}>{shownText}</div>
                     )}
                   </>
                 ) : <img 
@@ -276,7 +280,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                     transform: 'translate(-50%, -50%)'
                 }}
               >
-                  {template.name}
+                  {shownText || template.name}
               </div>
           )}
         </div>
@@ -287,6 +291,7 @@ export const ProductNode = React.memo(ProductNodeComponent, (prev, next) => {
     return (
         prev.inst === next.inst &&
         prev.template === next.template &&
+        prev.tables === next.tables &&
         prev.isSelected === next.isSelected &&
         prev.isDragged === next.isDragged &&
         prev.isScaleToolActive === next.isScaleToolActive && 

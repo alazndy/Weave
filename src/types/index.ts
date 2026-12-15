@@ -184,6 +184,18 @@ export interface ProductInstance {
   text?: string;
   fill?: string;
   stroke?: string;
+  /** The row of a project data table this item shows; `key` is the value in the table's key column. */
+  data?: { table: string; key: string };
+}
+
+/** A table taken from an Excel or CSV file; the first row of the file named the columns. */
+export interface DataTable {
+  id: string;
+  name: string;
+  columns: string[];
+  rows: string[][];
+  /** Index of the column whose values tell rows apart. */
+  keyColumn: number;
 }
 
 export type ConnectionShape = 'curved' | 'straight' | 'orthogonal';
@@ -370,6 +382,7 @@ export interface Callout {
 }
 
 export interface ProjectMetadata {
+  dataTables?: DataTable[];
   /** Projection method on drawing pages. Missing: 'first' (ISO). */
   projection?: 'first' | 'third';
   /** Language of everything printed on the sheets. Missing in older projects: 'tr'. */

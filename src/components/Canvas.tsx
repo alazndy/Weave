@@ -709,6 +709,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                     isDuplicateNumber={dupNumbers.has(instanceNumber(inst, idx).toLowerCase())}
                     onRenumber={nodeHandlers.onRenumber}
                     onEditText={nodeHandlers.onEditText}
+                    tables={projectMetadata?.dataTables}
                     isSelected={selectedIds.has(inst.id)}
                     isDragged={draggedInstance === inst.id}
                     isScaleToolActive={activeTool === 'scale'}

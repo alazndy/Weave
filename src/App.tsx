@@ -1373,6 +1373,7 @@ export default function App() {
                       updateInstanceLabelConfig={updateInstanceLabelConfig}
                       handleRemovePortFromInstance={handleRemovePortFromInstance}
                       onSetView={handleSetView}
+                      dataTables={projectMetadata.dataTables}
                       connections={connections}
                       zones={zones}
                       textNodes={textNodes}
@@ -1393,6 +1394,7 @@ export default function App() {
                       updateInstanceLabelConfig={updateInstanceLabelConfig}
                       handleRemovePortFromInstance={handleRemovePortFromInstance}
                       onSetView={handleSetView}
+                      dataTables={projectMetadata.dataTables}
                       connections={connections}
                       zones={zones}
                       textNodes={textNodes}

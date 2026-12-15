@@ -5,6 +5,7 @@ import { DEFAULT_DOC_NUMBERING, composeDocumentNo, missingParts } from '../../ut
 import { Settings, Upload, RefreshCw, LayoutTemplate, ArrowLeftRight, Plus, Trash2, Save, FileText, Briefcase, User, Calendar } from 'lucide-react';
 import { PremiumModal } from '../ui/PremiumModal';
 import { PageTemplatesSection } from './PageTemplatesSection';
+import { DataTablesSection } from './DataTablesSection';
 import { useTranslation } from 'react-i18next';
 import { generateDocNo } from '../../utils/docNo';
 import { documentT } from '../../i18n';
@@ -547,6 +548,7 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({ meta
               placeholder={t('projectSettings.notesPlaceholder')}
             />
           </div>
+          <DataTablesSection tables={formData.dataTables ?? []} onChange={dataTables => setFormData(prev => ({ ...prev, dataTables }))} />
           <PageTemplatesSection form={formData} onApply={settings => setFormData(prev => ({ ...prev, ...settings }))} />
         </div>
     </PremiumModal>

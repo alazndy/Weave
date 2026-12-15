@@ -1080,5 +1080,23 @@
       "cylinder": "Veritabanı",
       "document": "Belge"
     }
+  },
+  "data": {
+    "title": "Veri tabloları",
+    "hint": "Excel (.xlsx) ya da CSV dosyası ekleyin. İlk satır sütun adları olur. Şekil ve parçaları bir satıra bağlayıp yazılarında {Sütun adı} kullanabilirsiniz.",
+    "add": "Dosya ekle",
+    "refresh": "Yenile",
+    "delete": "Sil",
+    "keyColumn": "Anahtar sütun",
+    "size": "{{rows}} satır, {{columns}} sütun",
+    "confirmDelete": "{{name}} tablosu silinsin mi? Bağlı öğeler boş kalır.",
+    "readFailed": "Dosya okunamadı. .xlsx ya da .csv olmalı ve ilk satırda sütun adları, altında en az bir satır veri bulunmalı.",
+    "section": "Veri",
+    "table": "Tablo",
+    "none": "Bağlı değil",
+    "row": "Satır",
+    "pickRow": "Satır seçin",
+    "label": "Etiket (boşsa parça adı)",
+    "tokenHint": "Yazıda {Sütun adı} bağlı satırın değeriyle değişir."
   }
 }

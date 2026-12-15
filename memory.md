@@ -94,3 +94,4 @@
 - [2026-12-15] claude_kaira: PDF editor makes ports from drawn objects (P); arrow keys set port direction. Port label field no longer takes focus on open.
 - [2026-12-15] claude_kaira: port view. ProductTemplate.portView + variant part `<id>#port` (utils/portView.ts) so sheet lookups by templateId need no change. Tailwind v4 `dark:` follows the OS, not the .dark class: use `.dark .drawing-dark` in index.css.
 - [2026-12-15] claude_kaira: general diagrams = shapes as built-in parts `shape:<kind>` (utils/shapes.ts, instance text/fill/stroke). Next, agreed with user: data binding (Excel/CSV only), then live collaboration on the same office network (no outside server).
+- [2026-12-15] claude_kaira: data tables (Excel/CSV) in ProjectMetadata.dataTables; ProductInstance.data {table,key}; utils/dataTable.ts reads xlsx itself (zip + DecompressionStream, no dependency). Next: live collaboration on the office LAN.

@@ -1,10 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, connectorLabel } from '../../types';
+import { DataTable, ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, connectorLabel } from '../../types';
 import { Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { baseId, isVectorPicture } from '../../utils/portView';
 import { SHAPES } from '../../utils/shapes';
+import { rowOf } from '../../utils/dataTable';
 
 // shadcn/ui components
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ interface RightSidebarProps {
   updateInstanceLabelConfig: (key: string, value: any) => void;
   handleRemovePortFromInstance: (templateId: string, portId: string) => void;
   onSetView?: (instanceId: string, view: 'main' | 'port') => void;
+  dataTables?: DataTable[];
 
   connections?: Connection[];
   zones?: Zone[];
@@ -49,6 +51,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   updateInstanceLabelConfig,
   handleRemovePortFromInstance,
   onSetView,
+  dataTables,
   connections = [],
   zones = [],
   textNodes = [],
@@ -397,6 +400,45 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                     </div>
                                 </div>
                             )}
+
+                            {dataTables && dataTables.length > 0 && handleUpdateItem && (() => {
+                                const table = dataTables.find(x => x.id === selectedInstance.data?.table);
+                                const row = rowOf(dataTables, selectedInstance);
+                                const keys = table ? [...new Set(table.rows.map(r => r[table.keyColumn]))] : [];
+                                const select = 'w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm';
+                                return (
+                                    <div data-testid="data-binding" className="space-y-3">
+                                        <Label className="uppercase text-xs font-bold text-muted-foreground block">{t('data.section')}</Label>
+                                        <select aria-label={t('data.table')} className={select} value={table?.id ?? ''}
+                                            onChange={e => handleUpdateItem('instance', selectedInstance.id, { data: e.target.value ? { table: e.target.value, key: '' } : undefined })}>
+                                            <option value="">{t('data.none')}</option>
+                                            {dataTables.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                                        </select>
+                                        {table && (
+                                            <select aria-label={t('data.row')} className={select} value={selectedInstance.data?.key ?? ''}
+                                                onChange={e => handleUpdateItem('instance', selectedInstance.id, {
+                                                    data: { table: table.id, key: e.target.value },
+                                                    // a bound shape with no text of its own shows the key
+                                                    ...(selectedTemplate.shape && !selectedInstance.text && e.target.value ? { text: `{${table.columns[table.keyColumn]}}` } : {}),
+                                                })}>
+                                                <option value="">{t('data.pickRow')}</option>
+                                                {keys.map(k => <option key={k} value={k}>{k}</option>)}
+                                            </select>
+                                        )}
+                                        {row && (
+                                            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                                                {Object.entries(row).map(([c, v]) => <React.Fragment key={c}><dt className="text-muted-foreground">{c}</dt><dd className="truncate">{v}</dd></React.Fragment>)}
+                                            </dl>
+                                        )}
+                                        {!selectedTemplate.shape && (
+                                            <textarea key={selectedInstance.id} aria-label={t('data.label')} placeholder={t('data.label')} defaultValue={selectedInstance.text ?? ''} rows={2}
+                                                onBlur={e => { if (e.target.value !== (selectedInstance.text ?? '')) handleUpdateItem('instance', selectedInstance.id, { text: e.target.value || undefined }); }}
+                                                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm" />
+                                        )}
+                                        <p className="text-[11px] text-muted-foreground">{t('data.tokenHint')}</p>
+                                    </div>
+                                );
+                            })()}
 
                             {/* PORTS */}
                             {!selectedTemplate.shape && <div>

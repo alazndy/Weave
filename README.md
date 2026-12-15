@@ -111,6 +111,12 @@ The library panel has a **Shapes** palette (rectangle, start/end, decision, elli
 document). Drag or click a shape, double-click it to type, set text, fill and line colour in the properties panel.
 Lines between shapes snap to four ports per shape and end in an arrow. Shapes are not numbered and not in the BOM.
 
+## Data tables
+
+Project settings > **Data tables** takes Excel (`.xlsx`, first sheet) and CSV files; the first row names the columns.
+Bind a shape or part to a row in its properties (**Data**), and `{Column name}` in its text shows that row's value.
+**Refresh** reads a changed file again; rows are matched by the key column. No outside service is used.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.
