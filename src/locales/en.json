@@ -1063,5 +1063,22 @@
     "place": "Click the picture to place it",
     "label": "View",
     "missing": "Ports not on this view: {{count}}"
+  },
+  "shapes": {
+    "title": "Shapes",
+    "section": "Shape",
+    "text": "Shape text",
+    "fill": "Fill",
+    "line": "Line",
+    "kind": {
+      "rect": "Rectangle",
+      "terminator": "Start / end",
+      "diamond": "Decision",
+      "ellipse": "Ellipse",
+      "parallelogram": "Data",
+      "hexagon": "Preparation",
+      "cylinder": "Database",
+      "document": "Document"
+    }
   }
 }

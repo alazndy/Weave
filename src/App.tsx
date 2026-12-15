@@ -48,6 +48,7 @@ import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
 import { missingFrom, usedParts } from './utils/projectParts';
 import { baseId, portVariant, refreshVariant } from './utils/portView';
+import { shapeKindOf, shapeTemplate } from './utils/shapes';
 import { areTemplates, readPages } from './utils/projectFile';
 import { saveProject, loadProject, type RecentProject } from './services/projectStore';
 import i18n, { appLanguage, documentT, type Language } from './i18n';
@@ -675,8 +676,11 @@ export default function App() {
 
   const addToCanvas = (templateId: string, position?: { x: number, y: number }) => {
     performCheckpoint();
-    const template = projectParts.find(t => t.id === templateId) ?? templates.find(t => t.id === templateId);
+    const kind = shapeKindOf(templateId);
+    const template = projectParts.find(t => t.id === templateId) ?? templates.find(t => t.id === templateId) ?? (kind ? shapeTemplate(kind) : undefined);
     if (template) {
+      // a shape is not in any library: the project gets it when it is first used
+      if (kind && !projectParts.some(t => t.id === templateId)) setProjectParts(prev => (prev.some(t => t.id === templateId) ? prev : [...prev, template]));
       const newInstance: ProductInstance = {
         id: crypto.randomUUID(),
         templateId,

@@ -105,6 +105,12 @@ A PDF that also draws the connector side of the device can give it a **port view
 **Make port view**. Each picture keeps its own port positions; on a sheet the part's properties offer
 **Normal / Port view**. Drawings from a PDF are drawn white on the dark theme.
 
+## General diagrams
+
+The library panel has a **Shapes** palette (rectangle, start/end, decision, ellipse, data, preparation, database,
+document). Drag or click a shape, double-click it to type, set text, fill and line colour in the properties panel.
+Lines between shapes snap to four ports per shape and end in an arrow. Shapes are not numbered and not in the BOM.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

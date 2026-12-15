@@ -19,7 +19,7 @@ export const buildBOM = (
 
     instances.forEach(inst => {
         const template = templates.find(t => t.id === inst.templateId);
-        if (!template || template.isBlock) return; // blocks are visual groups, not purchasable parts
+        if (!template || template.isBlock || template.shape) return; // blocks are visual groups, not purchasable parts
         const row = byTemplate.get(template.id) ?? {
             name: template.name,
             modelNumber: template.modelNumber || "",

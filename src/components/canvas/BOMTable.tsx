@@ -25,7 +25,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
         // 1. Count Canvas Instances
         instances.forEach((inst, idx) => {
             const template = templates.find(temp => temp.id === inst.templateId);
-            if (template) {
+            if (template && !template.shape) {
                 const key = template.modelNumber ? `${template.name}-${template.modelNumber}` : template.name;
                 const existing = map.get(key);
                 if (existing) {

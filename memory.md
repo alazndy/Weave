@@ -93,3 +93,4 @@
 - [2026-12-14] claude_kaira: feat/templates-sheetmetal-pdf (not released): page templates, sheet metal flat pattern + 1:1 DXF, PDF product import as deletable vector objects (SVG). public/standard_fonts holds pdf.js fonts.
 - [2026-12-15] claude_kaira: PDF editor makes ports from drawn objects (P); arrow keys set port direction. Port label field no longer takes focus on open.
 - [2026-12-15] claude_kaira: port view. ProductTemplate.portView + variant part `<id>#port` (utils/portView.ts) so sheet lookups by templateId need no change. Tailwind v4 `dark:` follows the OS, not the .dark class: use `.dark .drawing-dark` in index.css.
+- [2026-12-15] claude_kaira: general diagrams = shapes as built-in parts `shape:<kind>` (utils/shapes.ts, instance text/fill/stroke). Next, agreed with user: data binding (Excel/CSV only), then live collaboration on the same office network (no outside server).

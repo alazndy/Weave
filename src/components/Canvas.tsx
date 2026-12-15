@@ -477,6 +477,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                   toInstanceId: instId,
                   toPortId: portId,
                   label: '',
+                  ...diagramArrow(connectingStart.instanceId, instId),
                   color: toolSettings.route.color,
                   shape: 'orthogonal',
                   lineStyle: toolSettings.route.lineStyle,
@@ -510,6 +511,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                   toInstanceId: instId,
                   toPortId: portId,
                   label: '',
+                  ...diagramArrow(connectingStart.instanceId, instId),
                   color: '#6366f1' // Default for cursor tool connection
               };
               const branch = junctionBranch(newConn);
@@ -519,6 +521,12 @@ export const Canvas: React.FC<CanvasProps> = ({
               setConnectingStart({ instanceId: instId, portId });
           }
       }
+  };
+
+  /** A line from or to a diagram shape ends in an arrow. */
+  const diagramArrow = (a: string, b: string) => {
+      const shaped = (id: string) => !!templates.find(t => t.id === instances.find(i => i.id === id)?.templateId)?.shape;
+      return shaped(a) || shaped(b) ? { arrowHead: 'end' as const } : {};
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -559,6 +567,7 @@ export const Canvas: React.FC<CanvasProps> = ({
   // ProductNode is memoized, so everything it calls from DOM events must go through stable wrappers.
   const { t } = useTranslation();
   const nodeHandlers = useStableHandlers({
+      onEditText: (id: string, text: string) => { onUndoCheckpoint(); onInstancesChange(instances.map(i => i.id === id ? { ...i, text: text || undefined } : i)); },
       onRenumber: (id: string, value: string) => { onUndoCheckpoint(); onInstancesChange(instances.map(i => i.id === id ? { ...i, number: value || undefined } : i)); },
       handleInstanceMouseDown,
       handleInstanceContextMenu,
@@ -699,6 +708,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                     itemIndex={instanceNumber(inst, idx)}
                     isDuplicateNumber={dupNumbers.has(instanceNumber(inst, idx).toLowerCase())}
                     onRenumber={nodeHandlers.onRenumber}
+                    onEditText={nodeHandlers.onEditText}
                     isSelected={selectedIds.has(inst.id)}
                     isDragged={draggedInstance === inst.id}
                     isScaleToolActive={activeTool === 'scale'}

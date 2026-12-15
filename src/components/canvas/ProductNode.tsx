@@ -1,4 +1,5 @@
 
+import { SHAPES, type ShapeKind } from '../../utils/shapes';
 import { DARK_DRAWING, isVectorPicture, mainPorts } from '../../utils/portView';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ interface ProductNodeProps {
   itemIndex: number | string;
   isDuplicateNumber?: boolean;
   onRenumber?: (id: string, value: string) => void;
+  onEditText?: (id: string, text: string) => void;
   isSelected: boolean;
   isDragged: boolean;
   isScaleToolActive: boolean;
@@ -42,13 +44,15 @@ const getDirectionIcon = (dir?: string) => {
 };
 
 const ProductNodeComponent: React.FC<ProductNodeProps> = ({
-  inst, template, itemIndex, isDuplicateNumber, onRenumber, isSelected, isDragged, isScaleToolActive, theme, connectingStart, startPort,
+  inst, template, itemIndex, isDuplicateNumber, onRenumber, onEditText, isSelected, isDragged, isScaleToolActive, theme, connectingStart, startPort,
   handleInstanceMouseDown, handleInstanceContextMenu, toggleMirrorInstance,
   setRotatingInstance, removeInstance, handleResizeMouseDown,
   handlePortClick, handlePortDoubleClick, onUndoCheckpoint
 }) => {
     const [editingNumber, setEditingNumber] = React.useState(false);
     const [numberDraft, setNumberDraft] = React.useState('');
+    const [editingText, setEditingText] = React.useState(false);
+    const shape = template.shape ? SHAPES[template.shape as ShapeKind] : null;
     const { t } = useTranslation();
     const commitNumber = () => {
         if (!editingNumber) return;
@@ -82,12 +86,15 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
               style={{ 
                   transform: `rotate(${r}deg)`,
                   transition: 'transform 0.1s ease-out',
-                  opacity: inst.locked ? 0.8 : 1
+                  opacity: inst.locked ? 0.8 : 1,
+                  // a diagram shape is only its outline
+                  ...(shape && { background: 'transparent', boxShadow: isSelected ? undefined : 'none', borderColor: isSelected ? undefined : 'transparent' }),
               }}
+              onDoubleClick={shape && !inst.locked ? (e) => { e.stopPropagation(); setEditingText(true); } : undefined}
               onMouseDown={(e) => handleInstanceMouseDown(e, inst.id)}
               onContextMenu={(e) => handleInstanceContextMenu(e, inst.id)}
           >
-                <div
+                {!shape && <div
                     data-testid="number-badge"
                     title={isDuplicateNumber ? t('node.duplicateNumber') : t('node.renumberHint')}
                     className={`absolute -top-3 -left-3 min-w-9 h-9 px-1.5 text-black font-extrabold rounded-full border flex items-center justify-center z-50 shadow-md pointer-events-auto cursor-text ${isDuplicateNumber ? 'bg-red-400 border-red-800 ring-2 ring-red-600' : 'bg-yellow-400 border-black'} ${String(itemIndex).length > 3 ? 'text-[11px]' : String(itemIndex).length > 2 ? 'text-sm' : 'text-base'}`}
@@ -109,7 +116,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                             className="w-12 bg-transparent text-center outline-none font-extrabold text-black placeholder:text-black/40"
                         />
                     ) : itemIndex}
-                </div>
+                </div>}
                 
                 {inst.locked && (
                      <div className="absolute -top-3 left-8 w-7 h-7 bg-zinc-800 text-zinc-400 rounded-full border border-zinc-600 flex items-center justify-center z-50 shadow-md pointer-events-none" style={{ transform: `rotate(${-r}deg)` }}>
@@ -145,7 +152,24 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                     </div>
                 )}
 
-                <img 
+ {shape ? (
+                  <>
+                    <svg className="absolute inset-0 h-full w-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ transform: `scaleX(${inst.mirrored ? -1 : 1})` }}>
+                      <path d={shape.d} fillRule="evenodd" vectorEffect="non-scaling-stroke" strokeWidth={2} strokeLinejoin="round"
+                        fill={inst.fill ?? (isLight ? '#ffffff' : '#27272a')} stroke={inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7')} />
+                    </svg>
+                    {editingText ? (
+                      <textarea autoFocus aria-label={t('shapes.text')} defaultValue={inst.text ?? ''}
+                        onBlur={e => { setEditingText(false); if (e.target.value !== (inst.text ?? '')) onEditText?.(inst.id, e.target.value); }}
+                        onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') setEditingText(false); }}
+                        onMouseDown={e => e.stopPropagation()}
+                        className="absolute inset-2 resize-none bg-transparent text-center text-sm outline-none" style={{ color: inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7') }} />
+                    ) : (
+                      <div data-testid="shape-text" className="absolute inset-2 flex items-center justify-center overflow-hidden whitespace-pre-wrap break-words text-center text-sm pointer-events-none"
+                        style={{ color: inst.stroke ?? (isLight ? '#18181b' : '#e4e4e7') }}>{inst.text}</div>
+                    )}
+                  </>
+                ) : <img 
                     src={template.imageUrl} 
                     alt={template.name} 
                     className="w-full h-full object-contain pointer-events-none p-1" 
@@ -153,7 +177,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                         transform: `scaleX(${inst.mirrored ? -1 : 1})`,
                         filter: theme === 'dark' && isVectorPicture(template.imageUrl) ? DARK_DRAWING : undefined,
                     }}
-                />
+                />}
                 
                 {!inst.locked && (isScaleToolActive || isSelected) && (
                     <div 
@@ -239,7 +263,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                 })}
           </div>
           
-          {labelVisible && (
+          {labelVisible && !shape && (
               <div 
                 className={`absolute font-bold text-center py-1.5 px-4 rounded backdrop-blur-sm pointer-events-none whitespace-nowrap shadow-sm z-40`}
                 style={{

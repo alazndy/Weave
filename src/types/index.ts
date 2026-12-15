@@ -140,6 +140,8 @@ export interface ProductTemplate {
   portView?: PortView;
   /** Set on the copy of a part that shows its port view: the id of the part it comes from. */
   variantOf?: string;
+  /** A drawn shape of a general diagram (see utils/shapes.ts); it is no purchasable part. */
+  shape?: string;
 }
 
 export interface PortView {
@@ -178,6 +180,10 @@ export interface ProductInstance {
   locked?: boolean;
   hidden?: boolean;
   groupId?: string;
+  /** Text inside a diagram shape, and its colours. */
+  text?: string;
+  fill?: string;
+  stroke?: string;
 }
 
 export type ConnectionShape = 'curved' | 'straight' | 'orthogonal';

@@ -1063,5 +1063,22 @@
     "place": "Resme tıklayarak yerleştirin",
     "label": "Görünüm",
     "missing": "Bu görünümde olmayan port: {{count}}"
+  },
+  "shapes": {
+    "title": "Şekiller",
+    "section": "Şekil",
+    "text": "Şekil metni",
+    "fill": "Dolgu",
+    "line": "Çizgi",
+    "kind": {
+      "rect": "Dikdörtgen",
+      "terminator": "Başlangıç / bitiş",
+      "diamond": "Karar",
+      "ellipse": "Elips",
+      "parallelogram": "Veri",
+      "hexagon": "Hazırlık",
+      "cylinder": "Veritabanı",
+      "document": "Belge"
+    }
   }
 }

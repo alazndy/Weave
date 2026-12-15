@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { isVectorPicture } from '../../utils/portView';
+import { SHAPE_KINDS, SHAPES, SHAPE_PREFIX } from '../../utils/shapes';
 import { useTranslation } from 'react-i18next';
 import {
   ProductTemplate,
@@ -7,7 +8,7 @@ import {
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Cpu, MoreVertical, PackagePlus, LayoutList
+  BookPlus, ChevronDown, Box, Shapes, Cpu, MoreVertical, PackagePlus, LayoutList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -282,9 +283,30 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 {/* Library Content */}
                 <ScrollArea className="flex-1 px-4">
                      <div className="py-4 space-y-4">
-                        <Accordion type="multiple" defaultValue={["components", "blocks"]} className="w-full">
+                        <Accordion type="multiple" defaultValue={["shapes", "components", "blocks"]} className="w-full">
                             
-                            <AccordionItem value="components" className="border-b-0">
+                            <AccordionItem value="shapes" className="border-b-0">
+                                <AccordionTrigger className="py-2 hover:no-underline">
+                                    <span className="flex items-center gap-2 text-sm font-semibold">
+                                        <Shapes className="h-4 w-4 text-muted-foreground" />
+                                        {t('shapes.title')}
+                                    </span>
+                                </AccordionTrigger>
+                                <AccordionContent className="pt-2">
+                                    <div className="grid grid-cols-4 gap-2" data-testid="shape-palette">
+                                        {SHAPE_KINDS.map(kind => (
+                                            <button key={kind} type="button" draggable title={t(`shapes.kind.${kind}`)} aria-label={t(`shapes.kind.${kind}`)}
+                                                onDragStart={e => { e.dataTransfer.setData("application/weave-template", SHAPE_PREFIX + kind); e.dataTransfer.effectAllowed = "copy"; }}
+                                                onClick={() => addToCanvas(SHAPE_PREFIX + kind)}
+                                                className="flex aspect-square items-center justify-center rounded-lg border border-border bg-muted/20 p-1.5 hover:border-primary/50 hover:bg-muted/40">
+                                                <svg viewBox="0 0 100 100" className="h-full w-full text-foreground"><path d={SHAPES[kind].d} fill="none" stroke="currentColor" strokeWidth={5} strokeLinejoin="round" /></svg>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+
+                            <AccordionItem value="components" className="border-b-0 mt-4">
                                 <AccordionTrigger className="py-2 hover:no-underline">
                                     <span className="flex items-center gap-2 text-sm font-semibold">
                                         <Cpu className="h-4 w-4 text-muted-foreground" />

@@ -4,6 +4,7 @@ import { ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, 
 import { Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { baseId, isVectorPicture } from '../../utils/portView';
+import { SHAPES } from '../../utils/shapes';
 
 // shadcn/ui components
 import { Button } from "@/components/ui/button";
@@ -240,11 +241,11 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                             <Card className="border-border">
                                 <CardHeader className="p-4 pb-2">
                                     <div className="flex justify-between items-start">
-                                        <CardTitle className="text-base font-bold">{selectedTemplate.name}</CardTitle>
+                                        <CardTitle className="text-base font-bold">{selectedTemplate.shape ? t(`shapes.kind.${selectedTemplate.shape}`) : selectedTemplate.name}</CardTitle>
                                     </div>
-                                    <div className="flex gap-2 mt-1">
+                                    {!selectedTemplate.shape && <div className="flex gap-2 mt-1">
                                          <Badge variant="outline" className="text-[10px] font-mono">{selectedTemplate.modelNumber || t('right.noModel')}</Badge>
-                                    </div>
+                                    </div>}
                                 </CardHeader>
                                 <CardContent className="p-4 pt-0">
                                      <div className="grid grid-cols-2 gap-2 mt-4">
@@ -258,6 +259,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                 </CardContent>
                             </Card>
 
+                            {!selectedTemplate.shape && <>
                             <Separator />
 
                             {/* COMPONENT NUMBER */}
@@ -354,6 +356,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                     </div>
                                 )}
                             </div>
+                            </>}
 
                             <Separator />
 
@@ -377,8 +380,26 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                 );
                             })()}
 
+                            {selectedTemplate.shape && selectedTemplate.shape in SHAPES && handleUpdateItem && (
+                                <div data-testid="shape-form" className="space-y-3">
+                                    <Label className="uppercase text-xs font-bold text-muted-foreground block">{t('shapes.section')}</Label>
+                                    <textarea key={selectedInstance.id} aria-label={t('shapes.text')} placeholder={t('shapes.text')} defaultValue={selectedInstance.text ?? ''} rows={3}
+                                        onBlur={e => { if (e.target.value !== (selectedInstance.text ?? '')) handleUpdateItem('instance', selectedInstance.id, { text: e.target.value || undefined }); }}
+                                        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm" />
+                                    <div className="flex items-center gap-4 text-xs">
+                                        {(['fill', 'stroke'] as const).map(key => (
+                                            <label key={key} className="flex items-center gap-2">
+                                                <input type="color" aria-label={t(key === 'fill' ? 'shapes.fill' : 'shapes.line')} value={selectedInstance[key] ?? (key === 'fill' ? '#ffffff' : '#18181b')}
+                                                    onChange={e => handleUpdateItem('instance', selectedInstance.id, { [key]: e.target.value })} className="h-8 w-8 cursor-pointer rounded border-none bg-transparent" />
+                                                {t(key === 'fill' ? 'shapes.fill' : 'shapes.line')}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
                             {/* PORTS */}
-                            <div>
+                            {!selectedTemplate.shape && <div>
                                 <Label className="uppercase text-xs font-bold text-muted-foreground mb-3 block">{t('right.ports')}</Label>
                                 <div className="border rounded-lg overflow-hidden">
                                      <div className="p-4 bg-muted/30 border-b flex justify-center">
@@ -414,7 +435,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                                         ))}
                                      </div>
                                 </div>
-                            </div>
+                            </div>}
 
                         </div>
                     ) : (
