@@ -479,7 +479,9 @@
     "group": "Group",
     "ungroup": "Ungroup",
     "saveBlock": "Save Block",
-    "delete": "Delete"
+    "delete": "Delete",
+    "showPortView": "Show port view",
+    "showMainView": "Show normal view"
   },
   "nav": {
     "panLeft": "Pan left",

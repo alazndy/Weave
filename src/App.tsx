@@ -1318,6 +1318,7 @@ export default function App() {
                         instances={instances}
                         connections={connections}
                         templates={projectParts}
+                        onSetView={handleSetView}
                         projectMetadata={drawing ? { ...projectMetadata, scale: scaleLabel(drawing.scale), technicalNotes: drawing.notes ?? '', drawingName: projectMetadata.drawingName || models.find(m => m.id === drawing.modelId)?.name || '' } : projectMetadata}
                         zones={zones}
                         textNodes={textNodes}

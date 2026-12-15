@@ -29,3 +29,16 @@ test('cihaz port görünümüyle gösterilir ve normale döner', async ({ page }
   await expect(page.locator('[data-port-id]')).toHaveCount(2);
   errors.expectNone();
 });
+
+test('sağ tık menüsünden port görünümüne geçilir ve normale dönülür', async ({ page }) => {
+  await seed(page, [camera]);
+  await openApp(page);
+  await dropTemplate(page, camera.id, 500, 300);
+  await nodes(page).first().click({ button: 'right' });
+  await page.getByTestId('context-switch-view').click();
+  await expect(nodes(page).first().locator('img')).toHaveAttribute('src', /red/);
+  await nodes(page).first().click({ button: 'right' });
+  await expect(page.getByTestId('context-switch-view')).toContainText('Normal görünümü göster');
+  await page.getByTestId('context-switch-view').click();
+  await expect(nodes(page).first().locator('img')).toHaveAttribute('src', /green/);
+});

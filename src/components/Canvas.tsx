@@ -7,6 +7,7 @@ import { EditConnectionModal } from './modals/EditConnectionModal';
 import { EditZoneModal } from './modals/EditZoneModal';
 import { EditTextModal } from './modals/EditTextModal';
 import { ContextMenu } from './canvas/ContextMenu';
+import { baseId } from '../utils/portView';
 import { ISOFrame } from './canvas/ISOFrame';
 import { TitleBlock } from './canvas/TitleBlock';
 import { docLanguageOf } from '../utils/documentDefaults';
@@ -50,6 +51,8 @@ interface CanvasProps {
   instances: ProductInstance[];
   connections: Connection[];
   templates: ProductTemplate[];
+  /** Shows a part as its normal or its port picture. */
+  onSetView?: (instanceId: string, view: 'main' | 'port') => void;
   projectMetadata?: ProjectMetadata;
   zones?: Zone[];
   textNodes?: TextNode[];
@@ -100,7 +103,7 @@ const PAPER_DIMENSIONS: Record<PaperSize, { w: number, h: number }> = {
 };
 
 export const Canvas: React.FC<CanvasProps> = ({
-  instances, connections, templates, projectMetadata, zones = [], textNodes = [], comments = [],
+  instances, connections, templates, onSetView, projectMetadata, zones = [], textNodes = [], comments = [],
   selectedInstanceId, selectedIds = new Set(), onSelectIds, theme = 'dark',
   editingPortInfo, onSetEditingPortInfo,
   onInstancesChange, onConnectionsChange, onZonesChange, onTextNodesChange, onCommentsChange,
@@ -1065,6 +1068,15 @@ export const Canvas: React.FC<CanvasProps> = ({
                   const inst = instances.find(i => i.id === contextMenu.instanceId);
                   if (inst && onEditTemplate) onEditTemplate(inst.templateId);
               }}
+              switchView={(() => {
+                  const inst = instances.find(i => i.id === contextMenu.instanceId);
+                  const base = inst && templates.find(t => t.id === baseId(inst.templateId));
+                  return base?.portView && inst ? (inst.templateId === base.id ? 'port' : 'main') : undefined;
+              })()}
+              onSwitchView={onSetView && (() => {
+                  const inst = instances.find(i => i.id === contextMenu.instanceId);
+                  if (inst) onSetView(inst.id, inst.templateId === baseId(inst.templateId) ? 'port' : 'main');
+              })}
               onCopy={() => { onSelectInstance?.(contextMenu.instanceId); onCopyInstance?.(contextMenu.instanceId); }}
               onMirror={() => { onUndoCheckpoint(); onInstancesChange(instances.map(i => i.id === contextMenu.instanceId ? { ...i, mirrored: !i.mirrored } : i)); }}
               onRotate={() => { onUndoCheckpoint(); onInstancesChange(instances.map(i => i.id === contextMenu.instanceId ? { ...i, rotation: (i.rotation || 0) + 90 } : i)); }}

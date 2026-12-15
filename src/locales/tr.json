@@ -479,7 +479,9 @@
     "group": "Grupla",
     "ungroup": "Grubu Boz",
     "saveBlock": "Bloğu Kaydet",
-    "delete": "Sil"
+    "delete": "Sil",
+    "showPortView": "Port görünümünü göster",
+    "showMainView": "Normal görünümü göster"
   },
   "nav": {
     "panLeft": "Sola kaydır",

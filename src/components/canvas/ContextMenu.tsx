@@ -1,11 +1,11 @@
 
 
-import { Edit2, Copy, RotateCw, FlipHorizontal, Trash2, Group, Ungroup, PackagePlus } from 'lucide-react';
+import { Layers, Edit2, Copy, RotateCw, FlipHorizontal, Trash2, Group, Ungroup, PackagePlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export const ContextMenu = ({ 
     x, y, instanceId, onClose, onEdit, onCopy, onMirror, onRotate, onDelete,
-    onGroup, onUngroup, onSaveBlock, isGrouped, isMultiSelect
+    onGroup, onUngroup, onSaveBlock, isGrouped, isMultiSelect, switchView, onSwitchView
 }: { 
     x: number, y: number, instanceId: string, 
     onClose: () => void, 
@@ -18,7 +18,10 @@ export const ContextMenu = ({
     onUngroup?: () => void,
     onSaveBlock?: () => void,
     isGrouped?: boolean,
-    isMultiSelect?: boolean
+    isMultiSelect?: boolean,
+    /** The picture the part can be switched to; absent when it has no port view. */
+    switchView?: 'main' | 'port',
+    onSwitchView?: () => void
 }) => {
     const { t } = useTranslation();
     return (
@@ -31,6 +34,11 @@ export const ContextMenu = ({
                 <button onClick={() => { onEdit(); onClose(); }} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
                     <Edit2 size={14}/> {t('contextMenu.editProduct')}
                 </button>
+                {switchView && onSwitchView && (
+                    <button onClick={() => { onSwitchView(); onClose(); }} data-testid="context-switch-view" className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
+                        <Layers size={14}/> {t(switchView === 'port' ? 'contextMenu.showPortView' : 'contextMenu.showMainView')}
+                    </button>
+                )}
                 <button onClick={() => { onCopy(); onClose(); }} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
                     <Copy size={14}/> {t('contextMenu.copy')}
                 </button>
