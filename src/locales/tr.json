@@ -1131,5 +1131,20 @@
       "address": "Adres geçersiz. Yalnızca ofis ağı adresleri kabul edilir (ör. 192.168.1.20:4577).",
       "busy": "Zaten bir oturum açık."
     }
+  },
+  "partInfo": {
+    "edit": "Kategori ve etiketler",
+    "name": "Ad",
+    "category": "Kategori",
+    "categoryPlaceholder": "Ör. Sürücü, Sensör",
+    "manufacturer": "Üretici",
+    "manufacturerPlaceholder": "Ör. Siemens",
+    "tags": "Etiketler",
+    "tagsHint": "Virgülle ayırın.",
+    "search": "Ara: ad, model, üretici, etiket",
+    "groupBy": "Grupla",
+    "noGroup": "Gruplama yok",
+    "none": "Belirtilmemiş",
+    "tagsPlaceholder": "Ör. 24V, DIN"
   }
 }

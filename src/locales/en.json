@@ -1131,5 +1131,20 @@
       "address": "Invalid address. Only office network addresses are accepted (e.g. 192.168.1.20:4577).",
       "busy": "A session is already open."
     }
+  },
+  "partInfo": {
+    "edit": "Category and tags",
+    "name": "Name",
+    "category": "Category",
+    "categoryPlaceholder": "E.g. Drive, Sensor",
+    "manufacturer": "Manufacturer",
+    "manufacturerPlaceholder": "E.g. Siemens",
+    "tags": "Tags",
+    "tagsHint": "Separate with commas.",
+    "search": "Search: name, model, manufacturer, tag",
+    "groupBy": "Group by",
+    "noGroup": "No grouping",
+    "none": "Not set",
+    "tagsPlaceholder": "E.g. 24V, DIN"
   }
 }

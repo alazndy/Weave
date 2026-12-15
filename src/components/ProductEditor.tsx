@@ -1,4 +1,5 @@
 import React, { useState, useRef, MouseEvent, useEffect, useLayoutEffect } from 'react';
+import type { PartInfo } from '../utils/libraryInfo';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { PortDetailDialog } from './modals/PortDetailDialog';
@@ -40,6 +41,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
   const [vectorDoc, setVectorDoc] = useState<VectorDoc | null>(null);
   const [name, setName] = useState('');
   const [modelNumber, setModelNumber] = useState('');
+  const [info, setInfo] = useState<PartInfo>({});
   const [description, setDescription] = useState('');
   
   const [visualWidth, setVisualWidth] = useState(200); 
@@ -97,6 +99,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
     if (initialTemplate) {
         setName(initialTemplate.name);
         setModelNumber(initialTemplate.modelNumber || '');
+        setInfo({ category: initialTemplate.category, manufacturer: initialTemplate.manufacturer, tags: initialTemplate.tags });
         setDescription(initialTemplate.description || '');
         setProcessedImage(initialTemplate.imageUrl);
         setPorts(initialTemplate.ports);
@@ -821,6 +824,9 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
       name,
       modelNumber,
       description,
+      category: info.category?.trim() || undefined,
+      manufacturer: info.manufacturer?.trim() || undefined,
+      tags: info.tags?.length ? info.tags : undefined,
       imageUrl: processedImage,
       width,
       height,
@@ -893,6 +899,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
               name={name} setName={setName}
               description={description} setDescription={setDescription}
               modelNumber={modelNumber} setModelNumber={setModelNumber}
+              info={info} setInfo={setInfo}
               handleAutoGenerateModel={handleAutoGenerateModel}
               visualWidth={visualWidth} handleVisualWidthChange={handleVisualWidthChange}
               physicalWidth={physicalWidth} handlePhysicalWidthChange={handlePhysicalWidthChange}

@@ -117,6 +117,10 @@ Project settings > **Data tables** takes Excel (`.xlsx`, first sheet) and CSV fi
 Bind a shape or part to a row in its properties (**Data**), and `{Column name}` in its text shows that row's value.
 **Refresh** reads a changed file again; rows are matched by the key column. No outside service is used.
 
+## Library: category, manufacturer, tags
+
+Every library part can have a category, a manufacturer and tags. Set them in the part editor, or quickly from the part's menu in the library ("Kategori ve etiketler"), where the name can be changed too. The library panel has a search box (name, model, description, category, manufacturer, tags), tag buttons that narrow the list, and a "group by" choice (category or manufacturer). Code: `src/utils/libraryInfo.ts`, `src/components/editor/PartInfoFields.tsx`.
+
 ## Live collaboration (desktop app)
 
 Several people on the same office network can work on one project at once. Top bar → people icon. One computer starts a session and shows an address and a 6-digit code; the others join with them and get the project as a new project of their own. Changes travel as small edits (last write wins per field), so two people changing different things never overwrite each other. The host's computer is the server: no outside service, nothing leaves the network. Limits: the traffic is not encrypted (use a trusted network), only local network addresses are accepted, undo is off during a session, and the session ends when the host leaves. Code: `src/collab/` (merge logic, hook), `electron/collab.ts` (server and client).

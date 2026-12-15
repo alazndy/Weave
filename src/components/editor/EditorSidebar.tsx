@@ -2,6 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Wand2, Ruler, Undo2, Redo2, RotateCcw, RotateCw, Eraser, Scan, Scissors, Check, Loader2, FileUp, MousePointer2 } from 'lucide-react';
 import { ExternalPart } from '../../types';
+import { PartInfoFields } from './PartInfoFields';
+import type { PartInfo } from '../../utils/libraryInfo';
 
 interface EditorSidebarProps {
     mode: 'upload' | 'preprocess' | 'ports';
@@ -9,6 +11,8 @@ interface EditorSidebarProps {
     setName: (s: string) => void;
     description: string;
     setDescription: (s: string) => void;
+    info: PartInfo;
+    setInfo: (i: PartInfo) => void;
     modelNumber: string;
     setModelNumber: (s: string) => void;
     handleAutoGenerateModel: () => void;
@@ -258,6 +262,8 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = (props) => {
                     </button>
                 </div>
             )}
+
+            <PartInfoFields info={props.info} onChange={props.setInfo} />
         </div>
     );
 };

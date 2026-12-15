@@ -130,6 +130,10 @@ export interface ProductTemplate {
   name: string;
   modelNumber?: string;
   description?: string;
+  /** How the library is sorted: what kind of part, who makes it, free labels. */
+  category?: string;
+  manufacturer?: string;
+  tags?: string[];
   imageUrl: string;
   width: number; // visual width in px
   height: number; // visual height in px

@@ -1,5 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { isVectorPicture } from '../../utils/portView';
+import { group, matches, valuesOf, type GroupBy, type PartInfo } from '../../utils/libraryInfo';
+import { PartInfoFields } from '../editor/PartInfoFields';
+import { PremiumModal } from '../ui/PremiumModal';
 import { SHAPE_KINDS, SHAPES, SHAPE_PREFIX } from '../../utils/shapes';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +11,7 @@ import {
 } from "../../types";
 import {
   Cable, Save, FolderOpen, Download, FileUp, Plus, Trash2, Edit2,
-  BookPlus, ChevronDown, Box, Shapes, Cpu, MoreVertical, PackagePlus, LayoutList
+  BookPlus, ChevronDown, Search, Tag, Box, Shapes, Cpu, MoreVertical, PackagePlus, LayoutList
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +57,8 @@ interface LeftSidebarProps {
   onNumberBySpace?: () => void;
   onResetNumbers?: () => void;
   onSingleExport?: (template: ProductTemplate) => void;
+  /** Changes the name and the category, manufacturer and tags of a library part. */
+  onUpdateTemplate?: (id: string, patch: { name: string } & PartInfo) => void;
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
@@ -79,7 +84,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onDeleteLibrary,
   onRenameLibrary,
   onExportBOM, onNumberBySpace, onResetNumbers,
-  onSingleExport,
+  onSingleExport, onUpdateTemplate,
 }) => {
   const { t } = useTranslation();
   const isOpen = panel !== null;
@@ -108,12 +113,22 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   };
 
   // Explicitly filter templates with memoization to ensure freshness
+  const [query, setQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [groupBy, setGroupBy] = useState<GroupBy>('none');
+  const [infoOf, setInfoOf] = useState<ProductTemplate | null>(null);
+  const [draft, setDraft] = useState<{ name: string } & PartInfo>({ name: '' });
+  const known = useMemo(() => ({ categories: valuesOf(templates, 'category'), manufacturers: valuesOf(templates, 'manufacturer') }), [templates]);
+  const allTags = useMemo(() => valuesOf(templates, 'tags'), [templates]);
+
   const { components, blocks } = useMemo(() => {
+    const shown = templates.filter(item => matches(item, query, tagFilter));
     return {
-      components: templates.filter((item) => !item.isBlock),
-      blocks: templates.filter((item) => !!item.isBlock),
+      components: shown.filter((item) => !item.isBlock),
+      blocks: shown.filter((item) => !!item.isBlock),
     };
-  }, [templates]);
+  }, [templates, query, tagFilter]);
+  const componentGroups = useMemo(() => group(components, groupBy), [components, groupBy]);
 
   const renderTemplateCard = (template: ProductTemplate) => (
     <div
@@ -138,6 +153,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setEditingTemplate(template); setIsEditorOpen(true); }}>
                     <Edit2 className="h-3.5 w-3.5 mr-2" /> {t('sidebar.edit')}
                 </DropdownMenuItem>
+                {onUpdateTemplate && (
+                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setInfoOf(template); setDraft({ name: template.name, category: template.category, manufacturer: template.manufacturer, tags: template.tags }); }}>
+                      <Tag className="h-3.5 w-3.5 mr-2" /> {t('partInfo.edit')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onSingleExport?.(template); }}>
                     <Download className="h-3.5 w-3.5 mr-2" /> {t('left.exportOne')}
                 </DropdownMenuItem>
@@ -169,6 +189,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       <p className="text-xs text-center truncate font-semibold text-foreground/80 group-hover:text-foreground transition-colors px-1">
         {template.name}
       </p>
+      {(template.manufacturer || template.category) && (
+        <p className="text-[10px] text-center truncate text-muted-foreground px-1">{[template.manufacturer, template.category].filter(Boolean).join(' · ')}</p>
+      )}
 
       {template.isBlock ? (
         <div className="absolute top-2 left-2">
@@ -280,6 +303,32 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     )}
                 </div>
 
+                {/* Find and sort the parts */}
+                <div className="space-y-2 border-b border-border px-4 py-3" data-testid="library-filter">
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                        <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('partInfo.search')} aria-label={t('partInfo.search')} className="h-8 pl-7 text-xs" />
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground" role="group" aria-label={t('partInfo.groupBy')}>
+                        <span className="mr-1">{t('partInfo.groupBy')}</span>
+                        {(['none', 'category', 'manufacturer'] as const).map(g => (
+                            <button key={g} type="button" aria-pressed={groupBy === g} onClick={() => setGroupBy(g)}
+                                className="rounded-md border border-border px-2 py-0.5 hover:bg-accent aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-foreground">
+                                {t(g === 'none' ? 'partInfo.noGroup' : `partInfo.${g}`)}
+                            </button>
+                        ))}
+                    </div>
+                    {allTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1" data-testid="tag-filter">
+                            {allTags.map(tag => {
+                                const on = tagFilter.includes(tag);
+                                return <button key={tag} type="button" aria-pressed={on} onClick={() => setTagFilter(on ? tagFilter.filter(x => x !== tag) : [...tagFilter, tag])}
+                                    className={cn('rounded-full border px-2 py-0.5 text-[10px]', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground hover:bg-accent')}>{tag}</button>;
+                            })}
+                        </div>
+                    )}
+                </div>
+
                 {/* Library Content */}
                 <ScrollArea className="flex-1 px-4">
                      <div className="py-4 space-y-4">
@@ -317,15 +366,16 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                                     </span>
                                 </AccordionTrigger>
                                 <AccordionContent className="pt-2">
-                                     <div className="grid grid-cols-2 gap-2">
-                                        {components.length === 0 ? (
-                                            <div className="col-span-2 py-6 text-center text-xs text-muted-foreground bg-muted/20 rounded-xl border border-dashed">
-                                                {t('left.noComponents')}
-                                            </div>
-                                        ) : (
-                                            components.map(renderTemplateCard)
-                                        )}
-                                     </div>
+                                     {components.length === 0 ? (
+                                        <div className="py-6 text-center text-xs text-muted-foreground bg-muted/20 rounded-xl border border-dashed">
+                                            {t('left.noComponents')}
+                                        </div>
+                                     ) : componentGroups.map(g => (
+                                        <div key={g.name} className="mb-3" data-testid="part-group">
+                                            {groupBy !== 'none' && <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{g.name || t('partInfo.none')} <span className="font-normal">({g.parts.length})</span></p>}
+                                            <div className="grid grid-cols-2 gap-2">{g.parts.map(renderTemplateCard)}</div>
+                                        </div>
+                                     ))}
                                 </AccordionContent>
                             </AccordionItem>
 
@@ -452,6 +502,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         </div>
 
     </div>
+    {infoOf && (
+      <PremiumModal isOpen title={t('partInfo.edit')} onClose={() => setInfoOf(null)} width="max-w-md"
+        footer={<button type="button" className="rounded-lg bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/20" disabled={!draft.name.trim()}
+          onClick={() => { onUpdateTemplate?.(infoOf.id, { ...draft, name: draft.name.trim() }); setInfoOf(null); }}>{t('left.save')}</button>}>
+        <div className="flex flex-col gap-4">
+          <div>
+            <label htmlFor="part-info-name" className="mb-2 block text-xs font-bold uppercase tracking-widest text-zinc-400">{t('partInfo.name')}</label>
+            <input id="part-info-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })}
+              className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-white outline-none focus:border-paprika/50" />
+          </div>
+          <PartInfoFields info={draft} known={known} onChange={i => setDraft({ ...draft, ...i })} />
+        </div>
+      </PremiumModal>
+    )}
     </>
   );
 };

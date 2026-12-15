@@ -7,6 +7,9 @@ export interface SeedTemplate {
   width: number;
   height: number;
   modelNumber?: string;
+  category?: string;
+  manufacturer?: string;
+  tags?: string[];
   ports: Record<string, unknown>[];
   portView?: { imageUrl: string; width: number; height: number; positions: Record<string, { x: number; y: number }> };
 }

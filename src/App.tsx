@@ -657,6 +657,14 @@ export default function App() {
       setProjectMetadata(prev => ({ ...prev, externalParts: [...(prev.externalParts || []), ...parts] }));
   };
 
+  /** Name, category, manufacturer and tags of a part, in the library and in the open project. */
+  const handleUpdateInfo = (id: string, patch: { name: string; category?: string; manufacturer?: string; tags?: string[] }) => {
+    const clean = { name: patch.name, category: patch.category?.trim() || undefined, manufacturer: patch.manufacturer?.trim() || undefined, tags: patch.tags?.length ? patch.tags : undefined };
+    const put = (t: ProductTemplate) => (baseId(t.id) === id ? { ...t, ...clean } : t);
+    setTemplates(prev => prev.map(put));
+    setProjectParts(prev => prev.map(put));
+  };
+
   /** A port edited on the sheet: only that port changes in the library copy. */
   const handleTemplateUpdate = (updatedTemplate: ProductTemplate) => {
     const base = baseId(updatedTemplate.id);
@@ -1270,6 +1278,7 @@ export default function App() {
                 onCreateLibrary={handleCreateLibrary}
                 onDeleteLibrary={handleDeleteLibrary}
                 onRenameLibrary={handleRenameLibrary}
+                onUpdateTemplate={handleUpdateInfo}
                 onShowProjects={showProjects}
                 onAddProjectParts={() => setTemplates(prev => [...prev, ...missingFrom(prev, usedParts(pages, projectParts))])}
                 onNumberBySpace={() => { performCheckpoint(); const m = numberBySpace(instances); setInstances(prev => prev.map(i => m.has(i.id) ? { ...i, number: m.get(i.id) } : i)); }}
