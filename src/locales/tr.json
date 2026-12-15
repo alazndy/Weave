@@ -995,7 +995,8 @@
     "makePart": "Şema parçası",
     "partDrawing": "Parça çizimi",
     "assemblyDrawing": "Montaj çizimi",
-    "page": "Sayfa"
+    "page": "Sayfa",
+    "tableShapes": "Tablodan şekil"
   },
   "panels": {
     "browser": "Tarayıcı",
@@ -1153,5 +1154,21 @@
     "noGroup": "Gruplama yok",
     "none": "Belirtilmemiş",
     "tagsPlaceholder": "Ör. 24V, DIN"
+  },
+  "bulk": {
+    "title": "Tablodan şekil üret",
+    "hint": "Tablonun her satırı için bir şekil çizilir ve o satıra bağlanır. Tablo yenilenince şekil metinleri de güncellenir.",
+    "table": "Tablo",
+    "shape": "Şekil",
+    "text": "Şekil metni",
+    "columns": "Sütunlar: {{names}}",
+    "across": "Yan yana kaç şekil",
+    "create_one": "{{count}} şekil oluştur",
+    "create_other": "{{count}} şekil oluştur",
+    "done_one": "{{count}} şekil oluşturuldu.",
+    "done_other": "{{count}} şekil oluşturuldu.",
+    "skipped": "Anahtar sütunu boş veya tekrar eden {{count}} satır atlandı.",
+    "capped": "Bir seferde en fazla {{max}} şekil üretilir.",
+    "close": "Kapat"
   }
 }

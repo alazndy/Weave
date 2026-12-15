@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Undo2, Redo2, Sparkles, Route, Trash2, ImageDown, PanelBottom, LayoutTemplate,
-  Moon, Sun, HelpCircle, Users, TableProperties, History,
+  Moon, Sun, HelpCircle, Users, Table2, TableProperties, History,
   Group, Ungroup, PackagePlus, FileText, Box, ChevronDown, LayoutGrid, FolderOpen, Settings,
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -30,6 +30,8 @@ interface ToolbarProps {
   openHistory?: () => void;
   /** Only the desktop app can host or join a live session. */
   openCollab?: () => void;
+  /** Offered when the project has a data table. */
+  openTableShapes?: () => void;
   collabCount?: number;
   openModels?: () => void;
   /** The 3D Part workspace is open; it puts its own tools in the ribbon. */
@@ -59,7 +61,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   handleAutoRoute, hasConnections,
   requestClear, handleExportImage, handleExportPdf, pdfBusy,
   theme, setTheme,
-  openShortcuts, openPinout, openHistory, openCollab, collabCount = 0, openModels, parts, sheetPanel, onSheetPanel,
+  openShortcuts, openPinout, openHistory, openCollab, openTableShapes, collabCount = 0, openModels, parts, sheetPanel, onSheetPanel,
   projectName, panel, onPanel, openSettings, drawing, onWorkspace, showTools, setSlot,
   selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock,
 }) => {
@@ -121,6 +123,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {!parts && <RibbonGroup name={t('ribbon.check')} order={GROUP.check}>
             {!drawing && <RibbonButton icon={Sparkles} text={t('ribbon.ai')} label={t('aiAnalysis')} onClick={runAnalysis} disabled={isAnalyzing} />}
             {openPinout && !drawing && <RibbonButton icon={TableProperties} text={t('ribbon.pinMap')} label={t('pinMap')} onClick={openPinout} />}
+            {openTableShapes && !drawing && <RibbonButton icon={Table2} text={t('ribbon.tableShapes')} label={t('bulk.title')} onClick={openTableShapes} />}
             {openHistory && <RibbonButton icon={History} text={t('history')} onClick={openHistory} />}
           </RibbonGroup>}
           {openModels && !parts && (

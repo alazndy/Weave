@@ -129,6 +129,8 @@ The parts list on the sheet gets a MANUFACTURER column when any listed part has 
 
 Several people on the same office network can work on one project at once. Top bar → people icon. One computer starts a session and shows an address and a 6-digit code; the others join with them and get the project as a new project of their own. Changes travel as small edits (last write wins per field), so two people changing different things never overwrite each other. The host's computer is the server: no outside service, nothing leaves the network. Limits: the traffic is not encrypted (use a trusted network), only local network addresses are accepted, undo is off during a session, and the session ends when the host leaves. Code: `src/collab/` (merge logic, hook), `electron/collab.ts` (server and client).
 
+Shapes from a table: with a table in the project, the ribbon (Check group) has "Tablodan şekil": one shape per row, in a grid below the sheet's content, each bound to its row (text such as `{Kod} {Ad}`). Rows with an empty or repeated key are skipped; at most 300 per run. Code: `src/utils/bulkShapes.ts`.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

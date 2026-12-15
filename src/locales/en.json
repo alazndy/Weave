@@ -995,7 +995,8 @@
     "makePart": "Schematic part",
     "partDrawing": "Part drawing",
     "assemblyDrawing": "Assembly drawing",
-    "page": "Page"
+    "page": "Page",
+    "tableShapes": "Table shapes"
   },
   "panels": {
     "browser": "Browser",
@@ -1153,5 +1154,21 @@
     "noGroup": "No grouping",
     "none": "Not set",
     "tagsPlaceholder": "E.g. 24V, DIN"
+  },
+  "bulk": {
+    "title": "Make shapes from a table",
+    "hint": "One shape is drawn for each row of the table and bound to that row. When the table is refreshed the shape texts follow.",
+    "table": "Table",
+    "shape": "Shape",
+    "text": "Shape text",
+    "columns": "Columns: {{names}}",
+    "across": "Shapes per row",
+    "create_one": "Make {{count}} shape",
+    "create_other": "Make {{count}} shapes",
+    "done_one": "{{count}} shape made.",
+    "done_other": "{{count}} shapes made.",
+    "skipped": "{{count}} rows with an empty or repeated key column were skipped.",
+    "capped": "At most {{max}} shapes are made at once.",
+    "close": "Close"
   }
 }

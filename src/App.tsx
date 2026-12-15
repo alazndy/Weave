@@ -35,6 +35,8 @@ import { PageBar } from './components/layout/PageBar';
 import { PageGrid } from './components/canvas/PageGrid';
 import { PALETTES } from './components/modals/AppSettingsModal';
 import { ModalManager } from './components/managers/ModalManager';
+import { TableShapesModal } from './components/modals/TableShapesModal';
+import { shapesFromTable, type BulkResult } from './utils/bulkShapes';
 import { CollabModal } from './components/modals/CollabModal';
 import { useCollab } from './collab/useCollab';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -50,7 +52,8 @@ import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
 import { missingFrom, usedParts } from './utils/projectParts';
 import { baseId, portVariant, refreshVariant } from './utils/portView';
-import { shapeKindOf, shapeTemplate } from './utils/shapes';
+import { shapeKindOf, shapeTemplate, SHAPE_PREFIX, type ShapeKind } from './utils/shapes';
+import type { DataTable } from './types';
 import { areTemplates, readPages } from './utils/projectFile';
 import { saveProject, loadProject, type RecentProject } from './services/projectStore';
 import i18n, { appLanguage, documentT, type Language } from './i18n';
@@ -188,6 +191,7 @@ export default function App() {
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isCollabOpen, setIsCollabOpen] = useState(false);
+  const [isTableShapesOpen, setIsTableShapesOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
   const [droppedModel, setDroppedModel] = useState<File | null>(null);
   const [sheetPanel, setSheetPanel] = useState<SheetPanelKind | null>(null);
@@ -725,6 +729,18 @@ export default function App() {
     }
   };
 
+  /** One shape per row of a table, in a grid below what is on the sheet. */
+  const handleShapesFromTable = (table: DataTable, kind: ShapeKind, text: string, columns: number): BulkResult => {
+    const result = shapesFromTable(table, kind, text, { x: 100, y: Math.max(0, ...instances.map(i => i.y + (i.height ?? 0) + 80)) || 100 }, columns);
+    if (!result.shapes.length) return result;
+    performCheckpoint();
+    const id = SHAPE_PREFIX + kind;
+    setProjectParts(prev => (prev.some(t => t.id === id) ? prev : [...prev, shapeTemplate(kind)]));
+    setInstances(prev => [...prev, ...result.shapes]);
+    setSelectedIds(new Set(result.shapes.map(s => s.id)));
+    return result;
+  };
+
   const handleRemovePortFromInstance = (templateId: string, portId: string) => {
       performCheckpoint();
       updatePart(baseId(templateId), t => ({ ...t, ports: t.ports.filter(p => p.id !== portId) }));
@@ -1249,6 +1265,7 @@ export default function App() {
              onSheetPanel={p => { setSheetPanel(p); if (p) setSelectedIds(new Set()); }}
                          handleUndo={handleUndo} handleRedo={handleRedo}
                          canUndo={canUndo && !isModelsOpen && !collab.active} canRedo={canRedo && !isModelsOpen && !collab.active}
+                         openTableShapes={(projectMetadata.dataTables?.length ?? 0) > 0 && !drawing ? () => setIsTableShapesOpen(true) : undefined}
                          openCollab={collab.available ? () => setIsCollabOpen(true) : undefined} collabCount={collab.active ? collab.peers.length : 0}
                          isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
                          handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
@@ -1488,6 +1505,8 @@ export default function App() {
         </div>
       )}
 
+
+      {isTableShapesOpen && projectMetadata.dataTables?.length ? <TableShapesModal tables={projectMetadata.dataTables} onCreate={handleShapesFromTable} onClose={() => setIsTableShapesOpen(false)} /> : null}
 
       {isCollabOpen && <CollabModal status={collab.status} peers={collab.peers} info={collab.info}
         onHost={collab.host} onJoin={collab.join} onLeave={() => void collab.leave()} onClose={() => setIsCollabOpen(false)} />}

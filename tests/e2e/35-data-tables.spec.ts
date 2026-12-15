@@ -55,3 +55,24 @@ test('okunamayan dosya uyarı verir, tablo eklenmez', async ({ page }) => {
   expect(await message).toContain('okunamadı');
   await expect(dialog.getByTestId('data-table')).toHaveCount(0);
 });
+
+test('tablodan toplu şekil: her satıra bir şekil, metni o satırdan', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openApp(page);
+  await fitPage(page);
+  await expect(page.getByRole('button', { name: 'Tablodan şekil üret' })).toHaveCount(0);
+  const dialog = await settings(page);
+  await dialog.getByLabel('Dosya ekle', { exact: true }).setInputFiles(csv('Kod;Ad\n101;Kamera\n102;Monitör\n102;Tekrar\n;Boş\n103;Kayıt\n'));
+  await dialog.getByRole('button', { name: 'Kaydet' }).click();
+
+  await page.getByRole('button', { name: 'Tablodan şekil üret' }).click();
+  const bulk = page.getByTestId('bulk-shapes');
+  await bulk.getByLabel('Şekil metni').fill('{Kod} {Ad}');
+  await page.getByRole('button', { name: '3 şekil oluştur' }).click();
+  await expect(page.getByRole('status')).toContainText('3 şekil oluşturuldu');
+  await expect(page.getByRole('status')).toContainText('2 satır atlandı');
+  await page.getByRole('button', { name: 'Kapat', exact: true }).click();
+  await expect(nodes(page)).toHaveCount(3);
+  await expect(page.getByTestId('shape-text')).toHaveText(['101 Kamera', '102 Monitör', '103 Kayıt']);
+  errors.expectNone();
+});
