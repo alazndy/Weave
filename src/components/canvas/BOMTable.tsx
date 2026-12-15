@@ -1,6 +1,6 @@
 
 import React, { useMemo } from 'react';
-import { instanceNumber } from '../../utils/numbering';
+import { instanceNumber, isExtraView } from '../../utils/numbering';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDocumentT } from '../../i18nDocument';
@@ -25,7 +25,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
         // 1. Count Canvas Instances
         instances.forEach((inst, idx) => {
             const template = templates.find(temp => temp.id === inst.templateId);
-            if (template && !template.shape) {
+            if (template && !template.shape && !isExtraView(inst, instances)) {
                 const key = template.modelNumber ? `${template.name}-${template.modelNumber}` : template.name;
                 const existing = map.get(key);
                 if (existing) {

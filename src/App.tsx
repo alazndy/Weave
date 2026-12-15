@@ -690,6 +690,21 @@ export default function App() {
     setInstances(prev => prev.map(i => (i.id === instanceId ? { ...i, templateId: target.id, height: (i.width ?? target.width) * target.height / target.width } : i)));
   };
 
+  /** The port picture of a part beside it: the same device, so it keeps the device's number and is not listed again. */
+  const handleAddPortView = (instanceId: string) => {
+    const inst = instances.find(i => i.id === instanceId);
+    const base = inst && (projectParts.find(t => t.id === baseId(inst.templateId)) ?? templates.find(t => t.id === baseId(inst.templateId)));
+    const view = base && portVariant(base);
+    if (!inst || !base || !view) return;
+    performCheckpoint();
+    const width = inst.width ?? base.width;
+    setProjectParts(prev => {
+      const put = (list: ProductTemplate[], t: ProductTemplate) => (list.some(p => p.id === t.id) ? list.map(p => (p.id === t.id ? t : p)) : [...list, t]);
+      return put(put(prev, base), view);
+    });
+    setInstances(prev => [...prev, { id: crypto.randomUUID(), templateId: view.id, x: inst.x + width + 60, y: inst.y, width, height: width * view.height / view.width, viewOf: inst.id }]);
+  };
+
   const addToCanvas = (templateId: string, position?: { x: number, y: number }) => {
     performCheckpoint();
     const kind = shapeKindOf(templateId);
@@ -1319,6 +1334,7 @@ export default function App() {
                         connections={connections}
                         templates={projectParts}
                         onSetView={handleSetView}
+                        onAddPortView={handleAddPortView}
                         projectMetadata={drawing ? { ...projectMetadata, scale: scaleLabel(drawing.scale), technicalNotes: drawing.notes ?? '', drawingName: projectMetadata.drawingName || models.find(m => m.id === drawing.modelId)?.name || '' } : projectMetadata}
                         zones={zones}
                         textNodes={textNodes}

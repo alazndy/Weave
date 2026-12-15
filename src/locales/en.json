@@ -480,8 +480,9 @@
     "ungroup": "Ungroup",
     "saveBlock": "Save Block",
     "delete": "Delete",
-    "showPortView": "Show port view",
-    "showMainView": "Show normal view"
+    "showPortView": "Switch to port view",
+    "showMainView": "Switch to normal view",
+    "addPortView": "Add port view beside it"
   },
   "nav": {
     "panLeft": "Pan left",

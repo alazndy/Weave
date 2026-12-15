@@ -1,4 +1,5 @@
 import { ExternalPart, ProductInstance, ProductTemplate } from "../types";
+import { isExtraView } from "./numbering";
 import i18n, { documentT, type Language } from "../i18n";
 
 export interface BomRow {
@@ -19,7 +20,7 @@ export const buildBOM = (
 
     instances.forEach(inst => {
         const template = templates.find(t => t.id === inst.templateId);
-        if (!template || template.isBlock || template.shape) return; // blocks are visual groups, not purchasable parts
+        if (!template || template.isBlock || template.shape || isExtraView(inst, instances)) return; // blocks are visual groups, not purchasable parts
         const row = byTemplate.get(template.id) ?? {
             name: template.name,
             modelNumber: template.modelNumber || "",

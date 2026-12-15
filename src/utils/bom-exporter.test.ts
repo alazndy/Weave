@@ -40,3 +40,10 @@ describe('bomToCSV', () => {
     ]);
   });
 });
+
+describe('buildBOM with a port view beside a device', () => {
+  it('counts the device once', () => {
+    const rows = buildBOM([inst('a', 'cam'), { ...inst('b', 'cam#port'), viewOf: 'a' }], [template('cam', 'Kamera'), template('cam#port', 'Kamera')]);
+    expect(rows).toEqual([expect.objectContaining({ name: 'Kamera', quantity: 1 })]);
+  });
+});

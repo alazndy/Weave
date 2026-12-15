@@ -480,8 +480,9 @@
     "ungroup": "Grubu Boz",
     "saveBlock": "Bloğu Kaydet",
     "delete": "Sil",
-    "showPortView": "Port görünümünü göster",
-    "showMainView": "Normal görünümü göster"
+    "showPortView": "Port görünümüne çevir",
+    "showMainView": "Normal görünüme çevir",
+    "addPortView": "Port görünümünü yanına ekle"
   },
   "nav": {
     "panLeft": "Sola kaydır",

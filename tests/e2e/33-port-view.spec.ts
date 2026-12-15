@@ -38,7 +38,25 @@ test('sağ tık menüsünden port görünümüne geçilir ve normale dönülür'
   await page.getByTestId('context-switch-view').click();
   await expect(nodes(page).first().locator('img')).toHaveAttribute('src', /red/);
   await nodes(page).first().click({ button: 'right' });
-  await expect(page.getByTestId('context-switch-view')).toContainText('Normal görünümü göster');
+  await expect(page.getByTestId('context-switch-view')).toContainText('Normal görünüme çevir');
   await page.getByTestId('context-switch-view').click();
   await expect(nodes(page).first().locator('img')).toHaveAttribute('src', /green/);
+});
+
+test('sağ tık: port görünümü ürünün yanına eklenir, aynı numarayı alır, listede tekrar sayılmaz', async ({ page }) => {
+  await seed(page, [camera]);
+  await openApp(page);
+  await dropTemplate(page, camera.id, 400, 300);
+  await nodes(page).first().click({ button: 'right' });
+  await page.getByTestId('context-add-port-view').click();
+  await expect(nodes(page)).toHaveCount(2);
+  await expect(nodes(page).nth(0).locator('img')).toHaveAttribute('src', /green/);
+  await expect(nodes(page).nth(1).locator('img')).toHaveAttribute('src', /red/);
+  // the same number on both, and not flagged as a duplicate
+  const badges = page.getByTestId('number-badge');
+  await expect(badges).toHaveCount(2);
+  await expect(badges.nth(0)).toHaveText(await badges.nth(1).innerText());
+  // offered once only
+  await nodes(page).first().click({ button: 'right' });
+  await expect(page.getByTestId('context-add-port-view')).toHaveCount(0);
 });

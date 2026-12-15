@@ -12,7 +12,7 @@ import { ISOFrame } from './canvas/ISOFrame';
 import { TitleBlock } from './canvas/TitleBlock';
 import { docLanguageOf } from '../utils/documentDefaults';
 import { BOMTable } from './canvas/BOMTable';
-import { instanceNumber, duplicateNumbers } from '../utils/numbering';
+import { duplicateNumbers, displayNumber } from '../utils/numbering';
 import { LegendStack } from './canvas/LegendStack';
 import { Movable } from './canvas/Movable';
 import { readPos } from '../utils/sheetLayout';
@@ -53,6 +53,8 @@ interface CanvasProps {
   templates: ProductTemplate[];
   /** Shows a part as its normal or its port picture. */
   onSetView?: (instanceId: string, view: 'main' | 'port') => void;
+  /** Places the port view of a part beside it, as part of the same device. */
+  onAddPortView?: (instanceId: string) => void;
   projectMetadata?: ProjectMetadata;
   zones?: Zone[];
   textNodes?: TextNode[];
@@ -103,7 +105,7 @@ const PAPER_DIMENSIONS: Record<PaperSize, { w: number, h: number }> = {
 };
 
 export const Canvas: React.FC<CanvasProps> = ({
-  instances, connections, templates, onSetView, projectMetadata, zones = [], textNodes = [], comments = [],
+  instances, connections, templates, onSetView, onAddPortView, projectMetadata, zones = [], textNodes = [], comments = [],
   selectedInstanceId, selectedIds = new Set(), onSelectIds, theme = 'dark',
   editingPortInfo, onSetEditingPortInfo,
   onInstancesChange, onConnectionsChange, onZonesChange, onTextNodesChange, onCommentsChange,
@@ -708,8 +710,8 @@ export const Canvas: React.FC<CanvasProps> = ({
                     key={inst.id}
                     inst={inst}
                     template={t}
-                    itemIndex={instanceNumber(inst, idx)}
-                    isDuplicateNumber={dupNumbers.has(instanceNumber(inst, idx).toLowerCase())}
+                    itemIndex={displayNumber(inst, instances)}
+                    isDuplicateNumber={dupNumbers.has(displayNumber(inst, instances).toLowerCase())}
                     onRenumber={nodeHandlers.onRenumber}
                     onEditText={nodeHandlers.onEditText}
                     tables={projectMetadata?.dataTables}
@@ -875,7 +877,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                 key={card.id}
                 card={card}
                 port={port}
-                heading={`${template.name} #${instanceNumber(instance, instances.indexOf(instance))} · ${port.label}`}
+                heading={`${template.name} #${displayNumber(instance, instances)} · ${port.label}`}
                 anchor={getPortPosition(instance, template, port.id)}
                 theme={theme}
                 onMoveStart={startCardMove}
@@ -1071,8 +1073,14 @@ export const Canvas: React.FC<CanvasProps> = ({
               switchView={(() => {
                   const inst = instances.find(i => i.id === contextMenu.instanceId);
                   const base = inst && templates.find(t => t.id === baseId(inst.templateId));
-                  return base?.portView && inst ? (inst.templateId === base.id ? 'port' : 'main') : undefined;
+                  return base?.portView && inst && !inst.viewOf ? (inst.templateId === base.id ? 'port' : 'main') : undefined;
               })()}
+              canAddPortView={(() => {
+                  const inst = instances.find(i => i.id === contextMenu.instanceId);
+                  const base = inst && templates.find(t => t.id === baseId(inst.templateId));
+                  return !!base?.portView && !!inst && inst.templateId === base.id && !instances.some(i => i.viewOf === inst.id);
+              })()}
+              onAddPortView={onAddPortView && (() => onAddPortView(contextMenu.instanceId))}
               onSwitchView={onSetView && (() => {
                   const inst = instances.find(i => i.id === contextMenu.instanceId);
                   if (inst) onSetView(inst.id, inst.templateId === baseId(inst.templateId) ? 'port' : 'main');

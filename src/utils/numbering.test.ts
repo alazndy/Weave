@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { instanceNumber, numberBySpace, duplicateNumbers, numberMap } from './numbering';
+import { instanceNumber, numberBySpace, duplicateNumbers, numberMap, displayNumber, isExtraView } from './numbering';
 import type { ProductInstance } from '../types';
 
 const mk = (id: string, x: number, y: number, number?: string): ProductInstance => ({ id, templateId: 't', x, y, number } as ProductInstance);
@@ -30,5 +30,17 @@ describe('component numbering', () => {
   it('finds duplicated numbers', () => {
     const d = duplicateNumbers([mk('a', 0, 0, '2'), mk('b', 0, 0), mk('c', 0, 0, 'a1'), mk('d', 0, 0, 'A1')]);
     expect([...d].sort()).toEqual(['2', 'a1']);   // b is auto "2"
+  });
+});
+
+describe('port view beside its device', () => {
+  const list = [mk('a', 0, 0), { ...mk('b', 50, 0), viewOf: 'a' }, mk('c', 0, 100)];
+  it('shows its device\'s number and is no duplicate', () => {
+    expect(isExtraView(list[1], list)).toBe(true);
+    expect(displayNumber(list[1], list)).toBe('1');
+    expect(duplicateNumbers(list).size).toBe(0);
+  });
+  it('is an ordinary item when its device is gone', () => {
+    expect(isExtraView(list[1], [list[1]])).toBe(false);
   });
 });

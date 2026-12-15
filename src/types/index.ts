@@ -184,6 +184,8 @@ export interface ProductInstance {
   locked?: boolean;
   hidden?: boolean;
   groupId?: string;
+  /** Set on a second picture (the port view) of another item: same device, so it has its number and is not listed again. */
+  viewOf?: string;
   /** Text inside a diagram shape, and its colours. */
   text?: string;
   fill?: string;
