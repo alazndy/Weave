@@ -1,7 +1,7 @@
 {
   "name": "weave",
   "private": true,
-  "version": "0.4.1",
+  "version": "1.0.0",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
