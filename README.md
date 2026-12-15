@@ -117,6 +117,8 @@ Project settings > **Data tables** takes Excel (`.xlsx`, first sheet) and CSV fi
 Bind a shape or part to a row in its properties (**Data**), and `{Column name}` in its text shows that row's value.
 **Refresh** reads a changed file again; rows are matched by the key column. No outside service is used.
 
+Calibration from a line: in the PDF object editor pick one line (or box), press "Çizgiyle ölçekle", type its real length in mm. A straight line gives its exact length, any other shape the longer side of its box.
+
 ## Library: category, manufacturer, tags
 
 Every library part can have a category, a manufacturer and tags. Set them in the part editor, or quickly from the part's menu in the library ("Kategori ve etiketler"), where the name can be changed too. The library panel has a search box (name, model, description, category, manufacturer, tags), tag buttons that narrow the list, and a "group by" choice (category or manufacturer). Code: `src/utils/libraryInfo.ts`, `src/components/editor/PartInfoFields.tsx`.

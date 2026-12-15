@@ -1052,7 +1052,8 @@
     "done": "Continue",
     "hint": "Click a line, box, circle or text: Delete removes it, P makes it a port, arrow keys turn the port. Drag a box or Shift-click to pick several.",
     "measureHint": "Drag a line between two points whose distance you know.",
-    "port": "Make port"
+    "port": "Make port",
+    "scaleByLine": "Scale by line"
   },
   "portView": {
     "main": "Normal",

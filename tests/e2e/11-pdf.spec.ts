@@ -218,6 +218,19 @@ test.describe('PDF nesne olarak düzenlenir', () => {
     errors.expectNone();
   });
 
+  test('seçilen çizginin uzunluğundan ölçeklenir', async ({ page }) => {
+    const errors = trackErrors(page);
+    await open(page);
+    // the square is 200 wide on a 600 wide page: 50 mm for it makes the page 150 mm
+    const square = (await objects(page).first().locator('path').first().boundingBox())!;
+    await page.mouse.click(square.x + 2, square.y + square.height / 2);
+    await page.getByRole('button', { name: 'Çizgiyle ölçekle' }).click();
+    await page.getByRole('spinbutton', { name: 'Uzunluk (mm)' }).fill('50');
+    await page.getByRole('button', { name: 'Uygula', exact: true }).click();
+    await expect(page.getByText('Görsel genişliği: 150.0 mm')).toBeVisible();
+    errors.expectNone();
+  });
+
   test('bir bölge port görünümü olur, iki görünüm de kaydedilir', async ({ page }) => {
     const errors = trackErrors(page);
     await open(page);

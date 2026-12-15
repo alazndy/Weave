@@ -1052,7 +1052,8 @@
     "done": "Devam",
     "hint": "Çizgiye, kutuya, daireye ya da yazıya tıklayın: Delete siler, P port yapar, ok tuşları portun yönünü değiştirir. Kutu çizmek ve Shift çoklu seçer.",
     "measureHint": "Uzunluğunu bildiğiniz iki nokta arasında çizgi çekin.",
-    "port": "Port yap"
+    "port": "Port yap",
+    "scaleByLine": "Çizgiyle ölçekle"
   },
   "portView": {
     "main": "Normal",

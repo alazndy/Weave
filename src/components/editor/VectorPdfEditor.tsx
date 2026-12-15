@@ -38,6 +38,17 @@ const Shape = React.memo(function Shape({ object, index, picked }: { object: VOb
   );
 });
 
+const SEGMENT = /^M\s*-?[\d.e+-]+[ ,]+-?[\d.e+-]+\s*L\s*-?[\d.e+-]+[ ,]+-?[\d.e+-]+\s*$/;
+
+/** The two ends of what is measured on a picked object: a line's length, else the longer side of its box (view units). */
+export function measureEnds(object: VObject, [l, t, r, b]: [number, number, number, number]): { a: Pt; b: Pt } {
+  const [w, h] = [r - l, b - t];
+  const thin = Math.min(w, h) <= Math.max(Math.max(w, h) * 0.02, 1e-6);
+  if (!thin && SEGMENT.test((object.d ?? '').trim())) return { a: [l, t], b: [r, b] };
+  const y = thin ? (t + b) / 2 : t, x = thin ? (l + r) / 2 : l;
+  return w >= h ? { a: [l, y], b: [r, y] } : { a: [x, t], b: [x, b] };
+}
+
 /** A PDF page as lines and letters that are picked and deleted one by one. */
 export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
   const { t } = useTranslation();
@@ -111,7 +122,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     // a port's marker carries data-object too, so clicking it picks the port
     const hit = (e.target as Element).closest('[data-object]')?.getAttribute('data-object');
     svg.current!.setPointerCapture(e.pointerId);
-    if (measuring) setLine(null);
+    setLine(null);
     setDrag({ from: at, to: at, hit: hit == null ? null : Number(hit), add: e.shiftKey });
   };
   const move = (e: React.PointerEvent) => { if (drag) setDrag({ ...drag, to: point(e) }); };
@@ -176,6 +187,8 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
         <button type="button" className={button} aria-label={t('vectorPdf.undo')} title={t('vectorPdf.undo')} disabled={step === 0} onClick={() => { setStep(step - 1); setPicked(new Set()); }}><Undo2 size={14} /></button>
         <button type="button" className={button} aria-label={t('vectorPdf.redo')} title={t('vectorPdf.redo')} disabled={step >= history.length - 1} onClick={() => { setStep(step + 1); setPicked(new Set()); }}><Redo2 size={14} /></button>
         <button type="button" className={button} aria-pressed={measuring} disabled={part !== 'main'} onClick={() => { setMeasuring(true); setPicked(new Set()); }}><Ruler size={14} />{t('vectorPdf.measure')}</button>
+        <button type="button" className={button} disabled={picked.size !== 1 || part !== 'main'}
+          onClick={() => { const i = [...picked][0]; setLine(measureEnds(doc.objects[i], viewBoxOf(doc, doc.objects[i].box, view.rot))); setMm(''); }}><Ruler size={14} />{t('vectorPdf.scaleByLine')}</button>
         {line && (
           <span className="flex items-center gap-1 text-xs">
             <input autoFocus type="number" aria-label={t('vectorPdf.length')} placeholder={t('vectorPdf.length')} value={mm} onChange={e => setMm(e.target.value)}
@@ -223,7 +236,7 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
             </g>
           ))}
           {drag && !measuring && <rect x={Math.min(drag.from[0], drag.to[0])} y={Math.min(drag.from[1], drag.to[1])} width={Math.abs(drag.to[0] - drag.from[0])} height={Math.abs(drag.to[1] - drag.from[1])} fill="#2563eb22" stroke="#2563eb" strokeWidth={unit} />}
-          {measuring && (drag ?? line) && <path d={drag ? `M${drag.from}L${drag.to}` : `M${line!.a}L${line!.b}`} stroke="#f97316" strokeWidth={unit * 2} />}
+          {(measuring ? (drag ?? line) : line) && <path d={measuring && drag ? `M${drag.from}L${drag.to}` : `M${line!.a}L${line!.b}`} stroke="#f97316" strokeWidth={unit * 2} />}
         </svg>
       </div>
     </div>
