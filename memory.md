@@ -1,7 +1,7 @@
 # Project Memory: Weave
 
 ## Context
-- **Status:** v0.1.1 released. New work is on branch `fix/drag-pan` (from `integration`), not pushed.
+- **Status:** v1.0.0 released (2026-12-15). main, integration and tag v1.0.0 are on GitHub.
 - **Stack:** React 19, TypeScript, Vite, Electron, Vitest, Playwright.
 - **Last milestone:** Turkish/English coverage with a separate document language.
 
@@ -100,3 +100,4 @@
 - [2026-12-15] claude_kaira: checked export in the real app (tests/desktop-export.mjs: dark-mode diagram -> PDF via pdftoppm + PNG): light, shapes whole; shape ports now `no-print`. BOM/CSV carry manufacturer and category (columns only when some part has them). Port view beside its device: ProductInstance.viewOf. Still not run: pnpm audit.
 - [2026-12-15] claude_kaira: bulk shapes from a data table (utils/bulkShapes.ts, TableShapesModal, ribbon button shown only when the project has a table). Next candidates: diagram templates, collab cursors.
 - [2026-12-15] claude_kaira: several views per part. ProductTemplate.views: PartView[] (id `port` for the legacy first view, else `v`+8 hex); legacy `portView` is only read (viewsOf). Variant part id = `<id>#<viewId>`; pdfVector View.views: number[][] (Part is a number, 0 = main). Context menu/picker list views; testids context-add-view-<id>, context-switch-view-<id>.
+- [2026-12-15] claude_kaira: Released 1.0.0 (user approved). Pushed feat/templates-sheetmetal-pdf, integration and main (fast-forward), annotated tag v1.0.0; CI and all three desktop builds green; release created with --latest=false, feeds latest*.yml checked (1.0.0, all files present), then set as latest. Linux/macOS workflows run only on tags or by hand (dispatched them on main first). 3D e2e tests need WebGL (not on system Chromium). Installers not tried by a person.
