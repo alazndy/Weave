@@ -20,6 +20,8 @@ export interface VObject {
 export interface Clip { d: string; box: Box; evenOdd?: boolean; parent?: number }
 export interface VectorDoc { width: number; height: number; objects: VObject[]; clips?: Clip[] }
 export interface View {
+  /** Objects that make the port picture instead of the normal one. */
+  portView?: number[];
   ports?: PortMark[]; removed: Set<number>; rot: Rot; crop: Rect | null }
 
 type Matrix = [number, number, number, number, number, number];
@@ -219,14 +221,27 @@ export function rotation(doc: VectorDoc, rot: Rot): string {
 const clipPath = (clip: Clip, id: string, prefix: string) =>
   `<clipPath id="${id}"${clip.parent === undefined ? '' : ` clip-path="url(#${prefix}${clip.parent})"`}><path d="${clip.d}"${clip.evenOdd ? ' clip-rule="evenodd"' : ''}/></clipPath>`;
 
-export function toSvg(doc: VectorDoc, { removed, rot, crop }: View): string {
-  const frame = frameSize({ w0: doc.width, h0: doc.height }, rot);
-  const view = crop ?? { x: 0, y: 0, ...frame };
+export type Part = 'main' | 'port';
+export const partOf = (view: View, index: number): Part => (view.portView?.includes(index) ? 'port' : 'main');
+
+/** The part of the page a picture shows: the crop for the normal one, a frame around its objects for the port one. */
+export function partFrame(doc: VectorDoc, view: View, part: Part): Rect {
+  if (part === 'main') return view.crop ?? { x: 0, y: 0, ...frameSize({ w0: doc.width, h0: doc.height }, view.rot) };
+  const boxes = (view.portView ?? []).filter(i => !view.removed.has(i)).map(i => viewBoxOf(doc, doc.objects[i].box, view.rot));
+  if (!boxes.length) return { x: 0, y: 0, w: 1, h: 1 };
+  const [l, t, r, b] = union(boxes);
+  const pad = Math.max(r - l, b - t) * 0.04 + 1;
+  return { x: l - pad, y: t - pad, w: r - l + 2 * pad, h: b - t + 2 * pad };
+}
+
+export function toSvg(doc: VectorDoc, vw: View, part: Part = 'main'): string {
+  const { removed, rot } = vw;
+  const view = partFrame(doc, vw, part);
   const inside = (o: VObject) => {
     const [l, t, r, b] = viewBoxOf(doc, o.box, rot);
     return r >= view.x && l <= view.x + view.w && b >= view.y && t <= view.y + view.h;
   };
-  const kept = doc.objects.filter((o, i) => !removed.has(i) && inside(o));
+  const kept = doc.objects.filter((o, i) => !removed.has(i) && partOf(vw, i) === part && inside(o));
   const clips = new Set<number>();
   for (const o of kept) for (let c = o.clip; c !== undefined && !clips.has(c); c = doc.clips![c].parent) clips.add(c);
   const defs = [...clips].sort((a, b) => a - b).map(i => clipPath(doc.clips![i], `c${i}`, 'c')).join('');
@@ -240,7 +255,7 @@ export function toSvg(doc: VectorDoc, { removed, rot, crop }: View): string {
     return `<path d="${o.d}" fill="${o.fill ?? 'none'}"${o.evenOdd ? ' fill-rule="evenodd"' : ''}${o.stroke ? ` stroke="${o.stroke}" stroke-width="${o.width}" stroke-linecap="round"` : ''}${o.dash ? ` stroke-dasharray="${o.dash.join(' ')}"` : ''}${alpha}${clip}/>`;
   }).join('');
   const zoom = 2400 / Math.max(view.w, view.h);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(view.w * zoom)}" height="${Math.round(view.h * zoom)}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}"><rect x="${n(view.x)}" y="${n(view.y)}" width="${n(view.w)}" height="${n(view.h)}" fill="#fff"/><g transform="${rotation(doc, rot)}">${defs && `<defs>${defs}</defs>`}${body}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(view.w * zoom)}" height="${Math.round(view.h * zoom)}" viewBox="${n(view.x)} ${n(view.y)} ${n(view.w)} ${n(view.h)}"><g transform="${rotation(doc, rot)}">${defs && `<defs>${defs}</defs>`}${body}</g></svg>`;
 }
 
 export type Direction = 'top' | 'right' | 'bottom' | 'left';
@@ -254,11 +269,11 @@ const union = (boxes: Box[]): Box => [Math.min(...boxes.map(b => b[0])), Math.mi
 const touch = (a: Box, b: Box) => a[0] <= b[2] + 0.5 && b[0] <= a[2] + 0.5 && a[1] <= b[3] + 0.5 && b[1] <= a[3] + 0.5;
 
 /** Where the marks lie on the finished picture, in percent; marks deleted or cropped away are left out. */
-export function placePorts(doc: VectorDoc, view: View, marks: PortMark[]) {
-  const shown = view.crop ?? { x: 0, y: 0, ...frameSize({ w0: doc.width, h0: doc.height }, view.rot) };
+export function placePorts(doc: VectorDoc, view: View, marks: PortMark[], part: Part = 'main') {
+  const shown = partFrame(doc, view, part);
   return marks.flatMap(({ objects, dir }) => {
-    const left = objects.filter(i => !view.removed.has(i));
-    if (!left.length) return [];
+    const left = objects.filter(i => !view.removed.has(i) && partOf(view, i) === part);
+    if (!left.length || partOf(view, objects[0]) !== part) return [];
     const [l, t, r, b] = union(left.map(i => viewBoxOf(doc, doc.objects[i].box, view.rot)));
     const x = (((l + r) / 2 - shown.x) / shown.w) * 100, y = (((t + b) / 2 - shown.y) / shown.h) * 100;
     return x < 0 || x > 100 || y < 0 || y > 100 ? [] : [{ objects, x, y, dir }];
@@ -283,12 +298,18 @@ export function togglePorts(doc: VectorDoc, view: View, picked: number[]): PortM
     groups.push(next);
   }
   return [...others, ...groups.map(({ objects }) => {
-    const [at] = placePorts(doc, view, [{ objects, dir: 'left' }]);
+    const [at] = placePorts(doc, view, [{ objects, dir: 'left' }], partOf(view, objects[0]));
     const gaps = at ? { left: at.x, right: 100 - at.x, top: at.y, bottom: 100 - at.y } : { left: 0 };
     return { objects, dir: Object.entries(gaps).sort((a, b) => a[1] - b[1])[0][0] as Direction };
   })];
 }
 
 export const ARROW_DIRECTION: Record<string, Direction> = { ArrowUp: 'top', ArrowRight: 'right', ArrowDown: 'bottom', ArrowLeft: 'left' };
+
+/** Width and height a picture from `toSvg` was made with. */
+export function svgSize(url: string): { width: number; height: number } | null {
+  const m = decodeURIComponent(url.slice(url.indexOf(',') + 1)).match(/<svg[^>]*? width="(\d+)" height="(\d+)"/);
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : null;
+}
 
 export const svgDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

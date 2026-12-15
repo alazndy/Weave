@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, connectorLabel } from '../../types';
 import { Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { baseId, isVectorPicture } from '../../utils/portView';
 
 // shadcn/ui components
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ interface RightSidebarProps {
   handleDuplicateInstance: () => void;
   updateInstanceLabelConfig: (key: string, value: any) => void;
   handleRemovePortFromInstance: (templateId: string, portId: string) => void;
+  onSetView?: (instanceId: string, view: 'main' | 'port') => void;
 
   connections?: Connection[];
   zones?: Zone[];
@@ -45,6 +47,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   handleDuplicateInstance,
   updateInstanceLabelConfig,
   handleRemovePortFromInstance,
+  onSetView,
   connections = [],
   zones = [],
   textNodes = [],
@@ -354,12 +357,32 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
 
                             <Separator />
 
+                            {/* VIEW: a part with a port picture can show either */}
+                            {(() => {
+                                const base = templates.find(x => x.id === baseId(selectedTemplate.id));
+                                if (!base?.portView || !onSetView || !selectedInstance) return null;
+                                const onPortView = selectedTemplate.id !== base.id;
+                                const missing = onPortView ? base.ports.length - selectedTemplate.ports.length : base.ports.filter(p => p.portOnly).length;
+                                return (
+                                    <div data-testid="view-picker">
+                                        <Label className="uppercase text-xs font-bold text-muted-foreground mb-3 block">{t('portView.label')}</Label>
+                                        <div className="flex gap-2">
+                                            {(['main', 'port'] as const).map(v => (
+                                                <Button key={v} type="button" size="sm" variant={(v === 'port') === onPortView ? 'default' : 'outline'} aria-pressed={(v === 'port') === onPortView}
+                                                    onClick={() => onSetView(selectedInstance.id, v)}>{t(v === 'main' ? 'portView.main' : 'portView.port')}</Button>
+                                            ))}
+                                        </div>
+                                        {missing > 0 && <p className="mt-2 text-xs text-muted-foreground">{t('portView.missing', { count: missing })}</p>}
+                                    </div>
+                                );
+                            })()}
+
                             {/* PORTS */}
                             <div>
                                 <Label className="uppercase text-xs font-bold text-muted-foreground mb-3 block">{t('right.ports')}</Label>
                                 <div className="border rounded-lg overflow-hidden">
                                      <div className="p-4 bg-muted/30 border-b flex justify-center">
-                                         <img src={selectedTemplate.imageUrl} alt={selectedTemplate.name} className="h-20 object-contain mix-blend-multiply dark:mix-blend-normal"/>
+                                         <img src={selectedTemplate.imageUrl} alt={selectedTemplate.name} className={cn("h-20 object-contain mix-blend-multiply dark:mix-blend-normal", isVectorPicture(selectedTemplate.imageUrl) && "drawing-dark")}/>
                                      </div>
                                      <div className="divide-y text-sm">
                                         {selectedTemplate.ports.map(port => (

@@ -1053,5 +1053,15 @@
     "hint": "Çizgiye, kutuya, daireye ya da yazıya tıklayın: Delete siler, P port yapar, ok tuşları portun yönünü değiştirir. Kutu çizmek ve Shift çoklu seçer.",
     "measureHint": "Uzunluğunu bildiğiniz iki nokta arasında çizgi çekin.",
     "port": "Port yap"
+  },
+  "portView": {
+    "main": "Normal",
+    "port": "Port görünümü",
+    "make": "Port görünümü yap",
+    "back": "Normale al",
+    "unplaced": "Bu görünümde olmayanlar:",
+    "place": "Resme tıklayarak yerleştirin",
+    "label": "Görünüm",
+    "missing": "Bu görünümde olmayan port: {{count}}"
   }
 }

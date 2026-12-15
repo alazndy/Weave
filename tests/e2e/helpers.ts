@@ -8,6 +8,7 @@ export interface SeedTemplate {
   height: number;
   modelNumber?: string;
   ports: Record<string, unknown>[];
+  portView?: { imageUrl: string; width: number; height: number; positions: Record<string, { x: number; y: number }> };
 }
 
 const PIXEL = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';

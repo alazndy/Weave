@@ -101,6 +101,10 @@ length to set the real width. The picture is saved as SVG, so it stays sharp at 
 Press **P** (or **Make port**) to turn the picked line, box, circle or text into a port. **Arrow keys** set the
 direction of picked ports, and on the port screen of the open, last added or pointed-at port.
 
+A PDF that also draws the connector side of the device can give it a **port view**: box-select that part and press
+**Make port view**. Each picture keeps its own port positions; on a sheet the part's properties offer
+**Normal / Port view**. Drawings from a PDF are drawn white on the dark theme.
+
 ## Getting started
 
 Requires Node.js 20+ and pnpm 9.

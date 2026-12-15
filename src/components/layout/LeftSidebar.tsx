@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { isVectorPicture } from '../../utils/portView';
 import { useTranslation } from 'react-i18next';
 import {
   ProductTemplate,
@@ -158,7 +159,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <img
             src={template.imageUrl}
             alt={template.name}
-            className="w-full h-full object-contain filter drop-shadow-sm"
+            className={`w-full h-full object-contain filter drop-shadow-sm ${isVectorPicture(template.imageUrl) ? 'drawing-dark' : ''}`}
           />
         ) : (
           <Cpu aria-hidden className="h-10 w-10 text-muted-foreground/40" data-testid="template-placeholder" />

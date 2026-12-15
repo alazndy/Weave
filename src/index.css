@@ -330,3 +330,6 @@
     opacity: 0.8;
   }
 }
+
+/* A drawing taken from a PDF has black lines; on the dark theme they are drawn white. */
+.dark .drawing-dark { filter: invert(1) hue-rotate(180deg); }

@@ -47,6 +47,7 @@ import { useAppShortcuts } from './hooks/useAppShortcuts';
 import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
 import { missingFrom, usedParts } from './utils/projectParts';
+import { baseId, portVariant, refreshVariant } from './utils/portView';
 import { areTemplates, readPages } from './utils/projectFile';
 import { saveProject, loadProject, type RecentProject } from './services/projectStore';
 import i18n, { appLanguage, documentT, type Language } from './i18n';
@@ -593,9 +594,12 @@ export default function App() {
     performCheckpoint();
     if (editingTemplate && [...templates, ...projectParts].some(t => t.id === template.id)) {
         updatePart(template.id, () => template);
+        setProjectParts(prev => refreshVariant(prev, template.id));
+        const variant = portVariant(template);
         setPages(prevPages => prevPages.map(page => ({
             ...page,
-            instances: page.instances.map(inst => inst.templateId === template.id ? { ...inst, width: template.width, height: template.height } : inst)
+            instances: page.instances.map(inst => inst.templateId === template.id ? { ...inst, width: template.width, height: template.height }
+              : variant && inst.templateId === variant.id ? { ...inst, width: variant.width, height: variant.height } : inst)
         })));
     } else {
         setTemplates(prev => [...prev, template]);
@@ -605,7 +609,8 @@ export default function App() {
   };
   
   const handleEditTemplate = (templateId: string) => {
-      const template = projectParts.find(t => t.id === templateId);
+      // a sheet part showing its port view is edited as the part it comes from
+      const template = projectParts.find(t => t.id === baseId(templateId));
       if (template) { setEditingTemplate(template); setIsEditorOpen(true); }
   };
   
@@ -645,10 +650,27 @@ export default function App() {
 
   /** A port edited on the sheet: only that port changes in the library copy. */
   const handleTemplateUpdate = (updatedTemplate: ProductTemplate) => {
+    const base = baseId(updatedTemplate.id);
     const before = projectParts.find(t => t.id === updatedTemplate.id)?.ports ?? [];
     const changed = new Map(updatedTemplate.ports.filter(p => !before.includes(p)).map(p => [p.id, p]));
-    setProjectParts(prev => prev.map(t => t.id === updatedTemplate.id ? updatedTemplate : t));
-    setTemplates(prev => prev.map(t => t.id === updatedTemplate.id ? { ...t, ports: t.ports.map(p => changed.get(p.id) ?? p) } : t));
+    // the position belongs to the picture, so only the other fields of a changed port go to the part
+    const merge = (t: ProductTemplate) => ({ ...t, ports: t.ports.map(p => { const c = changed.get(p.id); return c ? { ...c, x: p.x, y: p.y, portOnly: p.portOnly } : p; }) });
+    setProjectParts(prev => refreshVariant(prev.map(t => (t.id === base ? merge(t) : t.id === updatedTemplate.id ? updatedTemplate : t)), base));
+    setTemplates(prev => prev.map(t => t.id === base ? merge(t) : t));
+  };
+
+  /** Shows a part on a sheet as its normal picture or its port picture. */
+  const handleSetView = (instanceId: string, view: 'main' | 'port') => {
+    const inst = instances.find(i => i.id === instanceId);
+    const base = inst && (projectParts.find(t => t.id === baseId(inst.templateId)) ?? templates.find(t => t.id === baseId(inst.templateId)));
+    const target = base && (view === 'port' ? portVariant(base) : base);
+    if (!inst || !base || !target || target.id === inst.templateId) return;
+    performCheckpoint();
+    setProjectParts(prev => {
+      const put = (list: ProductTemplate[], t: ProductTemplate) => (list.some(p => p.id === t.id) ? list.map(p => (p.id === t.id ? t : p)) : [...list, t]);
+      return put(put(prev, base), target);
+    });
+    setInstances(prev => prev.map(i => (i.id === instanceId ? { ...i, templateId: target.id, height: (i.width ?? target.width) * target.height / target.width } : i)));
   };
 
   const addToCanvas = (templateId: string, position?: { x: number, y: number }) => {
@@ -670,7 +692,8 @@ export default function App() {
 
   const handleRemovePortFromInstance = (templateId: string, portId: string) => {
       performCheckpoint();
-      updatePart(templateId, t => ({ ...t, ports: t.ports.filter(p => p.id !== portId) }));
+      updatePart(baseId(templateId), t => ({ ...t, ports: t.ports.filter(p => p.id !== portId) }));
+      setProjectParts(prev => refreshVariant(prev, baseId(templateId)));
       setConnections(prev => prev.filter(c => c.fromPortId !== portId && c.toPortId !== portId));
   };
   
@@ -1345,6 +1368,7 @@ export default function App() {
                       handleDuplicateInstance={handleDuplicateInstance}
                       updateInstanceLabelConfig={updateInstanceLabelConfig}
                       handleRemovePortFromInstance={handleRemovePortFromInstance}
+                      onSetView={handleSetView}
                       connections={connections}
                       zones={zones}
                       textNodes={textNodes}
@@ -1364,6 +1388,7 @@ export default function App() {
                       handleDuplicateInstance={handleDuplicateInstance}
                       updateInstanceLabelConfig={updateInstanceLabelConfig}
                       handleRemovePortFromInstance={handleRemovePortFromInstance}
+                      onSetView={handleSetView}
                       connections={connections}
                       zones={zones}
                       textNodes={textNodes}

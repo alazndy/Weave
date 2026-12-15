@@ -1,4 +1,5 @@
 
+import { DARK_DRAWING, isVectorPicture, mainPorts } from '../../utils/portView';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProductInstance, ProductTemplate, connectorLabel, PortDefinition } from '../../types';
@@ -150,6 +151,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                     className="w-full h-full object-contain pointer-events-none p-1" 
                     style={{ 
                         transform: `scaleX(${inst.mirrored ? -1 : 1})`,
+                        filter: theme === 'dark' && isVectorPicture(template.imageUrl) ? DARK_DRAWING : undefined,
                     }}
                 />
                 
@@ -163,7 +165,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                     </div>
                 )}
                 
-                {template.ports.map(port => {
+                {mainPorts(template.ports).map(port => {
                     let portX = port.x;
                     if (inst.mirrored) portX = 100 - portX;
                     const shapeClass = getConnectorShapeClass(port.connectorType);

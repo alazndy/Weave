@@ -217,4 +217,51 @@ test.describe('PDF nesne olarak düzenlenir', () => {
     await expect(ports.first()).toHaveAttribute('data-direction', 'bottom');
     errors.expectNone();
   });
+
+  test('bir bölge port görünümü olur, iki görünüm de kaydedilir', async ({ page }) => {
+    const errors = trackErrors(page);
+    await open(page);
+    // everything right of the square: two lines and a word
+    const sheet = (await page.getByTestId('vector-pdf-editor').locator('svg.touch-none > rect').first().boundingBox())!;
+    const at = (x: number, y: number) => ({ x: sheet.x + (x / 600) * sheet.width, y: sheet.y + (y / 400) * sheet.height });
+    await page.mouse.move(at(330, 40).x, at(330, 40).y);
+    await page.mouse.down();
+    await page.mouse.move(at(580, 330).x, at(580, 330).y, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('[data-picked]')).toHaveCount(2 + 'NOTE'.length);
+    await page.getByRole('button', { name: 'Port görünümü yap' }).click();
+    const tabs = page.getByTestId('vector-pdf-editor');
+    await tabs.getByRole('button', { name: 'Port görünümü', exact: true }).click();
+    await expect(objects(page)).toHaveCount(2 + 'NOTE'.length);
+    // a port on the port picture
+    const line = objects(page).filter({ has: page.locator('path[d^="M350 200"]') }).locator('path').last();
+    await line.click({ force: true });
+    await page.keyboard.press('p');
+    await expect(page.locator('[data-port]')).toHaveCount(1);
+    await tabs.getByRole('button', { name: 'Normal', exact: true }).click();
+    await expect(objects(page)).toHaveCount(1 + 'PARTNAME'.length);
+    await expect(page.locator('[data-port]')).toHaveCount(0);
+    const square = (await objects(page).first().locator('path').first().boundingBox())!;
+    await page.mouse.click(square.x + 2, square.y + square.height / 2);
+    await page.keyboard.press('p');
+    await expect(page.locator('[data-port]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Devam' }).click();
+    // port screen: both pictures, each with its own port
+    await expect(page.getByTestId('port-view-bar')).toBeVisible();
+    await expect(page.locator('[data-port-marker]')).toHaveCount(1);
+    await page.getByTestId('port-view-bar').getByRole('button', { name: 'Port görünümü' }).click();
+    await expect(page.locator('[data-port-marker]')).toHaveCount(1);
+    await expect(page.locator('img[alt="Çalışma alanı"]')).toHaveAttribute('src', /^data:image\/svg\+xml/);
+    // the main port is not on this view; it can be put here
+    await page.getByTestId('port-view-bar').getByRole('button', { name: 'Port 1' }).click();
+    const img = page.locator('img[alt="Çalışma alanı"]');
+    const box = (await img.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.3);
+    await expect(page.locator('[data-port-marker]')).toHaveCount(2);
+    // saved with both pictures
+    await page.getByPlaceholder('Örn: Motor Sürücü').fill('Kamera');
+    await page.getByRole('button', { name: 'Kaydet', exact: true }).first().click();
+    await expect(page.getByText('Kamera', { exact: true }).first()).toBeVisible();
+    errors.expectNone();
+  });
 });

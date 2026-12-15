@@ -8,7 +8,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { extractPartListFromImage, missingKeyMessage } from '../services/geminiService';
 import { EditorSidebar } from './editor/EditorSidebar';
 import { VectorPdfEditor } from './editor/VectorPdfEditor';
-import { ARROW_DIRECTION, isVector, readVectorPage, type Direction, type VectorDoc } from '../utils/pdfVector';
+import { ARROW_DIRECTION, isVector, readVectorPage, svgSize, type Direction, type VectorDoc } from '../utils/pdfVector';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   newRecipe, rotateRecipe, cropRecipe, addStroke, effectiveCrop, renderPdfRecipe,
@@ -52,6 +52,11 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
   const [historyStep, setHistoryStep] = useState(-1);
 
   const [ports, setPorts] = useState<PortDefinition[]>([]);
+  // second picture of the part (its connector side) with its own port positions
+  const [portImage, setPortImage] = useState<string | null>(null);
+  const [portPos, setPortPos] = useState<Record<string, { x: number; y: number }>>({});
+  const [tab, setTab] = useState<'main' | 'port'>('main');
+  const [placingId, setPlacingId] = useState<string | null>(null);
   const [editingPortId, setEditingPortId] = useState<string | null>(null);
   const [hoveredPortId, setHoveredPortId] = useState<string | null>(null);
 
@@ -95,6 +100,8 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
         setDescription(initialTemplate.description || '');
         setProcessedImage(initialTemplate.imageUrl);
         setPorts(initialTemplate.ports);
+        setPortImage(initialTemplate.portView?.imageUrl ?? null);
+        setPortPos(initialTemplate.portView?.positions ?? {});
         
         if (initialTemplate.physicalWidth) {
             setPhysicalWidth(initialTemplate.physicalWidth);
@@ -670,6 +677,14 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
 
+    if (placingId) { // a port that is not on this view yet is put here
+      if (onPortTab) setPortPos(pos => ({ ...pos, [placingId]: { x, y } }));
+      else setPorts(list => list.map(p => (p.id === placingId ? { ...p, x, y, portOnly: false } : p)));
+      setActivePortId(placingId);
+      setPlacingId(null);
+      return;
+    }
+
     const newPort: PortDefinition = {
       id: crypto.randomUUID(),
       label: tempPortLabel,
@@ -682,9 +697,9 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
       voltage: tempIsPower ? tempVoltage : undefined,
       amperage: tempIsPower ? tempAmperage : undefined,
       customColor: tempCustomColor || undefined,
-      x,
-      y
+      ...(onPortTab ? { x: 50, y: 50, portOnly: true } : { x, y }),
     };
+    if (onPortTab) setPortPos(pos => ({ ...pos, [newPort.id]: { x, y } }));
 
     setPorts([...ports, newPort]);
     setActivePortId(newPort.id);
@@ -775,6 +790,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
 
   const removePort = (id: string) => {
     setPorts(ports.filter(p => p.id !== id));
+    setPortPos(({ [id]: _gone, ...rest }) => rest);
     if (editingPortId === id) {
       cancelEditing();
     }
@@ -798,6 +814,7 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
        height = width / aspect;
     }
 
+    const size = portImage ? svgSize(portImage) : null;
     const newTemplate: ProductTemplate = {
       ...(initialTemplate || {}), // Preserve existing properties like envInventoryId
       id: initialTemplate ? initialTemplate.id : crypto.randomUUID(),
@@ -808,7 +825,12 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
       width,
       height,
       physicalWidth: physicalWidth,
-      ports
+      ports,
+      portView: portImage ? {
+        imageUrl: portImage, width,
+        height: width * (size ? size.height / size.width : initialTemplate?.portView ? initialTemplate.portView.height / initialTemplate.portView.width : 1),
+        positions: Object.fromEntries(Object.entries(portPos).filter(([id]) => ports.some(p => p.id === id))),
+      } : undefined,
     };
     onSave(newTemplate);
   };
@@ -828,6 +850,12 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
           default: return null;
       }
   };
+
+  const onPortTab = tab === 'port' && !!portImage;
+  const shownPorts = ports.filter(p => (onPortTab ? portPos[p.id] : !p.portOnly));
+  const at = (p: PortDefinition) => (onPortTab ? portPos[p.id] : p);
+  const unplaced = ports.filter(p => !shownPorts.includes(p));
+  const switchTab = (next: 'main' | 'port') => { setTab(next); setEditingPortId(null); setPlacingId(null); };
 
   const modalSizeClass = mode === 'upload' 
     ? 'w-full max-w-4xl h-[600px]' 
@@ -908,11 +936,18 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
 
              {mode === 'vector' && vectorDoc && (
                  <VectorPdfEditor doc={vectorDoc} onRaster={() => setMode('preprocess')}
-                     onDone={(imageUrl, widthMm, marked) => {
+                     onDone={({ imageUrl, widthMm, ports: marked, portView }) => {
                          setProcessedImage(imageUrl);
-                         setPorts(list => [...list, ...marked.map(({ x, y, dir }, i): PortDefinition => (
-                             { id: crypto.randomUUID(), label: `Port ${list.length + i + 1}`, type: 'bidirectional', connectorType: 'generic', direction: dir, x, y }))]);
-                         setTempPortLabel(`Port ${ports.length + marked.length + 1}`);
+                         const make = ({ x, y, dir }: { x: number; y: number; dir: Direction }, i: number, onPortView: boolean): PortDefinition => ({
+                             id: crypto.randomUUID(), label: `Port ${ports.length + i + 1}`, type: 'bidirectional', connectorType: 'generic', direction: dir,
+                             ...(onPortView ? { x: 50, y: 50, portOnly: true } : { x, y }),
+                         });
+                         const onMain = marked.map((m, i) => make(m, i, false));
+                         const onPort = (portView?.ports ?? []).map((m, i) => ({ made: make(m, marked.length + i, true), m }));
+                         setPorts(list => [...list, ...onMain, ...onPort.map(o => o.made)]);
+                         setPortImage(portView?.imageUrl ?? null);
+                         setPortPos(Object.fromEntries(onPort.map(o => [o.made.id, { x: o.m.x, y: o.m.y }])));
+                         setTempPortLabel(`Port ${ports.length + onMain.length + onPort.length + 1}`);
                          if (widthMm) setPhysicalWidth(widthMm);
                          setMode('ports');
                      }} />
@@ -936,17 +971,36 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
                  </div>
              )}
 
+             {mode === 'ports' && portImage && (
+              <div data-testid="port-view-bar" className="absolute left-3 right-3 top-3 z-20 flex flex-wrap items-center gap-2">
+                {(['main', 'port'] as const).map(v => (
+                  <button key={v} type="button" aria-pressed={tab === v} onClick={() => switchTab(v)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${tab === v ? 'border-teal-400 bg-teal-500/20 text-teal-200' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
+                    {t(v === 'main' ? 'portView.main' : 'portView.port')}
+                  </button>
+                ))}
+                {unplaced.length > 0 && <span className="ml-2 text-[11px] text-zinc-400">{t('portView.unplaced')}</span>}
+                {unplaced.map(p => (
+                  <button key={p.id} type="button" aria-pressed={placingId === p.id} onClick={() => { setEditingPortId(null); setPlacingId(placingId === p.id ? null : p.id); }}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${placingId === p.id ? 'border-amber-400 bg-amber-400/20 text-amber-200' : 'border-white/15 text-zinc-300 hover:text-white'}`}>
+                    {p.label}
+                  </button>
+                ))}
+                {placingId && <span className="text-[11px] text-amber-300">{t('portView.place')}</span>}
+              </div>
+             )}
+
              {mode === 'ports' && processedImage && (
               <div className="relative shadow-2xl animate-in zoom-in-95 duration-500 group/image border border-white/10 rounded-xl ring-4 ring-black/20">
                 <img 
                   ref={imageRef}
-                  src={processedImage} 
+                  src={onPortTab ? portImage! : processedImage} 
                   alt={t('editor.workArea')}
                   onClick={handleImageClick}
                   className="max-h-[calc(85vh-80px)] max-w-[calc(90vw-26rem)] object-contain bg-white block cursor-crosshair rounded-xl"
                   draggable={false}
                 />
-                {ports.map(p => (
+                {shownPorts.map(p => (
                   <div 
                     key={p.id}
                     data-port-marker={p.id}
@@ -962,8 +1016,8 @@ export const ProductEditor: React.FC<ProductEditorProps> = ({ initialTemplate, o
                             : activePortId === p.id ? 'border-2 border-amber-400 hover:scale-110' : 'border-2 border-white/80 hover:scale-110'
                     }`}
                     style={{ 
-                      left: `${p.x}%`, 
-                      top: `${p.y}%`,
+                      left: `${at(p).x}%`, 
+                      top: `${at(p).y}%`,
                       backgroundColor: p.customColor ? p.customColor : (p.isGround ? '#52525b' : (p.type === 'input' ? '#3b82f6' : p.type === 'output' ? '#ef4444' : '#14b8a6'))
                     }}
                     title={p.label}

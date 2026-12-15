@@ -121,6 +121,8 @@ export interface PortDefinition {
   amperage?: string;
   customColor?: string; // New: Custom color override
   detail?: PortDetail;
+  /** Drawn on the port view only; x and y are then unused on the normal view. */
+  portOnly?: boolean;
 }
 
 export interface ProductTemplate {
@@ -134,6 +136,18 @@ export interface ProductTemplate {
   physicalWidth?: number; // width in mm
   ports: PortDefinition[];
   isBlock?: boolean; // New: Marks if this template is a saved block/group
+  /** A second picture of the part (its connector side) with its own port positions. */
+  portView?: PortView;
+  /** Set on the copy of a part that shows its port view: the id of the part it comes from. */
+  variantOf?: string;
+}
+
+export interface PortView {
+  imageUrl: string;
+  width: number;
+  height: number;
+  /** Position in percent of the port picture, by port id; a port not listed is not on this view. */
+  positions: Record<string, { x: number; y: number }>;
 }
 
 export interface LibraryMetadata {

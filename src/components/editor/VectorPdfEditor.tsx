@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Crop, Eraser, Image as ImageIcon, MousePointer2, Redo2, RotateCcw, RotateCw, Ruler, Trash2, Type, Undo2, CopyCheck, Check, Cable } from 'lucide-react';
-import { frameSize, type Rect, type Rot } from '../../utils/pdfRecipe';
-import { ARROW_DIRECTION, placePorts, rotation, svgDataUrl, togglePorts, toSvg, turnDirection, viewBoxOf, type Direction, type VectorDoc, type View, type VObject } from '../../utils/pdfVector';
+import { Crop, Eraser, Image as ImageIcon, MousePointer2, Redo2, RotateCcw, RotateCw, Ruler, Trash2, Type, Undo2, CopyCheck, Check, Cable, Layers } from 'lucide-react';
+import { type Rect, type Rot } from '../../utils/pdfRecipe';
+import { ARROW_DIRECTION, partFrame, partOf, placePorts, rotation, svgDataUrl, togglePorts, toSvg, turnDirection, viewBoxOf, type Direction, type Part, type VectorDoc, type View, type VObject } from '../../utils/pdfVector';
 
 interface Props {
   doc: VectorDoc;
   /** The finished picture; `widthMm` is set when the user measured a known length. */
-  onDone: (imageUrl: string, widthMm: number | undefined, ports: { x: number; y: number; dir: Direction }[]) => void;
+  onDone: (done: { imageUrl: string; widthMm?: number; ports: PlacedPort[]; portView?: { imageUrl: string; ports: PlacedPort[] } }) => void;
   /** Go on with the pixel editor instead (eraser, part list scan). */
   onRaster: () => void;
 }
 
 type Pt = [number, number];
+interface PlacedPort { x: number; y: number; dir: Direction }
 const ANGLE: Record<Direction, number> = { top: 0, right: 90, bottom: 180, left: 270 };
 const same = (a: VObject, b: VObject) => a.stroke === b.stroke && a.width === b.width && a.fill === b.fill && !!a.image === !!b.image && !!a.dash === !!b.dash;
 
@@ -51,16 +52,19 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
   const [mm, setMm] = useState('');
   const [measured, setMeasured] = useState<{ unitMm: number } | null>(null);
 
-  const full = frameSize({ w0: doc.width, h0: doc.height }, view.rot);
-  const shown = view.crop ?? { x: 0, y: 0, ...full };
-  const kept = doc.objects.map((object, index) => ({ object, index })).filter(o => !view.removed.has(o.index));
+  const [wanted, setWanted] = useState<Part>('main');
+  const hasPortView = !!view.portView?.some(i => !view.removed.has(i));
+  const part: Part = wanted === 'port' && hasPortView ? 'port' : 'main';
+  const shown = partFrame(doc, view, part);
+  const kept = doc.objects.map((object, index) => ({ object, index })).filter(o => !view.removed.has(o.index) && partOf(view, o.index) === part);
+  const mainWidth = partFrame(doc, view, 'main').w;
 
   const change = (next: Partial<View>, keepPicked = false) => {
     setHistory(h => [...h.slice(0, step + 1), { ...view, ...next }]);
     setStep(step + 1);
     if (!keepPicked) setPicked(new Set());
   };
-  const ports = placePorts(doc, view, view.ports ?? []);
+  const ports = placePorts(doc, view, view.ports ?? [], part);
   const isPicked = (i: number) => picked.has(i);
   // picked objects stay picked, so the arrows can turn the new ports at once
   const makePorts = () => { if (picked.size) change({ ports: togglePorts(doc, view, [...picked]) }, true); };
@@ -79,8 +83,16 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
     return run === undefined ? [index] : kept.filter(o => o.object.text === run).map(o => o.index);
   };
 
+  /** The picked objects go to the port picture, or back to the normal one. */
+  const movePicked = () => {
+    const now = new Set(view.portView ?? []);
+    for (const i of picked) (part === 'main' ? now.add(i) : now.delete(i));
+    change({ portView: [...now] });
+  };
+
   const boxed = () => [...picked].map(i => viewBoxOf(doc, doc.objects[i].box, view.rot));
   const cropToPicked = () => {
+    if (part !== 'main') return;
     const boxes = boxed();
     if (!boxes.length) return;
     const [l, top] = [Math.min(...boxes.map(b => b[0])), Math.min(...boxes.map(b => b[1]))];
@@ -152,17 +164,18 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border p-2">
         <button type="button" className={button} aria-pressed={!measuring} onClick={() => { setMeasuring(false); setLine(null); }}><MousePointer2 size={14} />{t('vectorPdf.pick')}</button>
         <button type="button" className={button} disabled={!picked.size} onClick={makePorts} title="P"><Cable size={14} />{t('vectorPdf.port')}</button>
+        <button type="button" className={button} disabled={!picked.size} onClick={movePicked}><Layers size={14} />{t(part === 'main' ? 'portView.make' : 'portView.back')}</button>
         <button type="button" className={button} disabled={!picked.size} onClick={() => remove(picked)}><Trash2 size={14} />{t('vectorPdf.delete')}</button>
         <button type="button" className={button} disabled={!picked.size}
           onClick={() => setPicked(new Set(kept.filter(o => [...picked].some(i => same(o.object, doc.objects[i]) && o.object.text === undefined && doc.objects[i].text === undefined)).map(o => o.index)))}>
           <CopyCheck size={14} />{t('vectorPdf.similar')}</button>
         <button type="button" className={button} disabled={!kept.some(o => o.object.text !== undefined)} onClick={() => remove(kept.filter(o => o.object.text !== undefined).map(o => o.index))}><Type size={14} />{t('vectorPdf.deleteText')}</button>
-        <button type="button" className={button} disabled={!picked.size} onClick={cropToPicked}><Crop size={14} />{t('vectorPdf.crop')}</button>
+        <button type="button" className={button} disabled={!picked.size || part !== 'main'} onClick={cropToPicked}><Crop size={14} />{t('vectorPdf.crop')}</button>
         <button type="button" className={button} aria-label={t('vectorPdf.rotateLeft')} title={t('vectorPdf.rotateLeft')} onClick={() => turn(270)}><RotateCcw size={14} /></button>
         <button type="button" className={button} aria-label={t('vectorPdf.rotateRight')} title={t('vectorPdf.rotateRight')} onClick={() => turn(90)}><RotateCw size={14} /></button>
         <button type="button" className={button} aria-label={t('vectorPdf.undo')} title={t('vectorPdf.undo')} disabled={step === 0} onClick={() => { setStep(step - 1); setPicked(new Set()); }}><Undo2 size={14} /></button>
         <button type="button" className={button} aria-label={t('vectorPdf.redo')} title={t('vectorPdf.redo')} disabled={step >= history.length - 1} onClick={() => { setStep(step + 1); setPicked(new Set()); }}><Redo2 size={14} /></button>
-        <button type="button" className={button} aria-pressed={measuring} onClick={() => { setMeasuring(true); setPicked(new Set()); }}><Ruler size={14} />{t('vectorPdf.measure')}</button>
+        <button type="button" className={button} aria-pressed={measuring} disabled={part !== 'main'} onClick={() => { setMeasuring(true); setPicked(new Set()); }}><Ruler size={14} />{t('vectorPdf.measure')}</button>
         {line && (
           <span className="flex items-center gap-1 text-xs">
             <input autoFocus type="number" aria-label={t('vectorPdf.length')} placeholder={t('vectorPdf.length')} value={mm} onChange={e => setMm(e.target.value)}
@@ -170,11 +183,19 @@ export function VectorPdfEditor({ doc, onDone, onRaster }: Props) {
             <button type="button" className={button} aria-label={t('vectorPdf.apply')} onClick={calibrate}><Check size={14} /></button>
           </span>
         )}
-        {measured && <span className="text-xs text-muted-foreground">{t('vectorPdf.width', { width: (shown.w * measured.unitMm).toFixed(1) })}</span>}
+        {measured && <span className="text-xs text-muted-foreground">{t('vectorPdf.width', { width: (mainWidth * measured.unitMm).toFixed(1) })}</span>}
+        {hasPortView && (['main', 'port'] as const).map(p => (
+          <button key={p} type="button" className={button} aria-pressed={part === p} onClick={() => { setWanted(p); setPicked(new Set()); setLine(null); setMeasuring(false); }}>{t(p === 'main' ? 'portView.main' : 'portView.port')}</button>
+        ))}
         <span className="flex-1" />
         <button type="button" className={button} onClick={onRaster}><Eraser size={14} />{t('vectorPdf.raster')}</button>
-        <button type="button" className={`${button} bg-emerald-600 font-semibold text-white hover:bg-emerald-500`} disabled={!kept.length}
-          onClick={() => onDone(svgDataUrl(toSvg(doc, view)), measured ? Number((shown.w * measured.unitMm).toFixed(1)) : undefined, ports)}>
+        <button type="button" className={`${button} bg-emerald-600 font-semibold text-white hover:bg-emerald-500`}
+          disabled={!doc.objects.some((_, i) => !view.removed.has(i) && partOf(view, i) === 'main')}
+          onClick={() => onDone({
+            imageUrl: svgDataUrl(toSvg(doc, view)), widthMm: measured ? Number((mainWidth * measured.unitMm).toFixed(1)) : undefined,
+            ports: placePorts(doc, view, view.ports ?? [], 'main'),
+            portView: hasPortView ? { imageUrl: svgDataUrl(toSvg(doc, view, 'port')), ports: placePorts(doc, view, view.ports ?? [], 'port') } : undefined,
+          })}>
           <ImageIcon size={14} />{t('vectorPdf.done')}</button>
       </div>
       <p className="px-3 py-1 text-xs text-muted-foreground">{t(measuring ? 'vectorPdf.measureHint' : 'vectorPdf.hint')}</p>
