@@ -483,9 +483,8 @@
     "ungroup": "Grubu Boz",
     "saveBlock": "Bloğu Kaydet",
     "delete": "Sil",
-    "showPortView": "Port görünümüne çevir",
-    "showMainView": "Normal görünüme çevir",
-    "addPortView": "Port görünümünü yanına ekle"
+    "addView": "Yanına ekle: {{name}}",
+    "switchTo": "Şuna çevir: {{name}}"
   },
   "nav": {
     "panLeft": "Sola kaydır",
@@ -1070,7 +1069,12 @@
     "unplaced": "Bu görünümde olmayanlar:",
     "place": "Resme tıklayarak yerleştirin",
     "label": "Görünüm",
-    "missing": "Bu görünümde olmayan port: {{count}}"
+    "missing": "Bu görünümde olmayan port: {{count}}",
+    "makeAnother": "Başka görünüm yap",
+    "numbered": "Görünüm {{n}}",
+    "addPicture": "Resim ekle",
+    "name": "Görünüm adı",
+    "removeView": "Görünümü sil"
   },
   "shapes": {
     "title": "Şekiller",

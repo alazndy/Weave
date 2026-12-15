@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, trackErrors } from './helpers';
+import { nodes, openApp, trackErrors } from './helpers';
 
 /** One-page 600x400 PDF with a filled 200x200 black square at (100,100) in top-left coordinates. */
 function makePdf(content = '0 0 0 rg 100 100 200 200 re f', resources = ''): Buffer {
@@ -228,6 +228,40 @@ test.describe('PDF nesne olarak düzenlenir', () => {
     await page.getByRole('spinbutton', { name: 'Uzunluk (mm)' }).fill('50');
     await page.getByRole('button', { name: 'Uygula', exact: true }).click();
     await expect(page.getByText('Görsel genişliği: 150.0 mm')).toBeVisible();
+    errors.expectNone();
+  });
+
+  test('PDF\'den aynı anda birden fazla görünüm yapılır; portlar ortak, sayfada hepsi seçilir', async ({ page }) => {
+    const errors = trackErrors(page);
+    await open(page);
+    const sheet = (await page.getByTestId('vector-pdf-editor').locator('svg.touch-none > rect').first().boundingBox())!;
+    const at = (x: number, y: number) => ({ x: sheet.x + (x / 600) * sheet.width, y: sheet.y + (y / 400) * sheet.height });
+    // the lines and NOTE on the right become one view, the square another
+    await page.mouse.move(at(330, 40).x, at(330, 40).y);
+    await page.mouse.down();
+    await page.mouse.move(at(580, 330).x, at(580, 330).y, { steps: 4 });
+    await page.mouse.up();
+    await page.getByRole('button', { name: 'Port görünümü yap' }).click();
+    const tabs = page.getByTestId('vector-pdf-editor');
+    await tabs.getByRole('button', { name: 'Normal', exact: true }).click();
+    const square = (await objects(page).first().locator('path').first().boundingBox())!;
+    await page.mouse.click(square.x + 2, square.y + square.height / 2);
+    await page.getByRole('button', { name: 'Başka görünüm yap' }).click();
+    await expect(tabs.getByRole('button', { name: 'Görünüm 3', exact: true })).toBeVisible();
+    await tabs.getByRole('button', { name: 'Normal', exact: true }).click();
+    // a port on the square's view, and the second view is saved with it
+    await tabs.getByRole('button', { name: 'Görünüm 3', exact: true }).click();
+    await page.mouse.click(square.x + 2, square.y + square.height / 2);
+    await page.keyboard.press('p');
+    await page.getByRole('button', { name: 'Devam' }).click();
+    const bar = page.getByTestId('port-view-bar');
+    await expect(bar.getByRole('button', { name: /^(Normal|Port görünümü|Görünüm 3)$/ })).toHaveCount(3);
+    await page.getByPlaceholder('Örn: Motor Sürücü').fill('Çok görünüm');
+    await page.getByRole('button', { name: 'Kaydet', exact: true }).first().click();
+    await page.getByText('Çok görünüm', { exact: true }).first().click();
+    await expect(nodes(page)).toHaveCount(1);
+    await nodes(page).first().click({ button: 'right' });
+    await expect(page.locator('[data-testid^="context-add-view-"]')).toHaveCount(2);
     errors.expectNone();
   });
 

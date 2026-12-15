@@ -51,7 +51,7 @@ import { useAppShortcuts } from './hooks/useAppShortcuts';
 import { ActiveTool } from './components/canvas/CanvasToolbar';
 import { exportBOM } from './utils/bom-exporter';
 import { missingFrom, usedParts } from './utils/projectParts';
-import { baseId, portVariant, refreshVariant } from './utils/portView';
+import { baseId, refreshVariant, variantsOf, viewVariant } from './utils/portView';
 import { shapeKindOf, shapeTemplate, SHAPE_PREFIX, type ShapeKind } from './utils/shapes';
 import type { DataTable } from './types';
 import { areTemplates, readPages } from './utils/projectFile';
@@ -608,11 +608,14 @@ export default function App() {
     if (editingTemplate && [...templates, ...projectParts].some(t => t.id === template.id)) {
         updatePart(template.id, () => template);
         setProjectParts(prev => refreshVariant(prev, template.id));
-        const variant = portVariant(template);
+        const variants = variantsOf(template);
         setPages(prevPages => prevPages.map(page => ({
             ...page,
-            instances: page.instances.map(inst => inst.templateId === template.id ? { ...inst, width: template.width, height: template.height }
-              : variant && inst.templateId === variant.id ? { ...inst, width: variant.width, height: variant.height } : inst)
+            instances: page.instances.map(inst => {
+              if (inst.templateId === template.id) return { ...inst, width: template.width, height: template.height };
+              const variant = variants.find(v => v.id === inst.templateId);
+              return variant ? { ...inst, width: variant.width, height: variant.height } : inst;
+            })
         })));
     } else {
         setTemplates(prev => [...prev, template]);
@@ -680,11 +683,11 @@ export default function App() {
     setTemplates(prev => prev.map(t => t.id === base ? merge(t) : t));
   };
 
-  /** Shows a part on a sheet as its normal picture or its port picture. */
-  const handleSetView = (instanceId: string, view: 'main' | 'port') => {
+  /** Shows a part on a sheet as its normal picture (`main`) or as one of its other views. */
+  const handleSetView = (instanceId: string, view: string) => {
     const inst = instances.find(i => i.id === instanceId);
     const base = inst && (projectParts.find(t => t.id === baseId(inst.templateId)) ?? templates.find(t => t.id === baseId(inst.templateId)));
-    const target = base && (view === 'port' ? portVariant(base) : base);
+    const target = base && (view === 'main' ? base : viewVariant(base, view));
     if (!inst || !base || !target || target.id === inst.templateId) return;
     performCheckpoint();
     setProjectParts(prev => {
@@ -694,11 +697,11 @@ export default function App() {
     setInstances(prev => prev.map(i => (i.id === instanceId ? { ...i, templateId: target.id, height: (i.width ?? target.width) * target.height / target.width } : i)));
   };
 
-  /** The port picture of a part beside it: the same device, so it keeps the device's number and is not listed again. */
-  const handleAddPortView = (instanceId: string) => {
+  /** Another view of a part beside it: the same device, so it keeps the device's number and is not listed again. */
+  const handleAddView = (instanceId: string, viewId: string) => {
     const inst = instances.find(i => i.id === instanceId);
     const base = inst && (projectParts.find(t => t.id === baseId(inst.templateId)) ?? templates.find(t => t.id === baseId(inst.templateId)));
-    const view = base && portVariant(base);
+    const view = base && viewVariant(base, viewId);
     if (!inst || !base || !view) return;
     performCheckpoint();
     const width = inst.width ?? base.width;
@@ -1351,7 +1354,7 @@ export default function App() {
                         connections={connections}
                         templates={projectParts}
                         onSetView={handleSetView}
-                        onAddPortView={handleAddPortView}
+                        onAddView={handleAddView}
                         projectMetadata={drawing ? { ...projectMetadata, scale: scaleLabel(drawing.scale), technicalNotes: drawing.notes ?? '', drawingName: projectMetadata.drawingName || models.find(m => m.id === drawing.modelId)?.name || '' } : projectMetadata}
                         zones={zones}
                         textNodes={textNodes}

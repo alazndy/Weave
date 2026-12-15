@@ -119,7 +119,9 @@ Bind a shape or part to a row in its properties (**Data**), and `{Column name}` 
 
 Calibration from a line: in the PDF object editor pick one line (or box), press "Çizgiyle ölçekle", type its real length in mm. A straight line gives its exact length, any other shape the longer side of its box.
 
-Port view on the sheet: right-click a part that has a port view → "Port görünümünü yanına ekle" places the port picture beside it. It is the same device: it shows the device's number, is not flagged as a duplicate and is not listed again in the parts list (`ProductInstance.viewOf`). "Port görünümüne çevir" instead swaps the picture in place.
+Several views per part: a library part can have any number of other pictures (`ProductTemplate.views`; old parts with one `portView` read as the view `port`). In the PDF editor make each from the picked objects ("Port görünümü yap", then "Başka görünüm yap"); in the part editor add one from an image ("Resim ekle") and name it. The ports belong to the part: every view only says where each port lies on it, and a port not yet on a view waits as a chip to be placed. On the sheet each view is its own part `<id>#<view id>` (`utils/portView.ts`).
+
+Port view on the sheet: right-click a part that has views → "Yanına ekle: <view>" places that view beside it. It is the same device: it shows the device's number, is not flagged as a duplicate and is not listed again in the parts list (`ProductInstance.viewOf`). "Şuna çevir: <view>" instead swaps the picture in place.
 
 ## Library: category, manufacturer, tags
 

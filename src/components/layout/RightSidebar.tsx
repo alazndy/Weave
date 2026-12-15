@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DataTable, ProductInstance, ProductTemplate, Connection, Zone, TextNode, Comment, connectorLabel } from '../../types';
 import { Trash2, CircuitBoard, Copy, ClipboardCopy, Type, Eye, EyeOff, Zap, Lock, Unlock, Box, MessageSquare } from 'lucide-react';
 import { cn } from "@/lib/utils";
-import { baseId, isVectorPicture } from '../../utils/portView';
+import { baseId, isVectorPicture, viewIdOf, viewLabel, viewsOf } from '../../utils/portView';
 import { SHAPES } from '../../utils/shapes';
 import { rowOf } from '../../utils/dataTable';
 
@@ -29,7 +29,7 @@ interface RightSidebarProps {
   handleDuplicateInstance: () => void;
   updateInstanceLabelConfig: (key: string, value: any) => void;
   handleRemovePortFromInstance: (templateId: string, portId: string) => void;
-  onSetView?: (instanceId: string, view: 'main' | 'port') => void;
+  onSetView?: (instanceId: string, view: string) => void;
   dataTables?: DataTable[];
 
   connections?: Connection[];
@@ -366,16 +366,18 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
                             {/* VIEW: a part with a port picture can show either */}
                             {(() => {
                                 const base = templates.find(x => x.id === baseId(selectedTemplate.id));
-                                if (!base?.portView || !onSetView || !selectedInstance) return null;
+                                const views = base ? viewsOf(base) : [];
+                                if (!base || !views.length || !onSetView || !selectedInstance || selectedInstance.viewOf) return null;
                                 const onPortView = selectedTemplate.id !== base.id;
+                                const here = viewIdOf(selectedTemplate.id);
                                 const missing = onPortView ? base.ports.length - selectedTemplate.ports.length : base.ports.filter(p => p.portOnly).length;
                                 return (
                                     <div data-testid="view-picker">
                                         <Label className="uppercase text-xs font-bold text-muted-foreground mb-3 block">{t('portView.label')}</Label>
                                         <div className="flex gap-2">
-                                            {(['main', 'port'] as const).map(v => (
-                                                <Button key={v} type="button" size="sm" variant={(v === 'port') === onPortView ? 'default' : 'outline'} aria-pressed={(v === 'port') === onPortView}
-                                                    onClick={() => onSetView(selectedInstance.id, v)}>{t(v === 'main' ? 'portView.main' : 'portView.port')}</Button>
+                                            {[{ id: 'main', label: t('portView.main') }, ...views.map((v, i) => ({ id: v.id, label: viewLabel(t, v, i) }))].map(v => (
+                                                <Button key={v.id} type="button" size="sm" variant={v.id === here ? 'default' : 'outline'} aria-pressed={v.id === here}
+                                                    onClick={() => onSetView(selectedInstance.id, v.id)}>{v.label}</Button>
                                             ))}
                                         </div>
                                         {missing > 0 && <p className="mt-2 text-xs text-muted-foreground">{t('portView.missing', { count: missing })}</p>}

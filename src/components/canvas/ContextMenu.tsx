@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 export const ContextMenu = ({ 
     x, y, instanceId, onClose, onEdit, onCopy, onMirror, onRotate, onDelete,
-    onGroup, onUngroup, onSaveBlock, isGrouped, isMultiSelect, switchView, onSwitchView, canAddPortView, onAddPortView
+    onGroup, onUngroup, onSaveBlock, isGrouped, isMultiSelect, addViews, onAddView, switchViews, onSwitchView
 }: { 
     x: number, y: number, instanceId: string, 
     onClose: () => void, 
@@ -19,11 +19,11 @@ export const ContextMenu = ({
     onSaveBlock?: () => void,
     isGrouped?: boolean,
     isMultiSelect?: boolean,
-    /** The picture the part can be switched to; absent when it has no port view. */
-    switchView?: 'main' | 'port',
-    onSwitchView?: () => void,
-    canAddPortView?: boolean,
-    onAddPortView?: () => void
+    /** Views of the part that can be put beside it, and those it can be switched to; `main` is the part itself. */
+    addViews?: { id: string; label: string }[],
+    onAddView?: (viewId: string) => void,
+    switchViews?: { id: string; label: string }[],
+    onSwitchView?: (viewId: string) => void
 }) => {
     const { t } = useTranslation();
     return (
@@ -36,16 +36,16 @@ export const ContextMenu = ({
                 <button onClick={() => { onEdit(); onClose(); }} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
                     <Edit2 size={14}/> {t('contextMenu.editProduct')}
                 </button>
-                {canAddPortView && onAddPortView && (
-                    <button onClick={() => { onAddPortView(); onClose(); }} data-testid="context-add-port-view" className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
-                        <Layers size={14}/> {t('contextMenu.addPortView')}
+                {onAddView && addViews?.map(v => (
+                    <button key={v.id} onClick={() => { onAddView(v.id); onClose(); }} data-testid={`context-add-view-${v.id}`} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
+                        <Layers size={14}/> {t('contextMenu.addView', { name: v.label })}
                     </button>
-                )}
-                {switchView && onSwitchView && (
-                    <button onClick={() => { onSwitchView(); onClose(); }} data-testid="context-switch-view" className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
-                        <Layers size={14}/> {t(switchView === 'port' ? 'contextMenu.showPortView' : 'contextMenu.showMainView')}
+                ))}
+                {onSwitchView && switchViews?.map(v => (
+                    <button key={v.id} onClick={() => { onSwitchView(v.id); onClose(); }} data-testid={`context-switch-view-${v.id}`} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
+                        <Layers size={14}/> {t('contextMenu.switchTo', { name: v.label })}
                     </button>
-                )}
+                ))}
                 <button onClick={() => { onCopy(); onClose(); }} className="px-4 py-2 text-sm text-left text-zinc-200 hover:bg-zinc-800 hover:text-white flex items-center gap-2 font-medium">
                     <Copy size={14}/> {t('contextMenu.copy')}
                 </button>

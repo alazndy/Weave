@@ -483,9 +483,8 @@
     "ungroup": "Ungroup",
     "saveBlock": "Save Block",
     "delete": "Delete",
-    "showPortView": "Switch to port view",
-    "showMainView": "Switch to normal view",
-    "addPortView": "Add port view beside it"
+    "addView": "Add beside it: {{name}}",
+    "switchTo": "Switch to: {{name}}"
   },
   "nav": {
     "panLeft": "Pan left",
@@ -1070,7 +1069,12 @@
     "unplaced": "Not on this view:",
     "place": "Click the picture to place it",
     "label": "View",
-    "missing": "Ports not on this view: {{count}}"
+    "missing": "Ports not on this view: {{count}}",
+    "makeAnother": "Make another view",
+    "numbered": "View {{n}}",
+    "addPicture": "Add picture",
+    "name": "View name",
+    "removeView": "Remove view"
   },
   "shapes": {
     "title": "Shapes",

@@ -20,8 +20,8 @@ export interface VObject {
 export interface Clip { d: string; box: Box; evenOdd?: boolean; parent?: number }
 export interface VectorDoc { width: number; height: number; objects: VObject[]; clips?: Clip[] }
 export interface View {
-  /** Objects that make the port picture instead of the normal one. */
-  portView?: number[];
+  /** Objects that make each other picture instead of the normal one: `views[0]` is part 1, and so on. */
+  views?: number[][];
   ports?: PortMark[]; removed: Set<number>; rot: Rot; crop: Rect | null }
 
 type Matrix = [number, number, number, number, number, number];
@@ -221,20 +221,21 @@ export function rotation(doc: VectorDoc, rot: Rot): string {
 const clipPath = (clip: Clip, id: string, prefix: string) =>
   `<clipPath id="${id}"${clip.parent === undefined ? '' : ` clip-path="url(#${prefix}${clip.parent})"`}><path d="${clip.d}"${clip.evenOdd ? ' clip-rule="evenodd"' : ''}/></clipPath>`;
 
-export type Part = 'main' | 'port';
-export const partOf = (view: View, index: number): Part => (view.portView?.includes(index) ? 'port' : 'main');
+/** 0 is the normal picture, 1 and up are the others. */
+export type Part = number;
+export const partOf = (view: View, index: number): Part => (view.views?.findIndex(g => g.includes(index)) ?? -1) + 1;
 
 /** The part of the page a picture shows: the crop for the normal one, a frame around its objects for the port one. */
 export function partFrame(doc: VectorDoc, view: View, part: Part): Rect {
-  if (part === 'main') return view.crop ?? { x: 0, y: 0, ...frameSize({ w0: doc.width, h0: doc.height }, view.rot) };
-  const boxes = (view.portView ?? []).filter(i => !view.removed.has(i)).map(i => viewBoxOf(doc, doc.objects[i].box, view.rot));
+  if (part === 0) return view.crop ?? { x: 0, y: 0, ...frameSize({ w0: doc.width, h0: doc.height }, view.rot) };
+  const boxes = (view.views?.[part - 1] ?? []).filter(i => !view.removed.has(i)).map(i => viewBoxOf(doc, doc.objects[i].box, view.rot));
   if (!boxes.length) return { x: 0, y: 0, w: 1, h: 1 };
   const [l, t, r, b] = union(boxes);
   const pad = Math.max(r - l, b - t) * 0.04 + 1;
   return { x: l - pad, y: t - pad, w: r - l + 2 * pad, h: b - t + 2 * pad };
 }
 
-export function toSvg(doc: VectorDoc, vw: View, part: Part = 'main'): string {
+export function toSvg(doc: VectorDoc, vw: View, part: Part = 0): string {
   const { removed, rot } = vw;
   const view = partFrame(doc, vw, part);
   const inside = (o: VObject) => {
@@ -269,7 +270,7 @@ const union = (boxes: Box[]): Box => [Math.min(...boxes.map(b => b[0])), Math.mi
 const touch = (a: Box, b: Box) => a[0] <= b[2] + 0.5 && b[0] <= a[2] + 0.5 && a[1] <= b[3] + 0.5 && b[1] <= a[3] + 0.5;
 
 /** Where the marks lie on the finished picture, in percent; marks deleted or cropped away are left out. */
-export function placePorts(doc: VectorDoc, view: View, marks: PortMark[], part: Part = 'main') {
+export function placePorts(doc: VectorDoc, view: View, marks: PortMark[], part: Part = 0) {
   const shown = partFrame(doc, view, part);
   return marks.flatMap(({ objects, dir }) => {
     const left = objects.filter(i => !view.removed.has(i) && partOf(view, i) === part);

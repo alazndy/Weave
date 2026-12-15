@@ -1,28 +1,47 @@
-import type { ProductTemplate } from '../types';
+import type { PartView, ProductTemplate } from '../types';
 
-const SUFFIX = '#port';
-export const baseId = (id: string) => (id.endsWith(SUFFIX) ? id.slice(0, -SUFFIX.length) : id);
+const SUFFIX = /#(?:port|v[0-9a-f]{8})$/;
+export const baseId = (id: string) => id.replace(SUFFIX, '');
+/** `main` for the part itself, else the id of the view a sheet part shows. */
+export const viewIdOf = (id: string) => id.match(/#(port|v[0-9a-f]{8})$/)?.[1] ?? 'main';
+export const newViewId = () => 'v' + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+
+/** All other pictures of a part, also those of a part saved with its one `portView`. */
+export function viewsOf(part: ProductTemplate): PartView[] {
+  const old = part.portView && !part.views?.some(v => v.id === 'port') ? [{ id: 'port', ...part.portView }] : [];
+  return [...old, ...(part.views ?? [])];
+}
+
+/** The name to show: its own, else `port` for the first one and "view N" for the others. */
+export function viewLabel(t: (key: string, options?: Record<string, unknown>) => string, view: PartView, index: number): string {
+  return view.name?.trim() || (view.id === 'port' ? t('portView.port') : t('portView.numbered', { n: index + 2 }));
+}
 
 /**
- * The part as it looks on its port view. It is a part of its own (id `<id>#port`), so everything
+ * The part as it looks on one of its views. It is a part of its own (id `<id>#<view id>`), so everything
  * that looks a part up by the id on a sheet (wires, size, BOM by name) works without knowing views.
  */
-export function portVariant(base: ProductTemplate): ProductTemplate | null {
-  const view = base.portView;
+export function viewVariant(base: ProductTemplate, viewId: string): ProductTemplate | null {
+  const view = viewsOf(base).find(v => v.id === viewId);
   if (!view) return null;
   return {
-    ...base, id: base.id + SUFFIX, variantOf: base.id, portView: undefined,
+    ...base, id: `${base.id}#${view.id}`, variantOf: base.id, views: undefined, portView: undefined,
     imageUrl: view.imageUrl, width: view.width, height: view.height,
     ports: base.ports.filter(p => view.positions[p.id]).map(p => ({ ...p, ...view.positions[p.id], portOnly: undefined })),
   };
 }
 
-/** Brings the port variant in `parts` (if there is one) up to date with its part. */
+/** Every view of a part as a part of its own. */
+export const variantsOf = (base: ProductTemplate) => viewsOf(base).flatMap(v => viewVariant(base, v.id) ?? []);
+
+/** Brings the variants in `parts` up to date with their part; a variant of a view that is gone is dropped. */
 export function refreshVariant(parts: ProductTemplate[], id: string): ProductTemplate[] {
-  const variant = portVariant(parts.find(t => t.id === id) ?? ({} as ProductTemplate));
-  const at = parts.findIndex(t => t.id === id + SUFFIX);
-  if (at < 0) return parts;
-  return variant ? parts.map((t, i) => (i === at ? variant : t)) : parts.filter((_, i) => i !== at);
+  const base = parts.find(t => t.id === id);
+  return parts.flatMap(t => {
+    if (t.id === id || baseId(t.id) !== id) return [t];
+    const next = base && viewVariant(base, viewIdOf(t.id));
+    return next ? [next] : [];
+  });
 }
 
 /** Ports of the normal view. */

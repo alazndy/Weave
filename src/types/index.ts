@@ -140,12 +140,22 @@ export interface ProductTemplate {
   physicalWidth?: number; // width in mm
   ports: PortDefinition[];
   isBlock?: boolean; // New: Marks if this template is a saved block/group
-  /** A second picture of the part (its connector side) with its own port positions. */
+  /** Other pictures of the part, each with its own port positions. */
+  views?: PartView[];
+  /** Only in parts saved before there could be several views: the one view, which is `views[0]` with id `port`. */
   portView?: PortView;
   /** Set on the copy of a part that shows its port view: the id of the part it comes from. */
   variantOf?: string;
   /** A drawn shape of a general diagram (see utils/shapes.ts); it is no purchasable part. */
   shape?: string;
+}
+
+/** Another picture of a part (its connector side, its back...). The ports are the part's own; a view says where each one lies on it. */
+export interface PartView extends PortView {
+  /** `port` for the first one a part ever had; others get `v` and eight hex digits. */
+  id: string;
+  /** Own name; without one the view is called by its place in the list. */
+  name?: string;
 }
 
 export interface PortView {
