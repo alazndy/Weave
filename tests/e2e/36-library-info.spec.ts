@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { CAMERA, MONITOR, leftTab, openApp, seed, flushAutosave, trackErrors } from './helpers';
+import { CAMERA, MONITOR, leftTab, openApp, seed, flushAutosave, trackErrors, fitPage, placePair } from './helpers';
 
 test('kütüphane: kategori, üretici, etiket düzenlenir; arama, etiket süzgeci ve gruplama çalışır', async ({ page }) => {
   const errors = trackErrors(page);
@@ -40,4 +40,21 @@ test('kütüphane: kategori, üretici, etiket düzenlenir; arama, etiket süzgec
   await leftTab(page, 'Kütüphane');
   await expect(card('Test Monitör')).toContainText('Sony · Ekran');
   errors.expectNone();
+});
+
+test('üretici parça tablosunda görünür; kimsede yoksa sütun yoktur', async ({ page }) => {
+  await seed(page, [{ ...CAMERA, manufacturer: 'Sony' }, MONITOR]);
+  await openApp(page);
+  await fitPage(page);
+  await placePair(page);
+  const bom = page.getByTestId('bom-table');
+  await expect(bom).toContainText('ÜRETİCİ');
+  await expect(bom.getByTestId('bom-maker')).toHaveText(['Sony', '-']);
+});
+
+test('üretici hiçbir parçada yoksa parça tablosunda sütun çıkmaz', async ({ page }) => {
+  await openApp(page);
+  await fitPage(page);
+  await placePair(page);
+  await expect(page.getByTestId('bom-table')).not.toContainText('ÜRETİCİ');
 });

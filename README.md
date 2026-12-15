@@ -123,7 +123,7 @@ Port view on the sheet: right-click a part that has a port view → "Port görü
 
 ## Library: category, manufacturer, tags
 
-Every library part can have a category, a manufacturer and tags. Set them in the part editor, or quickly from the part's menu in the library ("Kategori ve etiketler"), where the name can be changed too. The library panel has a search box (name, model, description, category, manufacturer, tags), tag buttons that narrow the list, and a "group by" choice (category or manufacturer). Code: `src/utils/libraryInfo.ts`, `src/components/editor/PartInfoFields.tsx`.
+The parts list on the sheet gets a MANUFACTURER column when any listed part has one; the CSV export gets manufacturer and category columns then. Every library part can have a category, a manufacturer and tags. Set them in the part editor, or quickly from the part's menu in the library ("Kategori ve etiketler"), where the name can be changed too. The library panel has a search box (name, model, description, category, manufacturer, tags), tag buttons that narrow the list, and a "group by" choice (category or manufacturer). Code: `src/utils/libraryInfo.ts`, `src/components/editor/PartInfoFields.tsx`.
 
 ## Live collaboration (desktop app)
 

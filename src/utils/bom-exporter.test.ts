@@ -47,3 +47,14 @@ describe('buildBOM with a port view beside a device', () => {
     expect(rows).toEqual([expect.objectContaining({ name: 'Kamera', quantity: 1 })]);
   });
 });
+
+describe('manufacturer and category in the list', () => {
+  const rows = buildBOM([inst('a', 'cam')], [template('cam', 'Kamera', { manufacturer: 'Sony', category: 'Görüntü' })]);
+  it('are carried to the rows and to the CSV', () => {
+    expect(rows[0]).toMatchObject({ manufacturer: 'Sony', category: 'Görüntü' });
+    expect(bomToCSV(rows).split('\r\n')).toEqual(['"Ürün","Model No","Üretici","Kategori","Açıklama","Adet"', '"Kamera","","Sony","Görüntü","","1"']);
+  });
+  it('leave the CSV as it was when no part has them', () => {
+    expect(bomToCSV(buildBOM([inst('a', 'cam')], [template('cam', 'Kamera')])).split('\r\n')[0]).toBe('"Ürün","Model No","Açıklama","Adet"');
+  });
+});

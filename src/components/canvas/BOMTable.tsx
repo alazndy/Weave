@@ -20,7 +20,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
     const td = useDocumentT();
     // Aggregation Logic
     const bomData = useMemo(() => {
-        const map = new Map<string, { name: string, model: string, count: number, refs: string[] }>();
+        const map = new Map<string, { name: string, model: string, maker: string, count: number, refs: string[] }>();
 
         // 1. Count Canvas Instances
         instances.forEach((inst, idx) => {
@@ -32,7 +32,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
                     existing.count++;
                     existing.refs.push(instanceNumber(inst, idx));
                 } else {
-                    map.set(key, { name: template.name, model: template.modelNumber || '-', count: 1, refs: [instanceNumber(inst, idx)] });
+                    map.set(key, { name: template.name, model: template.modelNumber || '-', maker: template.manufacturer || '', count: 1, refs: [instanceNumber(inst, idx)] });
                 }
             }
         });
@@ -40,13 +40,14 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
         // 2. Add External Parts
         externalParts.forEach(part => {
             const key = `EXT-${part.name}`;
-            map.set(key, { name: part.name, model: '-', count: part.count, refs: [] });
+            map.set(key, { name: part.name, model: '-', maker: '', count: part.count, refs: [] });
         });
 
         return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
     }, [instances, templates, externalParts]);
 
     if (bomData.length === 0) return null;
+    const showMaker = bomData.some(i => i.maker);
 
     // Styles
     const borderColor = theme === 'light' ? '#000000' : '#52525b';
@@ -78,6 +79,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
                 <div className="w-12 p-1 border-r flex items-center justify-center font-bold text-[10px]" style={{ borderColor: borderColor }}>{td('doc.bom.no')}</div>
                 <div className="flex-1 p-1 border-r flex items-center font-bold text-[10px]" style={{ borderColor: borderColor }}>{td('doc.bom.name')}</div>
                 <div className="w-24 p-1 border-r flex items-center font-bold text-[10px]" style={{ borderColor: borderColor }}>{td('doc.bom.model')}</div>
+                {showMaker && <div className="w-24 p-1 border-r flex items-center font-bold text-[10px]" style={{ borderColor: borderColor }}>{td('doc.bom.manufacturer')}</div>}
                 <div className="w-28 shrink-0 p-1 border-r flex items-center font-bold text-[10px]" style={{ borderColor: borderColor }}>{td('doc.bom.ref')}</div>
                 <div className="w-16 p-1 flex items-center justify-center font-bold text-[10px]">{td('doc.bom.qty')}</div>
             </div>
@@ -89,6 +91,7 @@ export const BOMTable: React.FC<BOMTableProps> = ({ instances, templates, extern
                         <div className="w-12 p-1 border-r flex items-center justify-center text-[10px] font-bold" style={{ borderColor: borderColor }}>{index + 1}</div>
                         <div className="flex-1 min-w-0 p-1 border-r flex items-center text-[10px] font-medium break-words" style={{ borderColor: borderColor }}>{item.name}</div>
                         <div className="w-24 shrink-0 p-1 border-r flex items-center text-[10px] font-mono break-all" style={{ borderColor: borderColor }}>{item.model}</div>
+                        {showMaker && <div className="w-24 shrink-0 p-1 border-r flex items-center text-[10px] break-words" style={{ borderColor: borderColor }} data-testid="bom-maker">{item.maker || '-'}</div>}
                         <div className="w-28 shrink-0 p-1 border-r flex items-center text-[10px] font-mono break-words" style={{ borderColor: borderColor }} data-testid="bom-refs">{item.refs.join(', ') || '-'}</div>
                         <div className="w-16 p-1 flex items-center justify-center text-[10px] font-bold">{item.count}</div>
                     </div>

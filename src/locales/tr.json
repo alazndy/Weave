@@ -59,14 +59,17 @@
       "name": "PARÇA ADI / AÇIKLAMA",
       "model": "MODEL",
       "ref": "REF. NO",
-      "qty": "ADET"
+      "qty": "ADET",
+      "manufacturer": "ÜRETİCİ"
     },
     "csv": {
       "externalPart": "Harici parça",
       "product": "Ürün",
       "model": "Model No",
       "description": "Açıklama",
-      "qty": "Adet"
+      "qty": "Adet",
+      "manufacturer": "Üretici",
+      "category": "Kategori"
     },
     "title": {
       "revCol": "REV",

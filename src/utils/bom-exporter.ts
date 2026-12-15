@@ -7,6 +7,8 @@ export interface BomRow {
     modelNumber: string;
     description: string;
     quantity: number;
+    manufacturer?: string;
+    category?: string;
 }
 
 /** Groups placed devices by template and appends manually listed external parts. */
@@ -26,6 +28,8 @@ export const buildBOM = (
             modelNumber: template.modelNumber || "",
             description: template.description || "",
             quantity: 0,
+            manufacturer: template.manufacturer,
+            category: template.category,
         };
         row.quantity += 1;
         byTemplate.set(template.id, row);
@@ -40,8 +44,10 @@ const csvCell = (value: string | number) => `"${String(value).replace(/"/g, '""'
 
 export const bomToCSV = (rows: BomRow[], language: Language = "tr"): string => {
     const td = documentT(language);
-    const headers = [td("doc.csv.product"), td("doc.csv.model"), td("doc.csv.description"), td("doc.csv.qty")];
-    return [headers, ...rows.map(r => [r.name, r.modelNumber, r.description, r.quantity])]
+    // the two columns appear only when some part has the information, so old lists keep their shape
+    const extra = rows.some(r => r.manufacturer || r.category);
+    const headers = [td("doc.csv.product"), td("doc.csv.model"), ...(extra ? [td("doc.csv.manufacturer"), td("doc.csv.category")] : []), td("doc.csv.description"), td("doc.csv.qty")];
+    return [headers, ...rows.map(r => [r.name, r.modelNumber, ...(extra ? [r.manufacturer ?? "", r.category ?? ""] : []), r.description, r.quantity])]
         .map(r => r.map(csvCell).join(","))
         .join("\r\n");
 };

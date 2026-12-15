@@ -59,14 +59,17 @@
       "name": "PART NAME / DESCRIPTION",
       "model": "MODEL",
       "ref": "REF. NO",
-      "qty": "QTY"
+      "qty": "QTY",
+      "manufacturer": "MANUFACTURER"
     },
     "csv": {
       "externalPart": "External part",
       "product": "Product",
       "model": "Model No",
       "description": "Description",
-      "qty": "Qty"
+      "qty": "Qty",
+      "manufacturer": "Manufacturer",
+      "category": "Category"
     },
     "title": {
       "revCol": "REV",

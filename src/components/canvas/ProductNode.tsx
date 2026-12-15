@@ -223,7 +223,7 @@ const ProductNodeComponent: React.FC<ProductNodeProps> = ({
                         key={port.id}
                         data-port-id={port.id}
                         data-port-instance-id={inst.id}
-                        className={`absolute w-5 h-5 -ml-2.5 -mt-2.5 border border-zinc-900 cursor-crosshair z-50 transition-all flex items-center justify-center group/port ${shapeClass} ${portStyleClass} ${!startPort ? 'hover:scale-125' : ''}`}
+                        className={`absolute w-5 h-5 -ml-2.5 -mt-2.5 border border-zinc-900 cursor-crosshair z-50 transition-all flex items-center justify-center group/port ${template.shape ? 'no-print' : ''} ${shapeClass} ${portStyleClass} ${!startPort ? 'hover:scale-125' : ''}`}
                         style={{ 
                             left: `${portX}%`, 
                             top: `${port.y}%`,
