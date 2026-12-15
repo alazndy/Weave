@@ -1098,5 +1098,38 @@
     "pickRow": "Satır seçin",
     "label": "Etiket (boşsa parça adı)",
     "tokenHint": "Yazıda {Sütun adı} bağlı satırın değeriyle değişir."
+  },
+  "collab": {
+    "title": "Ortak çalışma",
+    "name": "Adınız",
+    "namePlaceholder": "Ör. Ayşe",
+    "defaultName": "Adsız",
+    "startTitle": "Oturum başlat",
+    "startHint": "Bu bilgisayar projeyi paylaşır. Aynı ofis ağındaki bilgisayarlar adres ve kodla katılır.",
+    "start": "Oturumu başlat",
+    "hosting": "Oturum açık",
+    "hostHint": "Diğer bilgisayarlarda Weave'i açın, «Oturuma katıl» bölümüne şu adresi ve kodu yazın:",
+    "noNetwork": "Ağ bağlantısı bulunamadı",
+    "code": "Kod",
+    "joinTitle": "Oturuma katıl",
+    "joinHint": "Oturumu başlatan kişiden adresi ve 6 haneli kodu alın. Sizin açık projeniz değişmez; ortak proje yeni bir proje olarak açılır.",
+    "address": "Adres",
+    "join": "Katıl",
+    "people_one": "{{count}} kişi bağlı",
+    "people_other": "{{count}} kişi bağlı",
+    "host": "oturum sahibi",
+    "end": "Oturumu bitir",
+    "leave": "Oturumdan çık",
+    "undoOff": "Oturum sürerken geri alma kapalıdır; başkalarının değişikliğini silmemek için.",
+    "network": "Veri yalnızca ofis ağınızda dolaşır, dışarı çıkmaz. Ancak şifrelenmez: yalnızca güvendiğiniz ağda kullanın.",
+    "lost": "Bağlantı koptu. Çalışmanız bu bilgisayarda duruyor.",
+    "error": {
+      "code": "Kod yanlış.",
+      "locked": "Çok fazla yanlış kod denendi. Oturum sahibi oturumu yeniden başlatmalı.",
+      "full": "Oturum dolu.",
+      "unreachable": "Bilgisayara ulaşılamadı. Adresi ve aynı ağda olduğunuzu kontrol edin.",
+      "address": "Adres geçersiz. Yalnızca ofis ağı adresleri kabul edilir (ör. 192.168.1.20:4577).",
+      "busy": "Zaten bir oturum açık."
+    }
   }
 }

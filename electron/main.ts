@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, net, protocol, shell, screen } from 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { setupAgentAccess } from './agentAccess';
+import { setupCollab } from './collabIpc';
 import { pathToFileURL } from 'node:url';
 import { autoUpdater } from 'electron-updater';
 import { finishInbox, listInbox, readInbox } from './inbox';
@@ -214,6 +215,7 @@ if (!app.requestSingleInstanceLock()) {
     watchInbox();
     createWindow();
     setupAgentAccess(() => mainWindow);
+    setupCollab(() => mainWindow);
     setupAutoUpdate();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -31,6 +31,17 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('weave:inbox-change', h);
     },
   },
+  collab: {
+    host: (name: string) => ipcRenderer.invoke('weave:collab-host', name),
+    join: (address: string, code: string, name: string) => ipcRenderer.invoke('weave:collab-join', address, code, name),
+    send: (message: unknown): Promise<boolean> => ipcRenderer.invoke('weave:collab-send', message),
+    leave: (): Promise<void> => ipcRenderer.invoke('weave:collab-leave'),
+    onEvent: (cb: (message: any) => void) => {
+      const h = (_e: unknown, m: unknown) => cb(m);
+      ipcRenderer.on('weave:collab-event', h);
+      return () => ipcRenderer.removeListener('weave:collab-event', h);
+    },
+  },
   agent: {
     status: () => ipcRenderer.invoke('weave:agent-status'),
     enable: (on: boolean) => ipcRenderer.invoke('weave:agent-enable', on),

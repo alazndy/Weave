@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Undo2, Redo2, Sparkles, Route, Trash2, ImageDown, PanelBottom, LayoutTemplate,
-  Moon, Sun, HelpCircle, TableProperties, History,
+  Moon, Sun, HelpCircle, Users, TableProperties, History,
   Group, Ungroup, PackagePlus, FileText, Box, ChevronDown, LayoutGrid, FolderOpen, Settings,
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -28,6 +28,9 @@ interface ToolbarProps {
   openShortcuts: () => void;
   openPinout?: () => void;
   openHistory?: () => void;
+  /** Only the desktop app can host or join a live session. */
+  openCollab?: () => void;
+  collabCount?: number;
   openModels?: () => void;
   /** The 3D Part workspace is open; it puts its own tools in the ribbon. */
   parts: boolean;
@@ -56,7 +59,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   handleAutoRoute, hasConnections,
   requestClear, handleExportImage, handleExportPdf, pdfBusy,
   theme, setTheme,
-  openShortcuts, openPinout, openHistory, openModels, parts, sheetPanel, onSheetPanel,
+  openShortcuts, openPinout, openHistory, openCollab, collabCount = 0, openModels, parts, sheetPanel, onSheetPanel,
   projectName, panel, onPanel, openSettings, drawing, onWorkspace, showTools, setSlot,
   selectedCount = 0, handleGroup, handleUngroup, handleSaveBlock,
 }) => {
@@ -77,6 +80,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <button type="button" className={bar} onClick={handleRedo} disabled={!canRedo} aria-label={t('redo')} title={t('redo')}><Redo2 size={16} /></button>
         <span className="mx-2 truncate text-sm font-medium">{projectName}</span>
         <span className="flex-1" />
+        {openCollab && (
+          <button type="button" className={`${bar} flex items-center gap-1 text-xs font-medium`} onClick={openCollab} data-testid="collab-open" aria-label={t('collab.title')} title={t('collab.title')}>
+            <Users size={16} />{collabCount > 0 && <span className="text-teal-500">{collabCount}</span>}
+          </button>
+        )}
         <button type="button" className={bar} onClick={openShortcuts} aria-label={t('shortcuts')} title={t('shortcuts')}><HelpCircle size={16} /></button>
         <button type="button" className={bar} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           aria-label={theme === 'dark' ? t('appSettings.lightMode') : t('appSettings.darkMode')}

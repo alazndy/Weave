@@ -1098,5 +1098,38 @@
     "pickRow": "Pick a row",
     "label": "Label (part name when empty)",
     "tokenHint": "{Column name} in the text is replaced by the value of the bound row."
+  },
+  "collab": {
+    "title": "Live collaboration",
+    "name": "Your name",
+    "namePlaceholder": "E.g. Alex",
+    "defaultName": "Unnamed",
+    "startTitle": "Start a session",
+    "startHint": "This computer shares the project. Computers on the same office network join with an address and a code.",
+    "start": "Start session",
+    "hosting": "Session is open",
+    "hostHint": "On the other computers open Weave, go to “Join a session” and enter this address and code:",
+    "noNetwork": "No network connection found",
+    "code": "Code",
+    "joinTitle": "Join a session",
+    "joinHint": "Get the address and the 6-digit code from the person who started it. Your open project stays as it is; the shared project opens as a new project.",
+    "address": "Address",
+    "join": "Join",
+    "people_one": "{{count}} person connected",
+    "people_other": "{{count}} people connected",
+    "host": "host",
+    "end": "End session",
+    "leave": "Leave session",
+    "undoOff": "Undo is off during a session, so it cannot erase what others changed.",
+    "network": "Data only travels inside your office network. It is not encrypted: use it only on a network you trust.",
+    "lost": "The connection was lost. Your work stays on this computer.",
+    "error": {
+      "code": "Wrong code.",
+      "locked": "Too many wrong codes were tried. The host must restart the session.",
+      "full": "The session is full.",
+      "unreachable": "Could not reach the computer. Check the address and that you are on the same network.",
+      "address": "Invalid address. Only office network addresses are accepted (e.g. 192.168.1.20:4577).",
+      "busy": "A session is already open."
+    }
   }
 }

@@ -6,7 +6,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { canPrintVectorPdf, printSheetToPdf, mergePdfs } from './utils/vectorPdf';
 import { documentNoFor } from './utils/docNumbering';
 const fileSafeDocNo = (m: ProjectMetadata, sheet: number) => documentNoFor(m, sheet).trim().replace(/\s+/g, '_').replace(/[\\/:*?"<>|]/g, '');
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   ProductInstance, 
   Connection, 
@@ -35,6 +35,8 @@ import { PageBar } from './components/layout/PageBar';
 import { PageGrid } from './components/canvas/PageGrid';
 import { PALETTES } from './components/modals/AppSettingsModal';
 import { ModalManager } from './components/managers/ModalManager';
+import { CollabModal } from './components/modals/CollabModal';
+import { useCollab } from './collab/useCollab';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { flushSync } from 'react-dom';
 import { runTool } from './agent/tools';
@@ -185,6 +187,7 @@ export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isCollabOpen, setIsCollabOpen] = useState(false);
   const [isModelsOpen, setIsModelsOpen] = useState(false);
   const [droppedModel, setDroppedModel] = useState<File | null>(null);
   const [sheetPanel, setSheetPanel] = useState<SheetPanelKind | null>(null);
@@ -324,7 +327,11 @@ export default function App() {
     });
   }, [saveHistoryCheckpoint, pages, activePageId, projectParts, projectMetadata]);
 
+  // Undo restores a whole earlier copy, which would wipe what others changed meanwhile.
+  const inSession = useRef(false);
+
   const handleUndo = useCallback(() => {
+    if (inSession.current) return;
     const currentState = { pages, activePageId, templates: projectParts, metadata: projectMetadata };
     const restoredState = undo(currentState);
     if (restoredState) {
@@ -336,6 +343,7 @@ export default function App() {
   }, [undo, pages, activePageId, projectParts, projectMetadata]);
 
   const handleRedo = useCallback(() => {
+    if (inSession.current) return;
     const currentState = { pages, activePageId, templates: projectParts, metadata: projectMetadata };
     const restoredState = redo(currentState);
     if (restoredState) {
@@ -1080,6 +1088,15 @@ export default function App() {
       return true;
   };
 
+  const shared = useMemo(() => ({ pages, parts: projectParts, meta: projectMetadata, models }), [pages, projectParts, projectMetadata, models]);
+  const collab = useCollab({
+      shared,
+      set: { pages: setPages, parts: setProjectParts, meta: setProjectMetadata, models: setModels },
+      // a guest gets the host's project as a new project, so its own stays as it was
+      load: p => { applyProjectData({ version: '2.0', metadata: p.meta, templates: p.parts, pages: p.pages, models: p.models }); setShowWelcome(false); setIsCollabOpen(false); },
+  });
+  inSession.current = collab.active;
+
   const readProjectFile = (file: File) => {
       const reader = new FileReader();
       reader.onload = (evt) => {
@@ -1208,7 +1225,8 @@ export default function App() {
              sheetPanel={sheetPanel}
              onSheetPanel={p => { setSheetPanel(p); if (p) setSelectedIds(new Set()); }}
                          handleUndo={handleUndo} handleRedo={handleRedo}
-                         canUndo={canUndo && !isModelsOpen} canRedo={canRedo && !isModelsOpen}
+                         canUndo={canUndo && !isModelsOpen && !collab.active} canRedo={canRedo && !isModelsOpen && !collab.active}
+                         openCollab={collab.available ? () => setIsCollabOpen(true) : undefined} collabCount={collab.active ? collab.peers.length : 0}
                          isAnalyzing={isAnalyzing} runAnalysis={runAnalysis}
                          handleAutoRoute={handleAutoRoute} hasConnections={connections.length > 0}
                          requestClear={requestClear} handleExportImage={handleExportImage} handleExportPdf={() => void handleExportPdf()} pdfBusy={pdfBusy}
@@ -1444,6 +1462,9 @@ export default function App() {
         </div>
       )}
 
+
+      {isCollabOpen && <CollabModal status={collab.status} peers={collab.peers} info={collab.info}
+        onHost={collab.host} onJoin={collab.join} onLeave={() => void collab.leave()} onClose={() => setIsCollabOpen(false)} />}
 
       <ModalManager
         projectMetadata={projectMetadata}
